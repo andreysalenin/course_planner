@@ -347,8 +347,18 @@ dialog form{display:flex;flex-direction:column;max-height:92vh}
 .lts .tile.sk:hover{box-shadow:0 0 0 2px color-mix(in srgb,var(--c) 35%,transparent)}
 .lts .tile.skipped{text-decoration:line-through;opacity:.55;border-style:dashed;background:transparent}
 .lts .skipnote{font-size:.74rem;color:var(--inksoft);font-style:italic}
-.lostdays{margin:.15rem 0 .45rem 2.4rem;font-size:.74rem;color:var(--inkmid);line-height:1.5}
+.lostdays{margin:.15rem 0 .45rem 2.4rem;font-size:.74rem;color:var(--inkmid);line-height:1.5;display:flex;flex-direction:column;gap:.45rem}
 .lostdays b{color:var(--ink)}
+.lostdays h4{margin:0 0 .15rem;font-size:.74rem;font-weight:700;color:var(--ink)}
+.lostdays h4 span{font-weight:400;color:var(--inksoft)}
+/* one entry per line, in as many columns as whole entries fit (room for 2.4 entries: 2 columns; 1.7: 1),
+   read down the first column, then the next; --lw is the widest entry, measured by fitLostLists() */
+.lostlist{list-style:none;margin:0;padding:0;column-width:var(--lw,14rem);column-gap:1.4rem}
+.lostlist li{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;break-inside:avoid}
+.lostlist .in{display:inline-block}
+.lostlist .wk{display:inline-block;min-width:2.9rem;color:var(--inksoft)}
+.lostlist .dt{display:inline-block;min-width:5.2rem;color:var(--ink)}
+.lostdays p{margin:0}
 .lts{display:grid;grid-template-columns:repeat(auto-fill,minmax(14rem,1fr));gap:.3rem .7rem;margin:.1rem 0 .5rem 2.4rem}
 .lt{display:grid;grid-template-columns:auto 1fr;gap:.35rem;align-items:center}
 .lt input{padding:.2rem .4rem;font-size:.78rem}
@@ -408,6 +418,8 @@ body.dark .tile.grad,body.dark .chip.grad{border-color:transparent}
         <button type="button" id="mPdf">Export PDF (A4)<small>The whole semester on one A4 landscape page, ready to print or send</small></button>
         <button type="button" id="mXlsx">Export spreadsheet (.xlsx)<small>The semester grid, each session split by minutes, and a list of every piece</small></button>
         <button type="button" id="mTex">Export LaTeX (.tex)<small>A week-by-week table of content, labs and assessments</small></button>
+        <button type="button" id="mMoodle">Copy table for Moodle<small>A week-by-week table of what each class holds, on the clipboard: paste it into a Moodle page or label</small></button>
+        <button type="button" id="mHtml">Export HTML table (.html)<small>The same table as a web page, to open and copy, or to upload</small></button>
         <button type="button" id="mJson">Export plan (.json)<small>Everything on this page, to keep or share</small></button>
         <hr>
         <button type="button" id="mImport">Import plan or timetable page…<small>A .json exported here, or a saved timetable .html</small></button>
@@ -915,7 +927,7 @@ function paint() {
   if (!loaded) $('#gbar').hidden = true;
   $('#btnDesign').disabled = $('#btnAuto').disabled = !loaded;
   $('#btnUndo').disabled = !hist.length; $('#btnRedo').disabled = !fut.length;
-  ['mIcs', 'mPdf', 'mXlsx', 'mTex', 'mJson', 'mRefresh', 'btnClear'].forEach(id => { $('#' + id).disabled = !loaded; });
+  ['mIcs', 'mPdf', 'mXlsx', 'mTex', 'mMoodle', 'mHtml', 'mJson', 'mRefresh', 'btnClear'].forEach(id => { $('#' + id).disabled = !loaded; });
   placeCourseForm(loaded);
   paintAbout();
   if (!loaded) {
@@ -1554,9 +1566,18 @@ function lostDays() {
   V.sched.weeks.forEach(w => !w.brk && w.days.forEach(d => d.blocks.forEach(b => {
     // a repeated activity counts its lead section only: the others follow it
     const lead = V.sched.leads[b.atype];
-    if (b.type === 'lost' && out[b.atype] && (lead === undefined || (b.section || '') === lead)) out[b.atype].push(`wk ${w.n} (${dshort(d.date)}, ${b.why})`);
+    if (b.type === 'lost' && out[b.atype] && (lead === undefined || (b.section || '') === lead)) out[b.atype].push({wk: w.n, date: d.date, why: b.why});
   })));
   return out;
+}
+function lostList(title, list) {
+  if (!list.length) return `<div><h4>${title} <span>none lost</span></h4></div>`;
+  return `<div><h4>${title} lost this semester <span>${list.length}</span></h4><ul class="lostlist">${list.map(x =>
+    `<li title="Week ${x.wk}, ${esc(dshort(x.date))}: ${esc(x.why)}"><span class="in"><span class="wk">wk ${x.wk}</span><span class="dt">${esc(dshort(x.date))}</span>${esc(/ timetable$/.test(x.why) ? 'runs the ' + x.why : x.why)}</span></li>`).join('')}</ul></div>`;
+}
+// each list's columns are as wide as its widest entry, so a line holds only whole entries
+function fitLostLists() {
+  $$('.lostlist').forEach(ul => { ul.style.setProperty('--lw', Math.min(ul.clientWidth || 9999, Math.ceil(Math.max(0, ...$$('.in', ul).map(x => x.getBoundingClientRect().width))) + 2) + 'px'); });
 }
 function openDesign() {
   DR = normaliseDesign(clone(S.design));
@@ -1564,6 +1585,7 @@ function openDesign() {
   $('#dSub').textContent = `${S.course} ${S.year} S${S.sem}`;
   renderDesign();
   dlg.showModal();
+  fitLostLists();
 }
 function renderDesign() {
   const D = DR, h = [];
@@ -1589,9 +1611,9 @@ function renderDesign() {
   }
   if (hasTutorials(D) || hasTutSes) {
     const lost = lostDays();
-    h.push(`<div class="lostdays">${hasTutSes ? '' : '<b>No tutorial sessions</b> in this timetable: declared tutorials stay in the store. '}`
-      + `Lost this semester: <b>lectures</b> ${lost.lecture.length ? lost.lecture.join(', ') : 'none'}; <b>tutorials</b> ${lost.tutorial.length ? lost.tutorial.join(', ') : 'none'}. `
-      + `To keep T and L numbers in step, click the tutorial number of a lost day to skip it. With tutorials declared, Auto-place puts lectures in lecture sessions and tutorials in tutorial sessions.</div>`);
+    h.push(`<div class="lostdays">${hasTutSes ? '' : '<p><b>No tutorial sessions</b> in this timetable: declared tutorials stay in the store.</p>'}`
+      + lostList('Lectures', lost.lecture) + (hasTutSes ? lostList('Tutorials', lost.tutorial) : '')
+      + `<p>To keep T and L numbers in step, click the tutorial number of a lost day to skip it. With tutorials declared, Auto-place puts lectures in lecture sessions and tutorials in tutorial sessions.</p></div>`);
   }
   h.push(`<div class="help" style="margin:.2rem 0 0 2.4rem">Lectures and reviews share a session's time equally (on a 5-minute grid) unless you drag the border between them. Auto-place puts ${stepper('perSession', D.perSession || 1, 1, 6)} per session.</div></div>`);
   const K = D.kinds;
@@ -1633,6 +1655,7 @@ function renderDesign() {
   h.push(`<div class="dsec"><h3>Sessions that carry content</h3><div class="chkrow">${present.map(t => `<label><input type="checkbox" data-ctype="${t}"${D.contentTypes.includes(t) ? ' checked' : ''}> ${typeName(t)}s</label>`).join('') || '<span class="help">None in the timetable.</span>'}
     <span class="help">Activities in this course's timetable for Semester ${S.sem}.</span></div>${leads}</div>`);
   $('#dBody').innerHTML = h.join('');
+  fitLostLists();
   const n = buildItems(D, streams).length;
   $('#dNote').textContent = `${n} items in the store with this design.`;
 }
@@ -2339,6 +2362,68 @@ function buildTex() {
   return o.join('\n');
 }
 
+/* A plain HTML table for Moodle (or any web page): one row per class, week by week, with the content,
+   the labs and what is due. Inline styles and Moodle's own "generaltable" class only, so a paste into
+   Moodle's editor keeps its look; no colours that depend on this page. */
+function buildHtmlTable() {
+  const sched = V.sched, x = v => esc(String(v == null ? '' : v));
+  const B = 'border:1px solid #c8c8c8;padding:4px 8px;vertical-align:top;text-align:left';
+  const TH = B + ';background:#f2f2f2;font-weight:bold';
+  const kinds = V.contentTypes.length > 1;
+  const labsOf = n => {
+    const per = sched.streams.map(st => { const ses = sched.sessions.find(q => q.kind === 'lab' && q.stream === st.key && q.week === n); return [st, ses ? itemsIn(ses.sid).map(id => V.byId[id].label).join(' + ') : null]; }).filter(([, l]) => l);
+    if (!per.length) return '';
+    return new Set(per.map(([, l]) => l)).size === 1 && per.length === sched.streams.length ? x(per[0][1]) : per.map(([st, l]) => `${x(st.section)}: ${x(l)}`).join('<br>');
+  };
+  const dueOf = n => itemsIn(`asst:w${String(n).padStart(2, '0')}`).map(id => { const it = V.byId[id]; return `<b>${x(it.label)}</b>${it.title && it.title !== it.label ? ' ' + x(it.title) : ''}`; }).join('<br>');
+  const what = s => piecesOf(s.sid).filter(q => !q.free).map(q => {
+    const t = q.it.title ? ` ${x(q.it.title)}` : '', strong = ['rev', 'ct'].includes(q.it.kind);
+    return `${strong ? '<b>' : ''}${x(q.label)}${strong ? '</b>' : ''}${t}`;
+  }).join('<br>');
+  const cols = ['Week', 'Date', 'Class', 'Content', ...(sched.streams.length ? ['Lab'] : []), 'Due'];
+  const out = [`<table class="generaltable" style="border-collapse:collapse;width:100%;font-size:90%">`,
+    `<caption style="caption-side:top;text-align:left;font-weight:bold;padding:4px 0">${x(S.course)} ${x(S.tt.title || '')}: ${S.year} Semester ${S.sem}</caption>`,
+    `<thead><tr>${cols.map(c => `<th style="${TH}">${c}</th>`).join('')}</tr></thead><tbody>`];
+  let inBreak = false;
+  for (const w of sched.weeks) {
+    if (w.brk) {
+      if (!inBreak) out.push(`<tr><td colspan="${cols.length}" style="${B};background:#fbf1dc;font-style:italic">Orange Book period (mid-semester break): no classes</td></tr>`);
+      inBreak = true; continue;
+    }
+    inBreak = false;
+    // the week's classes in time order, with the ones a holiday takes (lead sections only)
+    const rows = sched.sessions.filter(s => s.kind === 'content' && s.week === w.n).map(s => ({date: s.date, start: s.start, s}));
+    w.days.forEach(d => d.blocks.forEach(b => {
+      const lead = sched.leads[b.atype];
+      if (b.type === 'lost' && V.contentTypes.includes(b.atype) && (lead === undefined || (b.section || '') === lead)) rows.push({date: d.date, start: b.start, lost: b});
+    }));
+    rows.sort((a, b) => a.date.localeCompare(b.date) || hm(a.start) - hm(b.start));
+    const lab = labsOf(w.n), due = dueOf(w.n), wk = w.study ? 'Study week' : w.n;
+    if (!rows.length) { if (lab || due) out.push(`<tr><td style="${B}">${wk}</td><td style="${B}">${x(dshort(w.monday))}</td><td style="${B}"></td><td style="${B}"></td>${sched.streams.length ? `<td style="${B}">${lab}</td>` : ''}<td style="${B}">${due}</td></tr>`); continue; }
+    rows.forEach((r, k) => {
+      const first = k === 0, span = rows.length;
+      const cls = r.s ? `${kinds ? typeName(r.s.atype) + ' ' : ''}${r.s.start}–${r.s.end}${r.s.dow !== r.s.runs ? ` (${DOW_FULL[r.s.runs]} timetable)` : ''}` : `${kinds ? typeName(r.lost.atype) + ' ' : ''}${r.lost.start}–${r.lost.end}`;
+      const body = r.s ? (what(r.s) || '<i>free</i>') : `<i>No class: ${x(r.lost.why)}</i>`;
+      out.push(`<tr>${first ? `<td rowspan="${span}" style="${B};font-weight:bold">${wk}</td>` : ''}<td style="${B};white-space:nowrap">${x(dshort(r.date))}</td><td style="${B};white-space:nowrap">${cls}</td><td style="${B}">${body}</td>`
+        + (first && sched.streams.length ? `<td rowspan="${span}" style="${B}">${lab}</td>` : '') + (first ? `<td rowspan="${span}" style="${B}">${due}</td>` : '') + `</tr>`);
+    });
+  }
+  out.push('</tbody></table>');
+  return out.join('\n');
+}
+// the table on the clipboard as it is (not with this page's styles folded in, as a copied selection would
+// be): pastes as a table into Moodle's editor, Word, Outlook ...; plain text has a tab between cells
+function copyHtml(html) {
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  const text = [...doc.querySelectorAll('caption, tr')].map(r => r.tagName === 'CAPTION' ? r.textContent : [...r.children].map(c => c.innerText || c.textContent).join('\t')).join('\n');
+  let done = false;
+  const on = e => { e.clipboardData.setData('text/html', html); e.clipboardData.setData('text/plain', text); e.preventDefault(); done = true; };
+  document.addEventListener('copy', on);
+  try { document.execCommand('copy'); } catch (e) { /* not allowed here */ }
+  document.removeEventListener('copy', on);
+  return done;
+}
+
 /* =====================================================================
    Files: export, import, timetable pages
    ===================================================================== */
@@ -2577,6 +2662,18 @@ $('#mIcs').onclick = () => { closePops(); if (S && S.tt) exportIcs(); else toast
 $('#mJson').onclick = () => { closePops(); if (S && S.tt) exportJson(); else toast('Open a course first.'); };
 $('#mPdf').onclick = () => { closePops(); if (S && S.tt) { download(fileBase() + '_A4.pdf', buildPdf()); toast('PDF saved: one A4 page.'); } else toast('Open a course first.'); };
 $('#mXlsx').onclick = () => { closePops(); if (S && S.tt) download(fileBase() + '_schedule.xlsx', buildXlsx()); else toast('Open a course first.'); };
+$('#mMoodle').onclick = () => {
+  closePops();
+  if (!(S && S.tt)) { toast('Open a course first.'); return; }
+  toast(copyHtml(buildHtmlTable()) ? 'Table copied: paste it into a Moodle page (Ctrl+V in its editor).' : 'Could not use the clipboard here: use Export HTML table, open the file and copy it.');
+};
+$('#mHtml').onclick = () => {
+  closePops();
+  if (!(S && S.tt)) { toast('Open a course first.'); return; }
+  const page = `<!DOCTYPE html>\n<html lang="en"><head><meta charset="utf-8"><title>${esc(S.course)} ${S.year} Semester ${S.sem}</title></head>\n<body style="font-family:Arial,Helvetica,sans-serif">\n${buildHtmlTable()}\n</body></html>\n`;
+  download(fileBase() + '_table.html', new Blob([page], {type: 'text/html'}));
+  toast('HTML table saved: open it, select all, copy, paste into Moodle.');
+};
 $('#mTex').onclick = () => { closePops(); if (S && S.tt) download(fileBase() + '_schedule.tex', new Blob([buildTex()], {type: 'application/x-tex'})); else toast('Open a course first.'); };
 $('#mImport').onclick = () => { closePops(); $('#fileIn').click(); };
 $('#mRefresh').onclick = () => { closePops(); if (S && S.tt) { setFields(); openCourse(true); } };
@@ -2631,7 +2728,7 @@ setLeftOnly(!!UI.left);
   if (st && st.tt && APP.calendars[`${st.year}-${st.sem}`]) { S = st; setFields(); derive(); }
   paint();
 })();
-window.planner = {get state() { return S; }, get view() { return V; }, alloc, buildIcs, buildXlsx, buildTex, buildPdf, canPlace, useTimetable, autoPlace, commit, placeAt, openCourse, parseTimetable, buildSchedule};
+window.planner = {get state() { return S; }, get view() { return V; }, alloc, buildIcs, buildXlsx, buildTex, buildPdf, buildHtmlTable, canPlace, useTimetable, autoPlace, commit, placeAt, openCourse, parseTimetable, buildSchedule};
 </script>
 </body>
 </html>

@@ -201,11 +201,25 @@ for bad in ("32", "ZEIT", "3220x", "ABCD1234", "COMP1511"):     # only UNSW Canb
         raise SystemExit(f"expected {bad!r} to be refused")
     except Exception as exc:  # argparse.ArgumentTypeError
         assert "course code" in str(exc)
+# one option per school: --zpem 1301 is ZPEM1301; one course at a time
+parse_cli = main.build_parser().parse_args
+assert [parse_cli(a.split()).course for a in ("--zpem 1301", "--zeit 3220", "--zhss ZHSS1201", "--zbus 1101",
+        "--zgen 2222", "--zint 2100", "--course zpem1301", "--zeit3220")] == [
+    "ZPEM1301", "ZEIT3220", "ZHSS1201", "ZBUS1101", "ZGEN2222", "ZINT2100", "ZPEM1301", "ZEIT3220"]
+assert parse_cli([]).course is None
+import contextlib, io  # noqa: E401,E402
+for bad in ("--zpem ZEIT3220", "--zpem 13", "--zpem 1301 --zeit 3220"):
+    with contextlib.redirect_stderr(io.StringIO()):
+        try:
+            parse_cli(bad.split())
+            raise AssertionError(f"expected {bad!r} to be refused")
+        except SystemExit:
+            pass
 assert main.profile_for("ZEIT3220")["g_count"] == 12
 assert main.profile_for("ZPEM1301")["content_sessions"] == ["lecture", "tutorial", "seminar", "workshop"]
 assert main.plan_kind({"design": {}, "place": {}}) == "app"
 assert main.plan_kind({"items": [], "settings": {}}) == "classic"
-print("app OK         : calendar years on the page, presets from courses.py, course codes")
+print("app OK         : calendar years on the page, presets from courses.py, course codes, --zbus ... --zpem")
 
 # ---- any UNSW Canberra course: repeated sections follow a lead section ----------
 # fixture_timetable_multi.html: ZPEM1301's class list (one lecture section meeting

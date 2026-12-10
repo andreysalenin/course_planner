@@ -31,9 +31,10 @@ Since 2026-12-09 (CHANGELOG entry 17) there is ONE planner page,
 
 - `python main.py --zeit 3220` downloads (or reads from `cache/`) the course's
   timetable and writes `ZEIT3220_2027_Z1_planner.html` with that course
-  loaded and its design from `courses.py`. Any UNSW Canberra code works
-  (entry 26): `--course ZPEM1301` (same option; ZBUS, ZEIT, ZGEN, ZHSS, ZINT,
-  ZPEM + 4 digits; 4 digits alone mean ZEIT). One without a profile starts
+  loaded and its design from `courses.py`. Any UNSW Canberra course works
+  (entries 26, 27): one option per school, `--zbus --zeit --zgen --zhss
+  --zint --zpem` + 4 digits, or `--course ZPEM1301` (4 digits alone mean
+  ZEIT). In `main.py` the chosen course is `args.course`. One without a profile starts
   with an empty design; one without a timetable page, or whose page has no
   class times yet, is an error.
 - `python main.py` (no `--zeit`) writes `course_planner.html`: the same page
@@ -91,7 +92,8 @@ rebuilding.
 python main.py                   # the planner, no course (course_planner.html)
 python main.py --zeit 3220       # the planner with ZEIT3220 (its design from courses.py)
 python main.py --zeit 2208       # ... ZEIT2208; any code works (--zeit 1234)
-python main.py --course ZPEM1301 # any UNSW Canberra course (ZBUS ZEIT ZGEN ZHSS ZINT ZPEM)
+python main.py --zpem 1301       # any UNSW Canberra course: --zbus --zeit --zgen --zhss --zint --zpem
+python main.py --course ZPEM1301 # the same with the whole code
 python main.py --zeit 3220 --sem 2 --year 2028   # another semester / year
 python main.py --zeit 3220 --plan plan.json      # start from a plan exported from the planner
 python main.py --serve           # the planner + helper on http://127.0.0.1:8765
@@ -285,7 +287,10 @@ Tracks: `lec` (content sessions), one `lab:<Day>-<Section>` per lab stream,
 - Exports: .ics (same UIDs as `ics_export.py`), PDF (one A4 landscape page,
   written by the page itself: `buildPdf`, standard Helvetica fonts with
   their metrics in `PDF_W`, nothing embedded), .xlsx (the classic writer:
-  semester grid split by minutes + a list of pieces), .tex, .json.
+  semester grid split by minutes + a list of pieces), .tex, .json, and an
+  HTML table for Moodle (`buildHtmlTable`: inline styles + Moodle's
+  `generaltable` class only; copied as text/html through a copy event, not
+  a selection, so the page's own styles stay out; or saved as .html).
 - One self-contained file: no CDN, no external assets.
 
 ## Behaviour that must not regress (classic planner, `--classic`)

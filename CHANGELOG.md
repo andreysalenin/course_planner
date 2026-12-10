@@ -59,6 +59,10 @@ Remove a line when it is done; add what you leave unfinished.
   again from its workspace. The repo's `cache/index.json` lists only the
   calendar; the local one lists more pages (both fine).
 
+- The HTML table for Moodle has not been pasted into a real Moodle editor
+  yet (entry 27). If Moodle drops the borders, its `generaltable` class
+  still draws them in Moodle themes; if it drops something else, say what.
+
 ### Cleanup candidates
 
 - `cache/calendar_2027_S1.json` and `cache/timetable_ZEIT3220_2027_Z1.json` are
@@ -112,6 +116,39 @@ Remove a line when it is done; add what you leave unfinished.
 ---
 
 ## History
+
+### 2026-12-10 - 27 - Lost days as a list; --zbus ... --zpem; HTML table for Moodle
+- **Changed:** `app_template.html` (Design...: `lostDays` returns records,
+  `lostList`, `fitLostLists`; export menu: `buildHtmlTable`, `copyHtml`,
+  Copy table for Moodle, Export HTML table), `main.py` (`build_parser`,
+  `school_code`; `args.zeit` is now `args.course`), both tests, `CLAUDE.md`.
+- **Behaviour:** Design... no longer runs the lost days together in one
+  sentence. Lectures and tutorials each get a heading with a count and one
+  entry per line ("wk 6  Thu 1 Apr  runs the Mon timetable"), in as many
+  columns as whole entries fit: the column width is the widest entry, so room
+  for 2.4 entries gives 2 columns and 1.7 gives 1; the list reads down the
+  first column, then the next. Command line: one option per school,
+  `--zbus --zeit --zgen --zhss --zint --zpem`, each taking the 4 digits
+  (`--zpem 1301` is ZPEM1301; the whole code with that prefix is accepted;
+  only one course at a time). `--course ZPEM1301` stays for whole codes;
+  `--zeit3220` / `--zeit2208` still work. Export menu: **Copy table for
+  Moodle** puts a week-by-week table on the clipboard (Week | Date | Class |
+  Content | Lab | Due; one row per lecture/tutorial, with titles; lost
+  classes as "No class: <why>"; a class moved by a compensation day says
+  "(Monday timetable)"; reviews and class tests in bold; the Orange Book
+  period as one row). It is plain HTML with inline styles and Moodle's
+  `generaltable` class, so it pastes as a table into Moodle's editor (also
+  Word / Outlook); plain text has tabs between cells. **Export HTML table
+  (.html)** saves the same table as `<COURSE>_<YEAR>_Z<sem>_table.html`.
+  The table always has every column and all classes (the All / LEC+TUT / LAB
+  tabs do not filter it).
+- **Saved plans / exports:** plans not affected; new exports only.
+- **Checked:** in Claude's workspace: headless Chromium screenshots of the
+  lost list at 1400 / 900 / 640 px (2, 2, 1 columns for 6 entries), the
+  table rendered and looked at, the clipboard read back (clean HTML, no page
+  styles); `tests/test_app_browser.py` and `tests/test_scrapers.py` (new
+  parser checks) pass. Not checked: a real paste into Moodle (no Moodle
+  here). On the owner's machine: offline tests; pages rebuilt.
 
 ### 2026-12-10 - 26 - Any UNSW Canberra course; repeated sections follow one
 - **Changed:** `unsw_timetable.py` (`CANBERRA_SCHOOLS`, `CANBERRA_CODE_RE`;

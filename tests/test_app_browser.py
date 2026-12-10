@@ -16,7 +16,9 @@ cached timetable page, and checks that
   * lectures/tutorials and labs sit in their own columns, and the tabs
     All | LEC+TUT | LAB fold the other kind away and are remembered,
   * Separate | Sequential reorders the columns, and is remembered,
-  * a lecture can have its own colour or a gradient (design.paint).
+  * a lecture can have its own colour or a gradient (design.paint),
+  * Design...'s lost days fill as many columns as whole entries fit, and the
+    HTML table for Moodle copies and saves.
 """
 import sys
 import tempfile
@@ -310,6 +312,36 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as p:
     assert fresh.evaluate("planner.state.design.paint") == {"L5": "#7F3FBF"}
     assert "grad" not in chip("L2")[0]
     print("app OK         : a lecture's own colour and gradient")
+
+    # lost days in Design...: one per line, in as many columns as whole entries fit
+    fresh.click("#btnDesign")
+    fresh.wait_for_timeout(200)
+    lists = fresh.evaluate("""[...document.querySelectorAll('.lostlist')].map(ul => ({n: ul.children.length,
+        lw: parseFloat(ul.style.getPropertyValue('--lw')), w: ul.clientWidth,
+        cols: new Set([...ul.children].map(li => Math.round(li.getBoundingClientRect().left))).size}))""")
+    assert lists and all(x["n"] for x in lists), lists
+    for x in lists:   # floor of how many fit (gap 1.4rem = 22.4px), never more columns than entries
+        assert x["cols"] == max(1, min(x["n"], int((x["w"] + 22.4) // (x["lw"] + 22.4)))), x
+    fresh.keyboard.press("Escape")
+
+    # the table for Moodle: one row per class, lost ones say why; on the clipboard as clean HTML
+    table = fresh.evaluate("planner.buildHtmlTable()")
+    assert table.startswith('<table class="generaltable"') and "Orange Book period" in table
+    rows = fresh.evaluate("""(h => { const d = new DOMParser().parseFromString(h, 'text/html');
+        return [...d.querySelectorAll('tbody tr')].map(r => r.textContent); })(planner.buildHtmlTable())""")
+    n_content = fresh.evaluate("planner.view.sched.sessions.filter(s => s.kind === 'content').length")
+    assert sum("No class" not in r and "Orange Book" not in r for r in rows) == n_content, (len(rows), n_content)
+    assert any("No class: Canberra Day" in r for r in rows)
+    fresh.context.grant_permissions(["clipboard-read", "clipboard-write"])
+    fresh.click("#btnFile")
+    fresh.click("#mMoodle")
+    clip = fresh.evaluate("""navigator.clipboard.read().then(items => items[0].getType('text/html')).then(b => b.text())""")
+    assert clip.lstrip().startswith("<table") and "font-family" not in clip, clip[:200]
+    with fresh.expect_download() as dl:
+        fresh.click("#btnFile")
+        fresh.click("#mHtml")
+    assert dl.value.suggested_filename == "ZEIT2208_2027_Z1_table.html"
+    print("app OK         : lost days in columns that fit; HTML table for Moodle (clipboard and file)")
     browser.close()
 
 assert not errors, errors

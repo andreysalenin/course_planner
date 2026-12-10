@@ -22,8 +22,9 @@ interactive HTML planner next to this script.
     python main.py --zeit 1234      # any other ZEIT course: the timetable is
                                     #   fetched (an error if there is none),
                                     #   the design starts empty
-    python main.py --course ZPEM1301   # any UNSW Canberra course: ZBUS, ZEIT,
-                                    #   ZGEN, ZHSS, ZINT or ZPEM + 4 digits
+    python main.py --zpem 1301      # any UNSW Canberra course, by school:
+                                    #   --zbus --zeit --zgen --zhss --zint --zpem
+    python main.py --course ZPEM1301   # the same, with the whole code
     python main.py --zeit 3220 --sem 2 --year 2028   # another semester / year
     python main.py --zeit 3220 --plan plan.json      # start from an exported plan
     python main.py --serve          # the planner on http://127.0.0.1:8765, with a
@@ -500,6 +501,21 @@ def lead_sections(meetings, content_types, chosen=None):
     return out
 
 
+def school_code(prefix):
+    """The argument type of --zbus, --zeit, ...: '1301' -> prefix + '1301'
+    (the whole code, with this prefix, is fine too)."""
+    def parse(text):
+        code = text.strip().upper()
+        if re.fullmatch(r"\d{4}", code):
+            code = prefix + code
+        if not (code.startswith(prefix) and tt.CANBERRA_CODE_RE.match(code)):
+            raise argparse.ArgumentTypeError(
+                f"--{prefix.lower()} takes the 4 digits of a {prefix} course, "
+                f"like --{prefix.lower()} 1234 ({text!r} given)")
+        return code
+    return parse
+
+
 def plan_kind(plan):
     """'app' for a plan exported from the planner, 'classic' for one from the
     classic per-course planner."""
@@ -510,18 +526,23 @@ def plan_kind(plan):
     return None
 
 
-def main():
-    global YEAR, COURSE, TERM
+def build_parser():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("--zeit", "--course", metavar="CODE", type=course_code,
-                    dest="zeit",
-                    help="the course: 3220 or 2208 (ZEIT is added), or any "
-                         "UNSW Canberra code such as ZPEM1301 or ZHSS1201. "
-                         "Without it the planner opens with no course")
+    which = ap.add_mutually_exclusive_group()
+    # one option per UNSW Canberra school: --zpem 1301 is ZPEM1301
+    for prefix, school in tt.CANBERRA_SCHOOLS.items():
+        which.add_argument(f"--{prefix.lower()}", metavar="NNNN", dest="course",
+                           type=school_code(prefix),
+                           help=f"{school}: --{prefix.lower()} 1234 is "
+                                f"{prefix}1234")
+    which.add_argument("--course", metavar="CODE", type=course_code,
+                       help="the whole code instead, e.g. ZPEM1301 (4 digits "
+                            "alone mean ZEIT). Without a course the planner "
+                            "opens with none in it")
     for key in courses.COURSES:   # the old spellings --zeit3220 / --zeit2208
-        ap.add_argument(f"--{key}", dest="zeit", action="store_const",
-                        const=courses.COURSES[key]["course"],
-                        help=argparse.SUPPRESS)
+        which.add_argument(f"--{key}", dest="course", action="store_const",
+                           const=courses.COURSES[key]["course"],
+                           help=argparse.SUPPRESS)
     ap.add_argument("--sem", type=int, choices=[1, 2],
                     help="semester (default: the course's, else 1)")
     ap.add_argument("--year", type=int, default=courses.YEAR,
@@ -551,6 +572,12 @@ def main():
                     help="do not open the page in the browser")
     ap.add_argument("--show-browser", action="store_true",
                     help="run Playwright with a visible browser window")
+    return ap
+
+
+def main():
+    global YEAR, COURSE, TERM
+    ap = build_parser()
     args = ap.parse_args()
     if args.force and args.offline:
         ap.error("--force and --offline cannot be used together")
@@ -559,11 +586,11 @@ def main():
     if args.serve:
         course_app.serve(open_browser=not args.no_open, offline=args.offline)
         return
-    if args.classic and not args.zeit:
-        args.zeit = courses.COURSES[courses.DEFAULT_COURSE]["course"]
-    if args.ics and not args.zeit:
-        ap.error("--ics needs a course, e.g. --zeit 3220 or --course ZPEM1301")
-    if args.classic and args.zeit.lower() not in courses.COURSES:
+    if args.classic and not args.course:
+        args.course = courses.COURSES[courses.DEFAULT_COURSE]["course"]
+    if args.ics and not args.course:
+        ap.error("--ics needs a course, e.g. --zeit 3220 or --zpem 1301")
+    if args.classic and args.course.lower() not in courses.COURSES:
         ap.error(f"--classic only knows "
                  f"{', '.join(c['course'] for c in courses.COURSES.values())}")
 
@@ -583,9 +610,9 @@ def main():
             ap.error(f"{args.plan} is not a plan exported from a planner")
 
     # ---- no course: the planner page, empty ------------------------------------
-    if not args.zeit:
+    if not args.course:
         if plan:
-            ap.error("--plan needs the course it belongs to: --course ...")
+            ap.error("--plan needs the course it belongs to: --zpem 1301, ...")
         out = course_app.build_app(Path(args.out) if args.out
                                    else course_app.OUTPUT,
                                    force=args.force in ("all", "calendar"),
@@ -594,8 +621,8 @@ def main():
             webbrowser.open(out.resolve().as_uri())
         return
 
-    prof = profile_for(args.zeit)
-    YEAR, COURSE = args.year, args.zeit
+    prof = profile_for(args.course)
+    YEAR, COURSE = args.year, args.course
     TERM = f"Z{args.sem}" if args.sem else prof["term"]
     content_types = tuple(prof["content_sessions"])
     known = COURSE.lower() in courses.COURSES
