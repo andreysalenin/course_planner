@@ -121,6 +121,28 @@ Remove a line when it is done; add what you leave unfinished.
 
 ## History
 
+### 2026-12-10 - 29 - Settings: Clear plan and Clear everything
+- **Changed:** `app_template.html` (settings menu: "Clear the plan" renamed
+  "Clear plan"; new "Clear everything", `#btnReset`, `disarmReset`,
+  `defaultYear`), `tests/test_app_browser.py`, `CLAUDE.md`.
+- **Behaviour:** settings (cog) menu. **Clear plan** takes everything off the
+  timetable back into the store (as before; undo brings it back).
+  **Clear everything** returns the page to new: no course open, the course
+  box empty, semester 1, the default year, nothing in Recent. It removes
+  every `coursePlanner:*` entry this page keeps in the browser (every
+  course's plan and timetable, Recent, the last course, view settings such as
+  tabs, order and folds) except light / dark. It cannot be undone, so the
+  first click only arms it (the item turns red and says "Click again ...
+  Export plans you want to keep first"); a second click within 5 seconds
+  clears. A page built for a course (`--zeit`) still opens that course again
+  on its next load, with its preset, as it would in a new browser.
+- **Saved plans / exports:** Clear everything deletes the browser's saved
+  plans (by design); exported .json files are not touched.
+- **Checked:** in Claude's workspace: headless Chromium (both items, the
+  armed state, the 5-second disarm, reload afterwards shows the empty
+  welcome page); `tests/test_app_browser.py` passes with a new check. On the
+  owner's machine: offline tests; pages rebuilt.
+
 ### 2026-12-10 - 28 - Flat L1-L11 / T1-T11 by default; Labs after lectures, with lost labs
 - **Changed:** `app_template.html` (`defaultDesign`: `useUnits: false`,
   11 flat lectures; `useTimetable` gives a new course without a preset 11

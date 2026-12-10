@@ -20,7 +20,8 @@ cached timetable page, and checks that
   * Separate | Sequential reorders the columns, and is remembered,
   * a lecture can have its own colour or a gradient (design.paint),
   * Design...'s lost days fill as many columns as whole entries fit, and the
-    HTML table for Moodle copies and saves.
+    HTML table for Moodle copies and saves,
+  * Clear plan and Clear everything (settings menu) do what they say.
 """
 import sys
 import tempfile
@@ -358,6 +359,25 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as p:
         fresh.click("#mHtml")
     assert dl.value.suggested_filename == "ZEIT2208_2027_Z1_table.html"
     print("app OK         : lost days in columns that fit; HTML table for Moodle (clipboard and file)")
+
+    # settings: Clear plan empties the timetable (undo brings it back); Clear everything, after a
+    # second click, forgets every saved course and plan and leaves no course open (light/dark stays)
+    assert fresh.evaluate("Object.keys(planner.state.place).length") > 0
+    fresh.click("#btnCog")
+    fresh.click("#btnClear")
+    assert fresh.evaluate("Object.keys(planner.state.place).length") == 0
+    fresh.keyboard.press("Control+z")
+    fresh.wait_for_timeout(200)
+    assert fresh.evaluate("Object.keys(planner.state.place).length") > 0
+    fresh.click("#btnCog")
+    fresh.click("#btnReset")
+    assert fresh.evaluate("planner.state") is not None          # the first click only arms it
+    fresh.click("#btnReset")
+    fresh.wait_for_timeout(200)
+    assert fresh.evaluate("planner.state") is None
+    assert [k for k in fresh.evaluate("Object.keys(localStorage)") if k != "coursePlanner:dark"] == []
+    assert fresh.evaluate("document.querySelector('#fCourse').value") == ""
+    print("app OK         : Clear plan (undoable) and Clear everything (two clicks, nothing saved left)")
     browser.close()
 
 assert not errors, errors
