@@ -121,6 +121,32 @@ Remove a line when it is done; add what you leave unfinished.
 
 ## History
 
+### 2026-12-10 - 30 - Lock: tie a session's pieces and move them as one
+- **Changed:** `app_template.html` (state `ties`; `derive` builds
+  `V.tieOf`; `unitOf` returns an item's tie first; `tieable`, `isTied`,
+  `toggleTie`; `unplace` ends the tie; lock button in `sesHtml`; tied look;
+  drag marks the whole tie), `tests/test_app_browser.py`, `CLAUDE.md`.
+- **Behaviour:** hovering a lecture/tutorial session that holds two or more
+  pieces shows a padlock at its top right (like an aspect-ratio lock). Click
+  it to tie the pieces (e.g. G8 + U5L5 + U5L6): the padlock closes and turns
+  blue, the session's strip gets a blue outline, each chip's tooltip says
+  "tied, moves with ...". Dragging any tied piece moves all of them, in their
+  order, into another session (they may join pieces already there; the tie
+  stays among its own members); double-click or x on one sends all of them to
+  the store, which ends the tie. Click the padlock again to untie. Undo
+  covers all of it. Labs never take part in a tie (their stream's chain
+  moves them one by one); a session with only one piece (besides labs) shows
+  no padlock.
+- **Saved plans / exports:** the plan gains `ties: [[item ids], ...]`. Older
+  plans and exported JSON have none, which `derive` treats as empty; a tie
+  whose pieces are no longer all placed in one session is dropped. Exports
+  do not change.
+- **Checked:** in Claude's workspace: headless Chromium with real mouse
+  drags (tie, drag to an empty session, x, undo, untie) on ZEIT3220 and in
+  `tests/test_app_browser.py` (three flat lectures); screenshots of the
+  padlock open and closed. On the owner's machine: offline tests; pages
+  rebuilt.
+
 ### 2026-12-10 - 29 - Settings: Clear plan and Clear everything
 - **Changed:** `app_template.html` (settings menu: "Clear the plan" renamed
   "Clear plan"; new "Clear everything", `#btnReset`, `disarmReset`,

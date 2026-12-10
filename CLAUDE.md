@@ -284,6 +284,10 @@ Tracks: `lec` (content sessions), one `lab:<Day>-<Section>` per lab stream,
   earlier pulls it up; what finds no slot goes back to the store. "Keep
   streams in step" (default on): Auto-place and the chain use only weeks in
   which every stream has a lab (the classic "miss").
+- **Ties** (entry 30): the padlock on a session (hover; `toggleTie`) ties its
+  non-lab pieces (`S.ties`, lists of ids). `unitOf(id)` gives the tie first,
+  then the design group, so a tie moves, leaves (x, double-click, store)
+  and is checked by `canPlace` as one; leaving for the store ends it.
 - Auto-place: first/last anchors, then lectures/reviews/groups in course order
   (N per session), items "after the lectures", spread Gs/Qs (one per session,
   evenly, not in a kept session), then labs. It never moves what is placed.

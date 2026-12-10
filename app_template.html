@@ -247,6 +247,13 @@ body.dark .colbg{background:color-mix(in srgb,var(--acc) 7%,transparent)}
 .ses .sh{display:flex;gap:.35rem;font-size:.66rem;color:var(--inkmid);white-space:nowrap;overflow:hidden}
 .ses .sh b{color:var(--ink)}
 .ses .sh .rm{color:var(--inksoft);overflow:hidden;text-overflow:ellipsis}
+/* tie a session's pieces together (like an aspect-ratio lock): shown on hover, or while tied */
+.ses .lk{margin-left:auto;flex:none;border:0;background:none;padding:0 .1rem;line-height:0;color:var(--inksoft);cursor:pointer;opacity:0;transition:opacity .12s}
+.ses .lk svg{width:.85rem;height:.85rem;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ses:hover .lk,.ses .lk:focus-visible,.ses.tied .lk{opacity:1}
+.ses .lk:hover{color:var(--ink)}
+.ses.tied .lk{color:var(--focus)}
+.ses.tied .track{border-radius:5px;box-shadow:0 0 0 1.5px color-mix(in srgb,var(--focus) 70%,transparent)}
 .ses.study{border-style:dashed}
 .ses.over{outline:2px solid var(--warn);outline-offset:1px}
 .ses.ok-drop{outline:2px dashed color-mix(in srgb,var(--focus) 70%,transparent);outline-offset:1px}
@@ -841,6 +848,12 @@ function derive() {
     V.groups.push(gg);
     members.forEach(m => { V.groupOf[m.id] = gg; });
   }
+  // ties (the lock on a session): its pieces move as one. Kept while every member is placed, in one
+  // session, and there are at least two; labs never take part (their chain moves them one by one)
+  S.ties = (S.ties || []).map(t => t.filter(x => V.byId[x] && V.byId[x].kind !== 'lab' && S.place[x]))
+    .filter(t => t.length > 1 && t.every(x => S.place[x].sid === S.place[t[0]].sid));
+  V.tieOf = {};
+  S.ties.forEach(t => t.forEach(x => { V.tieOf[x] = t; }));
   // forget placements of items that no longer exist; sessions that no longer run keep them in the store
   for (const id of Object.keys(S.place)) if (!V.byId[id]) delete S.place[id];
   for (const [id, p] of Object.entries(S.place)) {
@@ -872,7 +885,25 @@ function orderSession(ids) {
   labAt.forEach((i, k) => { out[i] = labs[k]; });
   return out;
 }
-const unitOf = id => { const g = V.groupOf[id]; return g ? g.members.map(m => m.id) : [id]; };
+// what moves with an item: its tie (in the session's order), else its group, else itself
+const unitOf = id => {
+  const t = V.tieOf && V.tieOf[id];
+  if (t) { const sid = placedIn(id); return sid ? itemsIn(sid).filter(x => t.includes(x)) : [...t]; }
+  const g = V.groupOf[id]; return g ? g.members.map(m => m.id) : [id];
+};
+// a session's pieces that a lock can tie (labs keep their own chain), and whether they are tied now
+const tieable = sid => itemsIn(sid).filter(x => V.byId[x].kind !== 'lab');
+const isTied = sid => { const ids = tieable(sid); return ids.length > 1 && !!V.tieOf[ids[0]] && ids.every(x => V.tieOf[x] === V.tieOf[ids[0]]); };
+function toggleTie(sid) {
+  const ids = tieable(sid);
+  if (ids.length < 2) return;
+  const tied = isTied(sid);
+  commit(st => {
+    st.ties = (st.ties || []).filter(t => !t.some(x => ids.includes(x)));
+    if (!tied) st.ties.push([...ids]);
+  });
+  toast(tied ? 'Untied: each piece moves on its own again.' : `Tied: ${ids.map(x => V.byId[x].label).join(' + ')} move together. Drag any of them.`);
+}
 const placedIn = id => { const p = S.place[id]; return p && V.sesById[p.sid] ? p.sid : null; };
 const itemsIn = sid => V.ses[sid] || [];
 
@@ -983,12 +1014,14 @@ function paintStatus() {
 
 function chipHtml(id, sid, mins, set) {
   const it = V.byId[id];
-  const g = V.groupOf[id], with_ = g ? ' · moves with ' + g.members.filter(m => m.id !== id).map(m => V.byId[m.id].label).join(', ') : '';
+  const g = V.groupOf[id], u = unitOf(id), with_ = u.length > 1 ? ` · ${V.tieOf[id] ? 'tied, ' : ''}moves with ` + u.filter(x => x !== id).map(x => V.byId[x].label).join(', ') : '';
   const tip = `${shownLabel(it, sid)}${it.title ? ' · ' + it.title : ''} · ${mins} min${set ? ' (set by hand)' : ''}${with_} · double-click to send back to the store`;
   return `<div class="chip${g ? ' gp' : ''}${gradCls(it)}" draggable="true" data-id="${esc(id)}" style="flex:${Math.max(mins, 1)} 1 0;${colVars(it)}" title="${esc(tip)}">`
     + `<span class="l">${esc(shownLabel(it, sid))}</span><span class="m${set ? ' set' : ''}">${mins}′</span>`
     + `<button type="button" class="x" data-out="${esc(id)}" aria-label="Back to the store">×</button></div>`;
 }
+const LOCK_SVG = '<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
+const UNLOCK_SVG = '<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.9-.9"/></svg>';
 function sesHtml(blk, day) {
   const s = V.sesById[blk.sid];
   if (!s) return '';
@@ -1003,8 +1036,10 @@ function sesHtml(blk, day) {
   }
   const head = s.kind === 'lab' ? `<b>LAB</b> ${esc(s.section || '')} ${s.start}–${s.end}` : `<b>${typeTag(s.atype)}</b> ${s.start}–${s.end}`;
   const tip = `${typeName(s.atype)}${s.section ? ' ' + s.section : ''} · ${DOW_FULL[s.dow]} ${dshort(s.date)} · ${s.start}–${s.end} · ${s.room}${day.status === 'swap' ? ' · ' + day.note : ''}${s.study ? ' · study week: an optional slot, used only if you put something in it' : ''}`;
-  return `<div class="ses${s.study ? ' study' : ''}${a.over ? ' over' : ''}" data-sid="${blk.sid}" title="${esc(tip)}">
-    <div class="sh">${head}<span class="rm">${esc(s.room || '')}</span></div><div class="track">${parts.join('')}</div></div>`;
+  const canTie = tieable(blk.sid).length > 1, tied = canTie && isTied(blk.sid);
+  const lock = canTie ? `<button type="button" class="lk" data-tie="${blk.sid}" aria-pressed="${tied}" title="${tied ? 'Tied: these pieces move together. Click to untie' : 'Tie these pieces together, to move them as one'}" aria-label="${tied ? 'Untie' : 'Tie'} this session's pieces">${tied ? LOCK_SVG : UNLOCK_SVG}</button>` : '';
+  return `<div class="ses${s.study ? ' study' : ''}${a.over ? ' over' : ''}${tied ? ' tied' : ''}" data-sid="${blk.sid}" title="${esc(tip)}">
+    <div class="sh">${head}<span class="rm">${esc(s.room || '')}</span>${lock}</div><div class="track">${parts.join('')}</div></div>`;
 }
 /* the grid's columns: what each shows, and how wide it is in each view (a tucked-away column is 0 wide) */
 function gridCols() {
@@ -1291,7 +1326,12 @@ document.addEventListener('dragstart', e => {
   drag = {id: el.dataset.id};
   e.dataTransfer.setData('text/x-item', el.dataset.id);
   e.dataTransfer.effectAllowed = 'move';
-  requestAnimationFrame(() => { if (!drag) return; el.classList.add('dragging'); markTargets(true); });
+  requestAnimationFrame(() => {
+    if (!drag) return;
+    el.classList.add('dragging');
+    if (el.classList.contains('chip')) unitOf(drag.id).forEach(x => { const c = document.querySelector(`#grid .chip[data-id="${CSS.escape(x)}"]`); c && c.classList.add('dragging'); });
+    markTargets(true);
+  });
 });
 document.addEventListener('dragend', () => { $$('.dragging').forEach(el => el.classList.remove('dragging')); clearCaret(); markTargets(false); $('#side').classList.remove('drop'); drag = null; });
 document.addEventListener('dragover', e => {
@@ -1353,7 +1393,9 @@ function placeAt(st, id, sid, k) {
   V.ses[sid] = orderSession(list);                     // V follows, so several placements can run in one commit
 }
 function unplace(st, id) {
-  unitOf(id).forEach(x => { const p = st.place[x]; if (p && V.ses[p.sid]) V.ses[p.sid] = V.ses[p.sid].filter(y => y !== x); delete st.place[x]; });
+  const unit = unitOf(id);
+  st.ties = (st.ties || []).filter(t => !t.some(x => unit.includes(x)));   // a tie ends in the store
+  unit.forEach(x => { const p = st.place[x]; if (p && V.ses[p.sid]) V.ses[p.sid] = V.ses[p.sid].filter(y => y !== x); delete st.place[x]; });
 }
 /* after a lab is placed: later labs of its stream that would now come before it move along, in order,
    to the stream's next empty lab sessions; those that find none go back to the store */
@@ -1403,6 +1445,8 @@ document.addEventListener('dblclick', e => {
   if (bd) commit(st => { [bd.dataset.l, bd.dataset.r].forEach(id => { if (id && st.place[id]) delete st.place[id].min; }); });
 });
 document.addEventListener('click', e => {
+  const lk = e.target.closest('[data-tie]');
+  if (lk) { toggleTie(lk.dataset.tie); return; }
   const x = e.target.closest('[data-out]');
   if (x) { const id = x.dataset.out; commit(st => unplace(st, id)); return; }
   const t = e.target.closest('#store .tile.placed');

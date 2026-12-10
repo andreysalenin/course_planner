@@ -21,6 +21,7 @@ cached timetable page, and checks that
   * a lecture can have its own colour or a gradient (design.paint),
   * Design...'s lost days fill as many columns as whole entries fit, and the
     HTML table for Moodle copies and saves,
+  * the lock on a session ties its pieces so they move together,
   * Clear plan and Clear everything (settings menu) do what they say.
 """
 import sys
@@ -359,6 +360,38 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as p:
         fresh.click("#mHtml")
     assert dl.value.suggested_filename == "ZEIT2208_2027_Z1_table.html"
     print("app OK         : lost days in columns that fit; HTML table for Moodle (clipboard and file)")
+
+    # the lock on a session ties its pieces: dragging one moves them all (in order) to another
+    # session, the tie goes with them; x on one sends the tied pieces to the store and ends the tie
+    lec = fresh.evaluate("planner.view.sched.sessions.filter(s => s.kind === 'content' && s.atype === 'lecture').map(s => s.sid)")
+    s1, s2 = lec[1], lec[4]
+    fresh.evaluate(f"""planner.commit(st => {{ for (const sid of ['{s1}', '{s2}']) for (const id of [...(planner.view.ses[sid] || [])]) delete st.place[id]; }})""")
+    fresh.evaluate(f"""planner.commit(st => {{ planner.placeAt(st, 'L9', '{s1}', 0); planner.placeAt(st, 'L10', '{s1}', 1); planner.placeAt(st, 'L11', '{s1}', 2); }})""")
+    fresh.wait_for_timeout(300)
+    assert fresh.evaluate(f"planner.view.ses['{s1}']") == ["L9", "L10", "L11"]
+    fresh.hover(f'.ses[data-sid="{s1}"]')
+    fresh.click(f'.ses[data-sid="{s1}"] .lk')
+    fresh.wait_for_timeout(200)
+    assert fresh.evaluate("planner.state.ties") == [["L9", "L10", "L11"]]
+    c = fresh.locator(f'.ses[data-sid="{s1}"] .chip[data-id="L10"]').bounding_box()
+    t = fresh.locator(f'.ses[data-sid="{s2}"] .track').bounding_box()
+    fresh.mouse.move(c["x"] + c["width"] / 2, c["y"] + c["height"] / 2)
+    fresh.mouse.down()
+    fresh.mouse.move(c["x"] + 10, c["y"] + 10, steps=3)
+    fresh.mouse.move(t["x"] + t["width"] / 2, t["y"] + t["height"] / 2, steps=15)
+    fresh.mouse.up()
+    fresh.wait_for_timeout(400)
+    assert fresh.evaluate(f"planner.view.ses['{s1}'] || []") == []
+    assert fresh.evaluate(f"planner.view.ses['{s2}']") == ["L9", "L10", "L11"]
+    assert fresh.evaluate(f"document.querySelector('.ses[data-sid=\"{s2}\"]').classList.contains('tied')")
+    fresh.hover(f'.ses[data-sid="{s2}"] .chip[data-id="L11"]')
+    fresh.click(f'.ses[data-sid="{s2}"] .chip[data-id="L11"] .x')
+    fresh.wait_for_timeout(200)
+    assert fresh.evaluate(f"planner.view.ses['{s2}'] || []") == [] and fresh.evaluate("planner.state.ties") == []
+    fresh.keyboard.press("Control+z")
+    fresh.wait_for_timeout(300)
+    assert fresh.evaluate(f"planner.view.ses['{s2}']") == ["L9", "L10", "L11"] and fresh.evaluate("planner.state.ties") == [["L9", "L10", "L11"]]
+    print("app OK         : the lock ties a session's pieces; they move, and leave, together")
 
     # settings: Clear plan empties the timetable (undo brings it back); Clear everything, after a
     # second click, forgets every saved course and plan and leaves no course open (light/dark stays)
