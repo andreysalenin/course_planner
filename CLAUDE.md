@@ -296,8 +296,9 @@ Tracks: `lec` (content sessions), one `lab:<Day>-<Section>` per lab stream,
   non-lab pieces (`S.ties`, lists of ids). `unitOf(id)` gives the tie first,
   then the design group, so a tie moves, leaves (x, double-click, store)
   and is checked by `canPlace` as one; leaving for the store ends it.
-  The tab bar's Lock all | Unlock all | As they were (`setAllTies`, entry
-  32) sets every slot's ties at once; `S.tiesBefore` keeps the hand-set
+  The tab bar's Global lock button (`#btnGlock`, entries 32, 34: ? as they
+  were -> blue locked -> black unlocked -> ?; `setAllTies`) sets every
+  slot's ties at once; `S.tiesBefore` keeps the hand-set
   ties to go back to (`S.tieMode`). The tab bar has its own top padding
   and the stage none, so it sits where it sticks and never moves.
 - Auto-place: first/last anchors, then lectures/reviews/groups in course order

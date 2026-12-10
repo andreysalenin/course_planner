@@ -234,8 +234,14 @@ body.dark .colbg{background:color-mix(in srgb,var(--acc) 7%,transparent)}
 /* the column tabs: a bar above the grid that stays put under the toolbar; the column heads stick under it */
 .gbar{position:sticky;top:var(--barh);z-index:4;background:var(--bg);padding:.7rem 0 .4rem;display:flex;align-items:center;gap:.6rem}
 /* the tab bar is as high above the grid at rest as when it sticks: it never moves while scrolling */
-.tabs.locks button{display:inline-flex;align-items:center;gap:.3rem}
-.tabs.locks svg{width:.8rem;height:.8rem;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+/* Global lock: one square button that steps through unlocked (ink) -> as they were (grey ?) -> locked (blue) */
+.glock{display:inline-flex;align-items:center;gap:.4rem;font-size:.74rem;color:var(--inksoft)}
+.gl{display:inline-grid;place-items:center;width:1.75rem;height:1.75rem;padding:0;border:1px solid var(--barline);border-radius:6px;background:var(--bg);cursor:pointer}
+.gl:hover{border-color:var(--inkmid)}
+.gl svg{width:.95rem;height:.95rem;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.gl[data-l="unlock"]{color:var(--ink)}
+.gl[data-l="asis"]{color:var(--inksoft)}
+.gl[data-l="lock"]{color:var(--focus);border-color:color-mix(in srgb,var(--focus) 60%,var(--barline));background:color-mix(in srgb,var(--focus) 10%,var(--bg))}
 .tabs{display:inline-flex;border:1px solid var(--barline);border-radius:6px;overflow:hidden}
 .tabs button{border:0;background:transparent;padding:.28rem .8rem;color:var(--inkmid);font-weight:700;font-size:.8rem;line-height:1.2;letter-spacing:.02em}
 .tabs button+button{border-left:1px solid var(--barline)}
@@ -477,7 +483,7 @@ body.dark .tile.grad,body.dark .chip.grad{border-color:transparent}
 <div id="main">
   <div id="stage">
     <div id="welcome"></div>
-    <div class="gbar" id="gbar" hidden><div class="tabs" id="viewtabs" role="tablist" aria-label="Columns"><button type="button" role="tab" data-v="all" aria-selected="true" title="Lectures, tutorials and labs side by side">All</button><button type="button" role="tab" data-v="lec" aria-selected="false" id="viewLec" title="Only the lecture and tutorial columns: the labs fold away">LEC+TUT</button><button type="button" role="tab" data-v="lab" aria-selected="false" title="Only the lab columns: the lectures and tutorials fold away">LAB</button></div><span class="sp"></span><div class="tabs locks" id="locktabs" role="radiogroup" aria-label="Lock every slot"><button type="button" role="radio" data-l="lock" aria-checked="false" title="Tie the pieces in every slot, as they are now"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Lock all</button><button type="button" role="radio" data-l="unlock" aria-checked="false" title="Untie every slot"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.9-.9"/></svg>Unlock all</button><button type="button" role="radio" data-l="asis" aria-checked="true" title="Each slot as it was before Lock all / Unlock all">As they were</button></div><div class="tabs" id="ordertabs" role="radiogroup" aria-label="Column order"><button type="button" role="radio" data-o="sep" aria-checked="true" title="Lectures and tutorials together, then the labs">Separate</button><button type="button" role="radio" data-o="seq" aria-checked="false" title="Every class in the order it runs in the week">Sequential</button></div></div>
+    <div class="gbar" id="gbar" hidden><div class="tabs" id="viewtabs" role="tablist" aria-label="Columns"><button type="button" role="tab" data-v="all" aria-selected="true" title="Lectures, tutorials and labs side by side">All</button><button type="button" role="tab" data-v="lec" aria-selected="false" id="viewLec" title="Only the lecture and tutorial columns: the labs fold away">LEC+TUT</button><button type="button" role="tab" data-v="lab" aria-selected="false" title="Only the lab columns: the lectures and tutorials fold away">LAB</button></div><span class="sp"></span><span class="glock"><span class="lb">Global lock</span><button type="button" class="gl" id="btnGlock" data-l="asis"></button></span><div class="tabs" id="ordertabs" role="radiogroup" aria-label="Column order"><button type="button" role="radio" data-o="sep" aria-checked="true" title="Lectures and tutorials together, then the labs">Separate</button><button type="button" role="radio" data-o="seq" aria-checked="false" title="Every class in the order it runs in the week">Sequential</button></div></div>
     <div id="grid" hidden></div>
   </div>
   <aside id="side" hidden>
@@ -924,9 +930,15 @@ function setAllTies(mode) {
   });
   toast(mode === 'lock' ? `Every slot locked: ${S.ties.length} tied.` : mode === 'unlock' ? 'Every slot unlocked.' : 'Ties as they were.');
 }
+const QUERY_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8.5a4 4 0 1 1 5.6 3.7c-1 .45-1.6 1.3-1.6 2.4v.4"/><path d="M12 19.5h.01" stroke-width="2.6"/></svg>';
+const GLOCK = {   // what each state looks like, and which comes next on a click
+  unlock: {svg: () => UNLOCK_SVG, next: 'asis', say: 'Global lock: every slot unlocked. Click: back to the locks as they were'},
+  asis: {svg: () => QUERY_SVG, next: 'lock', say: 'Global lock: each slot as it was set. Click: lock every slot'},
+  lock: {svg: () => LOCK_SVG, next: 'unlock', say: 'Global lock: every slot locked. Click: unlock every slot'},
+};
 function paintLockTabs() {
-  const mode = (S && S.tieMode) || 'asis';
-  $$('#locktabs button').forEach(b => b.setAttribute('aria-checked', String(b.dataset.l === mode)));
+  const mode = (S && S.tieMode) || 'asis', b = $('#btnGlock'), g = GLOCK[mode] || GLOCK.asis;
+  b.dataset.l = mode; b.innerHTML = g.svg(); b.title = g.say; b.setAttribute('aria-label', g.say);
 }
 const isTied = sid => { const ids = tieable(sid); return ids.length > 1 && !!V.tieOf[ids[0]] && ids.every(x => V.tieOf[x] === V.tieOf[ids[0]]); };
 function toggleTie(sid) {
@@ -1269,7 +1281,7 @@ function setOrder(o) {
   });
 }
 $$('#ordertabs button').forEach(b => b.onclick = () => setOrder(b.dataset.o));
-$$('#locktabs button').forEach(b => b.onclick = () => setAllTies(b.dataset.l));
+$('#btnGlock').onclick = () => setAllTies((GLOCK[(S && S.tieMode) || 'asis'] || GLOCK.asis).next);
 // arrow keys move along the tabs, as a tab list should
 $('#viewtabs').addEventListener('keydown', e => {
   const bs = $$('#viewtabs button'), i = bs.indexOf(document.activeElement);

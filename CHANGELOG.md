@@ -121,6 +121,23 @@ Remove a line when it is done; add what you leave unfinished.
 
 ## History
 
+### 2026-12-10 - 34 - Global lock: one square button instead of three words
+- **Changed:** `app_template.html` (`#locktabs` replaced by "Global lock"
+  and the square `#btnGlock`; `GLOCK` states, `QUERY_SVG`; `paintLockTabs`
+  paints the button), `tests/test_app_browser.py`, `CLAUDE.md`.
+- **Behaviour:** the owner found Lock all | Unlock all | As they were (entry
+  32) too wordy. The tab bar now says "Global lock" followed by one small
+  square button showing the current state: a grey question mark (each slot as
+  it was set; the default), a blue closed padlock on a light blue square
+  (every slot locked), a black open padlock (every slot unlocked). Each click
+  steps on: question mark -> locked -> unlocked -> question mark, which puts
+  back the ties set by hand. The tooltip names the state and what the next
+  click does. What each state does is unchanged from entry 32.
+- **Saved plans / exports:** not affected (same `tieMode` values).
+- **Checked:** in Claude's workspace: screenshots of the three states (light
+  and dark); `tests/test_app_browser.py` passes (cycle and ties checked). On
+  the owner's machine: offline tests; pages rebuilt.
+
 ### 2026-12-10 - 33 - Grid spacing: one gap round every slot; matching lines above and below
 - **Changed:** `app_template.html` (grid CSS variables `--G` 4px gap /
   inset, `--cg` 6px column space, `--gg` 15px group space, `--cr` 6px slot
