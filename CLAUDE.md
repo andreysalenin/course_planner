@@ -200,7 +200,10 @@ Tracks: `lec` (content sessions), one `lab:<Day>-<Section>` per lab stream,
   sorts the class columns by weekday and start time when Sequential; the PDF
   takes the same order. Each class column has a band behind it (`.colbg`,
   spanning all rows) and an accent class `a-lec` / `a-tut` / `a-lab`
-  (colours `--acc-*` at the top of the template's CSS).
+  (colours `--acc-*` at the top of the template's CSS). A class column's
+  sticky head is a square opaque box with its rounded face in `::before`
+  (z-index -1), so nothing shows through its corners when stuck; `.gpad`
+  and `.gfoot` close the bands and draw the line under the last week.
 - **Built-in calendar**: every year / semester panel on
   `cache/academic_calendar.html` (2026 and 2027, S1 and S2 today), read at
   build time. A new year needs `--force calendar` then `--app`/`--serve`.

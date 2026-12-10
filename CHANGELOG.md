@@ -121,6 +121,25 @@ Remove a line when it is done; add what you leave unfinished.
 
 ## History
 
+### 2026-12-10 - 31 - Grid: sticky heads with clean corners; bands close under week 13
+- **Changed:** `app_template.html` (CSS of `.gh.c-c` / `.gh.c-l` and their
+  `::before`; new `.gpad` / `.gfoot` rows in `paintGrid`; the column bands
+  reach one row further). `CLAUDE.md`.
+- **Behaviour:** the owner's screenshot showed two flaws. (1) Once a class
+  column's head stuck under the tab bar, what scrolled underneath showed
+  through its rounded top corners. The head's box is now square and opaque
+  (page colour); its rounded tinted face and accent line are drawn by a
+  `::before` behind its text, so nothing shows through and everything is cut
+  at the head's bottom edge. (2) The column bands ended flush with week 13's
+  cells, so their rounded corners did not meet. A short row after the last
+  week now gives the bands room to close round the cells, and a line runs
+  across the grid below them, like the one under the heads above week 1.
+- **Saved plans / exports:** not affected.
+- **Checked:** in Claude's workspace: headless Chromium screenshots (2x),
+  light and dark, scrolled so the heads stick and at the bottom;
+  `tests/test_app_browser.py` passes. On the owner's machine: offline tests;
+  pages rebuilt.
+
 ### 2026-12-10 - 30 - Lock: tie a session's pieces and move them as one
 - **Changed:** `app_template.html` (state `ties`; `derive` builds
   `V.tieOf`; `unitOf` returns an item's tie first; `tieable`, `isTied`,
