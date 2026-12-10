@@ -22,8 +22,11 @@ cached timetable page, and checks that
   * Design...'s lost days fill as many columns as whole entries fit, and the
     HTML table for Moodle copies and saves,
   * a meeting has no head line; its day carries LEC / TUT / LAB top right,
+  * a class not held has its LEC / TUT / LAB struck through, and the reason
+    on two lines when the day runs another day's timetable,
   * the lock on a session ties its pieces so they move together (a ring on
-    the pieces' outer edges, the pieces one gap inside it), and the
+    the pieces' outer edges, the pieces one gap inside it; corners 4u / 3u /
+    2u / 1u from the band inwards; locking glides and moves no label), and the
     Global lock button (as they were / locked / unlocked); the tab bar stays put,
   * assessment kinds of one's own (Design...): column, class and lab-session,
   * Clear plan and Clear everything (settings menu) do what they say, and
@@ -408,21 +411,36 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as p:
     fresh.evaluate(f"""planner.commit(st => {{ planner.placeAt(st, 'L9', '{s1}', 0); planner.placeAt(st, 'L10', '{s1}', 1); planner.placeAt(st, 'L11', '{s1}', 2); }})""")
     fresh.wait_for_timeout(300)
     assert fresh.evaluate(f"planner.view.ses['{s1}']") == ["L9", "L10", "L11"]
+    # the pieces' labels sit half-way between where they would be centred locked and unlocked, so
+    # locking moves none of them, not even while the lock closes
+    labels = f"""[...document.querySelectorAll('.ses[data-sid="{s1}"] .chip > .l')].map(e => {{ const r = e.getBoundingClientRect(); return r.left + r.width / 2; }})"""
+    centres = f"""[...document.querySelectorAll('.ses[data-sid="{s1}"] .chip')].map(e => {{ const r = e.getBoundingClientRect(); return r.left + r.width / 2; }})"""
+    l_open, c_open = fresh.evaluate(labels), fresh.evaluate(centres)
     fresh.hover(f'.ses[data-sid="{s1}"]')
     fresh.click(f'.lk[data-tie="{s1}"]')
-    fresh.wait_for_timeout(200)
+    mid = fresh.evaluate(labels)
+    fresh.wait_for_timeout(400)
     assert fresh.evaluate("planner.state.ties") == [["L9", "L10", "L11"]]
-    # the ring sits where the pieces' outer edges were (the track's box), the pieces one gap inside it,
-    # the same gap as between two pieces
+    l_tied, c_tied = fresh.evaluate(labels), fresh.evaluate(centres)
+    assert max(abs(a - b) for a, b in zip(l_open + mid, l_tied * 2)) < 0.5, (l_open, mid, l_tied)
+    assert max(abs(l - (a + b) / 2) for l, a, b in zip(l_tied, c_open, c_tied)) < 0.5, (l_tied, c_open, c_tied)
+    # one unit, from the outside in: band 4u > day 3u > ring 2u > tied pieces 1u (untied pieces 2u, where
+    # the ring is); each box one u inside the next (1px line + one gap), one gap between two pieces
     ring = fresh.evaluate(f"""(() => {{
-      const tr = document.querySelector('.ses[data-sid="{s1}"] .track'), r = tr.getBoundingClientRect(), cs = getComputedStyle(tr);
-      const ch = [...tr.querySelectorAll(':scope > .chip')].map(c => c.getBoundingClientRect());
-      return {{ring: parseFloat(cs.getPropertyValue('--tw')), gap: parseFloat(cs.getPropertyValue('--tg')),
-        inset: [ch[0].left - r.left, ch[0].top - r.top, r.right - ch.at(-1).right, r.bottom - ch[0].bottom],
-        between: ch.slice(1).map((c, i) => c.left - ch[i].right)}};
+      const r = el => el.getBoundingClientRect(), rad = el => parseFloat(getComputedStyle(el).borderBottomLeftRadius);
+      const tr = document.querySelector('.ses[data-sid="{s1}"] .track'), day = tr.closest('.day');
+      const band = document.querySelector(`#grid>.colbg[data-ck="${{day.dataset.ck}}"]`), un = document.querySelector('#grid .ses:not(.tied) .chip');
+      const u = parseFloat(getComputedStyle(document.querySelector('#grid')).getPropertyValue('--u'));
+      const T = r(tr), D = r(day), B = r(band), ch = [...tr.querySelectorAll(':scope > .chip')], C = ch.map(r);
+      return {{u, radii: [rad(band), rad(day), rad(tr), rad(ch[0]), rad(un)],
+        insets: [D.left - B.left, B.right - D.right, T.left - D.left, D.right - T.right, D.bottom - T.bottom,
+                 C[0].left - T.left, C[0].top - T.top, T.right - C.at(-1).right, T.bottom - C[0].bottom],
+        between: C.slice(1).map((c, i) => c.left - C[i].right)}};
     }})()""")
-    assert all(abs(v - ring["ring"] - ring["gap"]) < 0.6 for v in ring["inset"]), ring
-    assert all(abs(v - ring["gap"]) < 0.6 for v in ring["between"]), ring
+    u = ring["u"]
+    assert ring["radii"] == [4 * u, 3 * u, 2 * u, u, 2 * u], ring
+    assert all(abs(v - u) < 0.6 for v in ring["insets"]), ring
+    assert all(abs(v - (u - 1)) < 0.6 for v in ring["between"]), ring
     c = fresh.locator(f'.ses[data-sid="{s1}"] .chip[data-id="L10"]').bounding_box()
     t = fresh.locator(f'.ses[data-sid="{s2}"] .track').bounding_box()
     fresh.mouse.move(c["x"] + c["width"] / 2, c["y"] + c["height"] / 2)
@@ -444,8 +462,18 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as p:
     assert fresh.evaluate("document.querySelectorAll('.ses .sh').length") == 0
     assert fresh.evaluate("[...document.querySelectorAll('#grid > .day')].every(d => d.querySelectorAll('.dn .ty').length === 1)")
     assert fresh.evaluate("[...document.querySelectorAll('#grid > .day.c-l .dn .ty')].every(x => x.textContent === 'LAB')")
-    print("app OK         : the lock ties a session's pieces; they move, and leave, together; the ring sits"
-          " on the pieces' edges, one gap round them; LEC/TUT/LAB in each day's corner")
+    # a class the calendar takes: its LEC / TUT / LAB struck through, no tag; "Mon timetable" over
+    # "Thu classes not held", left-aligned with each other, the pair centred
+    assert fresh.evaluate("document.querySelectorAll('#grid .tag.lost').length") == 0
+    struck = fresh.evaluate("[...document.querySelectorAll('#grid .day.off .ty.lost')].map(e => [e.textContent, getComputedStyle(e).textDecorationLine, e.title])")
+    assert struck and all(s[1] == "line-through" and "not held" in s[2] for s in struck), struck
+    two = fresh.evaluate("""(() => { const w = document.querySelector('#grid .day.off .why.two'); if (!w) return null;
+      const d = w.closest('.day').getBoundingClientRect(), r = w.getBoundingClientRect(), s = [...w.children].map(x => x.getBoundingClientRect());
+      return {n: s.length, lefts: s.map(x => Math.round(x.left)), centre: Math.round((r.left + r.right) / 2 - (d.left + d.right) / 2), text: w.textContent}; })()""")
+    assert two and two["n"] == 2 and len(set(two["lefts"])) == 1 and abs(two["centre"]) <= 1 and "timetable" in two["text"], two
+    print("app OK         : the lock ties a session's pieces; they move, and leave, together; locking glides and"
+          " moves no label; radii 4u/3u/2u/1u, one u between levels; LEC/TUT/LAB in each day's corner,"
+          " struck through when the class is not held")
     # the global lock: one square button, as they were (?) -> locked (blue) -> unlocked -> as they were
     hand = fresh.evaluate("planner.state.ties")
     assert fresh.evaluate("document.querySelector('#btnGlock').dataset.l") == "asis"

@@ -204,15 +204,22 @@ Tracks: `lec` (content sessions), one `lab:<Day>-<Section>` per lab stream,
   (colours `--acc-*` at the top of the template's CSS). A class column's
   sticky head is a square opaque box with its rounded face in `::before`
   (z-index -1), so nothing shows through its corners when stuck. Spacing
-  lives in CSS variables on `#grid` (entry 33): `--G` is the gap between
-  slots and the room round them inside a band on every side, the band
-  corner `--br` = slot corner + `--G` + 1px border; the bands end in a 1px
+  lives in CSS variables on `#grid` (entries 33, 38): one unit `--u` (4px),
+  set from the outside in. Every line is 1px and every clear gap `--G` =
+  `--u` - 1px (between slots, between pieces, round slots inside a band,
+  inside a tie's ring), so each nested box sits one `--u` in and its
+  corners are one `--u` tighter: band `--br` 4u > day bubble `--cr` 3u >
+  ring and untied pieces `--r2` 2u > tied pieces `--r1` 1u. A piece's
+  label is offset (`--f`, its middle's share of the session) to the
+  average of its locked and unlocked centres, so locking (a 220 ms glide,
+  `--tt`, `tieGlide`) moves no label. The bands end in a 1px
   foot row one gap below the last week, where `.gfoot` draws the line under
   the columns without a band (mirroring the heads' bottom border).
   `tests/test_app_browser.py` measures this.
   A day bubble (`.day`, `cellHtml`) holds, per meeting, a date line (`.dn`:
   date, what is special about the day, the lock; LEC / TUT / LAB top right
-  on the first line) and the meeting's pieces (`.ses` > `.track`, no frame
+  on the first line, struck through in a bubble whose class is not held)
+  and the meeting's pieces (`.ses` > `.track`, no frame
   or head line of their own since entry 37). Time and room are in the column
   head (`colFirst`) and the tooltip; a meeting that differs shows its own.
 - **Built-in calendar**: every year / semester panel on

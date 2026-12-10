@@ -121,6 +121,47 @@ Remove a line when it is done; add what you leave unfinished.
 
 ## History
 
+### 2026-12-10 - 38 - One unit for gaps and corners; locking glides; lost classes struck through
+- **Changed:** `app_template.html` (`#grid` spacing variables `--u`, `--G`,
+  `--r1`, `--r2`, `--cr`, `--br`, `--tt`; radii of the week, day, assessment,
+  Orange Book, tag, session, piece and tile boxes; `.track` / `.chip` /
+  label transitions; `--f` per piece from `sesHtml`; `tieGlide` around
+  `toggleTie` and `setAllTies`; `whyNot` gives two lines for a day that runs
+  another day's timetable; `cellHtml` strikes the type label instead of a
+  lost tag), `tests/test_app_browser.py`, `CLAUDE.md`.
+- **Behaviour:**
+  - **Corners and gaps from one unit**, u = 4 px, set from the outside in:
+    column band 4u (16 px) > day bubble 3u (12 px) > a tie's ring 2u (8 px) >
+    tied pieces 1u (4 px). Untied pieces sit where the ring would be, at 2u,
+    so with nothing locked there are just the 3u bubbles and 2u pieces. Each
+    box sits one u inside the next (its 1 px line + one 3 px gap), so all
+    corners run parallel; 3 px is also the gap between two slots, two pieces,
+    and inside the ring. Week, Assessment and Orange Book boxes are 3u too.
+    Entry 33's gap was 4 px between slots and the bubble corner 6 px; entry
+    37's ring was 1.5 px with a 3 px gap: all now as above.
+  - **Locking glides** (220 ms): the ring fades in on the pieces' outer
+    edges while the pieces step in and their corners tighten; unlocking
+    reverses it; the Global lock glides every slot it changes. Off with the
+    system's reduced-motion setting.
+  - **Labels do not move.** Each piece's label (code and minutes) sits half
+    way between where it would be centred unlocked and locked, so it is at
+    most half a step off centre either way and stays put while the lock
+    opens or closes (measured: under 0.01 px of drift during the glide).
+  - **A class not held**: the "LAB 12:10" tag is gone; the bubble's LEC /
+    TUT / LAB is struck through in the warning colour (time, section and
+    reason in its tooltip). Tags for a class held on another day ("LEC ->
+    5 May") stay. A day that runs another day's timetable reads "Mon
+    timetable" over "Thu classes not held", the two lines left-aligned with
+    each other and the pair centred in the bubble.
+- **Saved plans / exports:** not affected (drawing only).
+- **Checked:** in Claude's workspace: ZEIT3220 and ZEIT2208, light and dark,
+  screenshots (also one mid-glide); measured radii 16/12/8/4 and 8 untied,
+  every nested inset 4 px, 3 px between pieces, labels unmoved during and
+  after locking and at the average of the two centres;
+  `tests/test_app_browser.py` passes with those checks plus the struck
+  label and the two-line reason. On the owner's machine: offline tests;
+  pages rebuilt.
+
 ### 2026-12-10 - 37 - Meetings lose their head line; the tie ring sits on the pieces' edges
 - **Changed:** `app_template.html` (CSS for `.dn`, `.ses`, `.track`, `.lk`;
   `sesHtml` no longer writes the `.sh` head; new `lockHtml`, `colFirst`;
