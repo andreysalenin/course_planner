@@ -202,8 +202,13 @@ Tracks: `lec` (content sessions), one `lab:<Day>-<Section>` per lab stream,
   spanning all rows) and an accent class `a-lec` / `a-tut` / `a-lab`
   (colours `--acc-*` at the top of the template's CSS). A class column's
   sticky head is a square opaque box with its rounded face in `::before`
-  (z-index -1), so nothing shows through its corners when stuck; `.gpad`
-  and `.gfoot` close the bands and draw the line under the last week.
+  (z-index -1), so nothing shows through its corners when stuck. Spacing
+  lives in CSS variables on `#grid` (entry 33): `--G` is the gap between
+  slots and the room round them inside a band on every side, the band
+  corner `--br` = slot corner + `--G` + 1px border; the bands end in a 1px
+  foot row one gap below the last week, where `.gfoot` draws the line under
+  the columns without a band (mirroring the heads' bottom border).
+  `tests/test_app_browser.py` measures this.
 - **Built-in calendar**: every year / semester panel on
   `cache/academic_calendar.html` (2026 and 2027, S1 and S2 today), read at
   build time. A new year needs `--force calendar` then `--app`/`--serve`.

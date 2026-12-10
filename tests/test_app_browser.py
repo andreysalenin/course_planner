@@ -290,6 +290,23 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as p:
     fresh.wait_for_timeout(500)
     assert (shown("c"), shown("l")) == (n_c, n_l)
     print("app OK         : lecture/tutorial and lab columns, tabs All | LEC+TUT | LAB fold and are remembered")
+    # the bands: the same room (one gap) round their slots on every side; the line under the last week is
+    # level with the bands' bottom edge and exactly as long as the line under the heads above week 1
+    geo = fresh.evaluate("""() => {
+      const r = el => el.getBoundingClientRect(), out = [];
+      for (const band of document.querySelectorAll('#grid>.colbg')) {
+        const B = r(band), cells = [...document.querySelectorAll(`#grid>.day[data-ck="${band.dataset.ck}"]`)].map(r).sort((a, b) => a.top - b.top);
+        const head = r(document.querySelector(`#grid>.gh[data-ck="${band.dataset.ck}"]`)), last = cells[cells.length - 1];
+        out.push([cells[0].left - B.left - 1, B.right - 1 - cells[0].right, cells[0].top - head.bottom, B.bottom - 1 - last.bottom, cells[1].top - cells[0].bottom].map(Math.round));
+      }
+      const feet = [...document.querySelectorAll('#grid>.gfoot')].map(r), heads = ['wk', 'asst', 'cal'].map(k => r(document.querySelector('#grid>.gh.c-' + k)));
+      const bottom = r(document.querySelector('#grid>.colbg')).bottom;
+      return {insets: out, feet: feet.map(f => [Math.round(f.left), Math.round(f.width), Math.round(f.bottom - bottom)]),
+              heads: heads.map(h => [Math.round(h.left), Math.round(h.width), 0])};
+    }""")
+    assert geo["insets"] and all(len(set(x)) == 1 for x in geo["insets"]), geo["insets"]
+    assert geo["feet"] == geo["heads"], geo
+    print("app OK         : column bands keep one gap round their slots; the line under the last week matches the one above week 1")
     # Separate | Sequential: the same columns in the order they run in the week, remembered;
     # each column carries its accent (lecture, tutorial, lab)
     order = lambda: fresh.evaluate("[...document.querySelectorAll('#grid>.gh.c-c, #grid>.gh.c-l')].map(e => e.firstChild.textContent)")  # noqa: E731

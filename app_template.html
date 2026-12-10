@@ -183,7 +183,11 @@ body.hideplaced .tile.placed,body.hideplaced .trow.placed,body.hideplaced .grp.d
 .empty{color:var(--inksoft);padding:.6rem .2rem;font-size:.8rem;line-height:1.45}
 
 /* ---------------- the semester grid ---------------- */
-#grid{display:grid;gap:3px;min-width:min-content;align-items:stretch}
+/* the grid's spacing in one place: --G is the gap between slots, and the room between a slot and the edge of
+   its column band on every side (inside the band's 1px border); --cg / --gg the space before a column / a
+   group of columns; a band's corners are its slots' corners (--cr) grown by that room, so they run parallel */
+#grid{--G:4px;--cg:6px;--gg:15px;--cr:6px;--br:calc(var(--cr) + var(--G) + 1px);
+  display:grid;row-gap:var(--G);column-gap:0;min-width:min-content;align-items:stretch}
 .gh{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.72rem;font-weight:700;color:var(--inkmid);text-transform:uppercase;letter-spacing:.05em;padding:.2rem .3rem;position:sticky;top:calc(var(--barh) + var(--tabh, 0px));
   background:var(--bg);z-index:3;border-bottom:1px solid var(--barline)}
 .wkc{display:flex;flex-direction:column;justify-content:center;align-items:center;border-radius:6px;background:var(--band);padding:.2rem}
@@ -193,9 +197,9 @@ body.hideplaced .tile.placed,body.hideplaced .trow.placed,body.hideplaced .grp.d
 .day{border:1px solid var(--barline);border-radius:6px;padding:.2rem .25rem .3rem;display:flex;flex-direction:column;gap:.25rem;min-height:3.4rem;min-width:0}
 /* columns: Wk | one per timetabled lecture/tutorial (weekday and type) | one per lab stream | Assessment | Calendar.
    The column gap is a left margin, so a tucked-away column (0 wide, then display:none) leaves no gap behind */
-#grid>*{margin-left:3px}
+#grid>*{margin-left:var(--cg)}
 #grid>.c-wk,#grid>.band{margin-left:0}
-#grid>.gap{margin-left:12px}
+#grid>.gap{margin-left:var(--gg)}
 #grid>.gone{display:none}
 #grid.glide{transition:grid-template-columns 320ms ease}
 #grid.glide>.c-c,#grid.glide>.c-l{overflow:hidden}
@@ -204,21 +208,22 @@ body.hideplaced .tile.placed,body.hideplaced .trow.placed,body.hideplaced .grp.d
 .gh small{display:block;font-weight:400;text-transform:none;letter-spacing:0;color:var(--inksoft);font-size:.66rem;overflow:hidden;text-overflow:ellipsis}
 /* each lecture, tutorial and lab column is a tinted band in its accent, under a heading in the same colour */
 .a-lec{--acc:var(--acc-lec)} .a-tut{--acc:var(--acc-tut)} .a-lab{--acc:var(--acc-lab)}
-.colbg{border-radius:9px;background:color-mix(in srgb,var(--acc) 8%,transparent);border:1px solid color-mix(in srgb,var(--acc) 22%,transparent);pointer-events:none}
+.colbg{border-radius:var(--br);background:color-mix(in srgb,var(--acc) 8%,transparent);border:1px solid color-mix(in srgb,var(--acc) 22%,transparent);pointer-events:none}
 body.dark .colbg{background:color-mix(in srgb,var(--acc) 7%,transparent)}
 /* a class column's head: the box itself is square and opaque (page colour), so once it sticks nothing
    scrolling underneath shows through its rounded corners; the rounded, tinted face is drawn by ::before
    (the sticky head is its own stacking context, so z-index -1 lands above its background, below its text) */
 .gh.c-c,.gh.c-l{background:var(--bg);border-bottom:0;padding-top:.45rem;color:var(--ink)}
-.gh.c-c::before,.gh.c-l::before{content:'';position:absolute;inset:0;z-index:-1;border-radius:9px 9px 0 0;
+.gh.c-c::before,.gh.c-l::before{content:'';position:absolute;inset:0;z-index:-1;border-radius:var(--br) var(--br) 0 0;
   background:color-mix(in srgb,var(--acc) 15%,var(--bg));box-shadow:inset 0 4px 0 var(--acc)}
-/* under week 13: a little room inside the column bands, then a line across, like the one above week 1 */
-#grid>.gpad{grid-column:1/-1;height:4px;margin:0}
-#grid>.gfoot{grid-column:1/-1;margin:0;border-top:1px solid var(--barline);height:0}
+/* under the last week: one gap, then a line under the columns without a band, level with the bands' bottom
+   edge, exactly as long as the line under their heads above week 1 */
+#grid>.gfoot{height:1px;background:var(--barline)}
+#grid>.gfoot.c-wk{margin-left:0}
 .gh.c-c small,.gh.c-l small{color:var(--inkmid)}
 .day.c-c,.day.c-l{border-color:color-mix(in srgb,var(--acc) 30%,var(--barline))}
-#grid>.day.c-c,#grid>.day.c-l{margin-left:7px;margin-right:4px}
-#grid>.day.c-c.gap,#grid>.day.c-l.gap{margin-left:16px}
+#grid>.day.c-c,#grid>.day.c-l{margin-left:calc(var(--cg) + var(--G) + 1px);margin-right:calc(var(--G) + 1px)}
+#grid>.day.c-c.gap,#grid>.day.c-l.gap{margin-left:calc(var(--gg) + var(--G) + 1px)}
 .day.c-c .ses .sh b,.day.c-l .ses .sh b{color:color-mix(in srgb,var(--acc) 80%,var(--ink))}
 .day .why{font-size:.7rem;font-style:italic;color:var(--inkmid);text-align:center;margin:auto 0;overflow:hidden;text-overflow:ellipsis}
 .day.moved .dn .lb{color:color-mix(in srgb,var(--focus) 70%,var(--ink))}
@@ -1193,7 +1198,8 @@ function paintGrid() {
     row++;
   });
   // the bands reach one short row past the last week, so they close round its cells; a line below
-  h.push(`<div class="gpad" style="grid-row:${row}" aria-hidden="true"></div>`, `<div class="gfoot" style="grid-row:${row + 1}" aria-hidden="true"></div>`);
+  // the foot row (1px): the line under the columns without a band; the bands end with it, one gap below the last week
+  cols.forEach((c, i) => { if (!c.g) h.push(`<div class="gfoot c-${c.k}" style="grid-column:${i + 1};grid-row:${row}" aria-hidden="true"></div>`); });
   const bands = cols.map((c, i) => c.g ? `<div class="colbg${colCls(c)}${hid(c)}" style="grid-column:${i + 1};grid-row:1/${row + 1}" data-ck="${c.ck}" aria-hidden="true"></div>` : '');
   g.innerHTML = bands.join('') + h.join('');
 }

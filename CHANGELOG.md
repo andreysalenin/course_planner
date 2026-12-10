@@ -121,6 +121,31 @@ Remove a line when it is done; add what you leave unfinished.
 
 ## History
 
+### 2026-12-10 - 33 - Grid spacing: one gap round every slot; matching lines above and below
+- **Changed:** `app_template.html` (grid CSS variables `--G` 4px gap /
+  inset, `--cg` 6px column space, `--gg` 15px group space, `--cr` 6px slot
+  corner, `--br` band corner = `--cr + --G + 1px`; `#grid` has a row gap of
+  `--G` and no column gap, the column space is each cell's left margin as
+  before; the 4px `.gpad` row is gone; `.gfoot` is now one 1px line per
+  column without a band), `tests/test_app_browser.py` (geometry check),
+  `CLAUDE.md`.
+- **Behaviour:** inside every lecture/tutorial/lab band the slots have the
+  same room on all four sides and between each other: one gap (4px), from
+  the head down to week 1, between weeks, on the left and right, and under
+  the last week. The bands' rounded corners are the slots' corners grown by
+  that room, so the curves run parallel. The line under the last week is now
+  level with the bands' bottom edge and is drawn only under the columns
+  without a band (Wk, Assessment, Calendar), exactly like the line under the
+  heads above week 1 (same positions and lengths). **Entry 31 is partly
+  superseded:** its line "across the grid" and its extra padding row are
+  replaced by this. Folded columns no longer leave a 3px column gap behind.
+- **Saved plans / exports:** not affected.
+- **Checked:** in Claude's workspace: measured in headless Chromium (insets
+  4/4/4/4 and 4 between weeks for every band; foot lines equal the head lines
+  in position and width; the foot line's top is the bands' bottom border
+  row), screenshots at 2x; `tests/test_app_browser.py` passes with the new
+  geometry check. On the owner's machine: offline tests; pages rebuilt.
+
 ### 2026-12-10 - 32 - Tab bar stays put; global Lock all / Unlock all / As they were
 - **Changed:** `app_template.html` (`#stage` has no top padding, `.gbar` its
   own; `--barh` / `--tabh` take exact fractional heights; new `#locktabs`,
