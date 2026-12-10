@@ -451,6 +451,7 @@ body.dark .tile.grad,body.dark .chip.grad{border-color:transparent}
     <span class="ibs"><button type="button" class="ib" id="btnUndo" title="Undo (Ctrl+Z)" aria-label="Undo" disabled><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button><button type="button" class="ib" id="btnRedo" title="Redo (Ctrl+Shift+Z)" aria-label="Redo" disabled><svg viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button></span>
     <span class="sp"></span>
     <button type="button" class="ib" id="btnHelp" data-info="help" aria-label="How the planner works" aria-expanded="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg></button>
+    <button type="button" class="ib" id="btnImport" title="Import a plan (.json), or a saved timetable page" aria-label="Import a plan or a timetable page"><svg viewBox="0 0 24 24"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M5 19h14"/></svg></button>
     <span class="menu"><button type="button" class="ib" id="btnFile" title="Export and import" aria-label="Export and import" aria-haspopup="true" aria-expanded="false" aria-controls="filepop"><svg viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19h14"/></svg></button>
       <span class="pop" id="filepop" hidden>
         <button type="button" id="mIcs">Export calendar (.ics)<small>Classes as they run, with what each holds; weeks, holidays, compensation days, Orange Book period</small></button>
@@ -2900,6 +2901,8 @@ $('#mHtml').onclick = () => {
 };
 $('#mTex').onclick = () => { closePops(); if (S && S.tt) download(fileBase() + '_schedule.tex', new Blob([buildTex()], {type: 'application/x-tex'})); else toast('Open a course first.'); };
 $('#mImport').onclick = () => { closePops(); $('#fileIn').click(); };
+// the same, one click away and always there, with or without a course open
+$('#btnImport').onclick = () => { closePops(); $('#fileIn').click(); };
 $('#mRefresh').onclick = () => { closePops(); if (S && S.tt) { setFields(); openCourse(true); } };
 function setLeftOnly(on) {
   document.body.classList.toggle('hideplaced', on);

@@ -182,7 +182,8 @@ Tracks: `lec` (content sessions), one `lab:<Day>-<Section>` per lab stream,
   `placeCourseForm`). The grey line under it is the status. ONE toolbar row
   that never wraps: Design (the only coloured control), Auto-place, undo/redo,
   then icons:
-  help, export/import, light/dark, settings (timetable again, Clear plan,
+  help, import (`#btnImport`, always enabled, entry 36), export/import,
+  light/dark, settings (timetable again, Clear plan,
   Clear everything -- two clicks, removes every `coursePlanner:*` key but
   `coursePlanner:dark` (entry 29) -- sources).
   The store has an All / Left toggle and folding sections; help text lives in

@@ -121,6 +121,23 @@ Remove a line when it is done; add what you leave unfinished.
 
 ## History
 
+### 2026-12-10 - 36 - Import icon in the toolbar, always there
+- **Changed:** `app_template.html` (new icon button `#btnImport` between help
+  and export; it opens the same file picker as Export > Import, `#fileIn` /
+  `openFile`), `tests/test_app_browser.py`, `CLAUDE.md` (toolbar line).
+- **Behaviour:** the toolbar's square icons are now help, **import** (an
+  arrow up out of a tray), export (arrow down), light/dark, settings. Import
+  is enabled at all times, also on the welcome page with no course open and
+  right after Clear everything. It takes an exported plan (.json: opens its
+  course and year with the plan) or a saved timetable page (.html), exactly
+  as Import in the export menu did; that menu item stays.
+- **Saved plans / exports:** not affected.
+- **Checked:** in Claude's workspace: `tests/test_app_browser.py` passes with
+  a new check (after Clear everything the icon is visible and enabled, and
+  choosing an exported ZEIT2208 plan through it opens ZEIT2208 with the
+  plan's placements); screenshot of the icon row. On the owner's machine:
+  offline tests; pages rebuilt.
+
 ### 2026-12-10 - 35 - Assessment kinds of one's own; DEMO1-3 become lab demonstrations
 - **Changed:** `app_template.html` (`design.akinds`, `AK_WHERE`, `AK_PRESETS`,
   `akOfLab`, `oneOf`; `normaliseDesign` migration; `buildItems` makes their

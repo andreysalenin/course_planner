@@ -24,7 +24,8 @@ cached timetable page, and checks that
   * the lock on a session ties its pieces so they move together, and the
     Global lock button (as they were / locked / unlocked); the tab bar stays put,
   * assessment kinds of one's own (Design...): column, class and lab-session,
-  * Clear plan and Clear everything (settings menu) do what they say.
+  * Clear plan and Clear everything (settings menu) do what they say, and
+    the Import icon brings an exported plan back.
 """
 import sys
 import tempfile
@@ -463,6 +464,8 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as p:
     fresh.keyboard.press("Control+z")
     fresh.wait_for_timeout(200)
     assert fresh.evaluate("Object.keys(planner.state.place).length") > 0
+    plan_file = Path(tmp) / "kept_plan.json"
+    plan_file.write_text(fresh.evaluate("JSON.stringify(planner.state)"), encoding="utf-8")
     fresh.click("#btnCog")
     fresh.click("#btnReset")
     assert fresh.evaluate("planner.state") is not None          # the first click only arms it
@@ -472,6 +475,14 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as p:
     assert [k for k in fresh.evaluate("Object.keys(localStorage)") if k != "coursePlanner:dark"] == []
     assert fresh.evaluate("document.querySelector('#fCourse').value") == ""
     print("app OK         : Clear plan (undoable) and Clear everything (two clicks, nothing saved left)")
+    # the Import icon in the toolbar works with no course open: it brings the plan back
+    assert fresh.is_visible("#btnImport") and fresh.is_enabled("#btnImport")
+    with fresh.expect_file_chooser() as fc:
+        fresh.click("#btnImport")
+    fc.value.set_files(str(plan_file))
+    fresh.wait_for_selector("#grid .ses")
+    assert fresh.evaluate("planner.state.course") == "ZEIT2208" and fresh.evaluate("Object.keys(planner.state.place).length") > 0
+    print("app OK         : the Import icon opens an exported plan, with no course open")
     browser.close()
 
 assert not errors, errors
