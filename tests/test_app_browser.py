@@ -442,7 +442,8 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as p:
     u = ring["u"]
     assert all(abs(v - u) < 0.6 for v in ring["insets"]), ring
     assert all(abs(v - (u - 1)) < 0.6 for v in ring["between"]), ring
-    # the corners: a 60-degree arc into a sharp corner, set on the band and offset inwards one u per level
+    # the corners: a 60-degree arc that leaves the top / bottom edge smoothly and meets the side at a sharp
+    # corner (its chord at 120 degrees to the side), set on the band and offset inwards one u per level
     # (bubble, ring and untied pieces, tied pieces), so every point of a corner is exactly u from the
     # corner outside it; the arc's radius steps down one u per level
     import math
@@ -456,12 +457,15 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as p:
         if 0 <= phi <= end:
             out.append(abs(math.hypot(x - rho, y - cy) - rho))
         return min(out)
+    flip = (lambda x, y: (y, x)) if shape["along"] == "h" else (lambda x, y: (x, y))   # dist_to works for an arc leaving the side
     for k in range(1, 4):
-        gaps = [dist_to((k - 1) * u, x + u, y + u) for x, y in lv[k]]
+        gaps = [dist_to((k - 1) * u, *flip(x + u, y + u)) for x, y in lv[k]]
         assert all(abs(g - u) < 0.01 for g in gaps), (k, gaps)
-    arc = lv[0]
-    assert abs(math.degrees(math.atan2(arc[0][1] - arc[-1][1], arc[-1][0] - arc[0][0])) - 60) < 1, arc   # the cut's chord: 120 deg to the top edge
-    assert shape["R"] == 4 * u and abs(arc[0][1] - shape["R"] * math.sin(math.radians(60))) < 0.01, arc
+    arc = lv[0]     # from the side (arc[0]) to the top edge (arc[-1]): the arc is tangent to the top edge, the corner on the side
+    assert shape["along"] == "h" and arc[0][0] == 0 and arc[-1][1] == 0, arc
+    assert abs(math.degrees(math.atan2(arc[0][1] - arc[-1][1], arc[-1][0] - arc[0][0])) - 30) < 1, arc   # the cut's chord: 120 deg to the side
+    assert abs(arc[-2][1] - arc[-1][1]) < abs(arc[1][1] - arc[0][1]) / 4, arc     # flat where it leaves the top edge, steep at the side
+    assert shape["R"] == 4 * u and abs(arc[-1][0] - shape["R"] * math.sin(math.radians(60))) < 0.01, arc
     # drawn so: a bubble's very corner is cut away; a session's outer corner is cut, where two pieces meet
     # the corners are square (two pieces from the store into an empty session, untied)
     s3 = lec[6]
@@ -519,7 +523,7 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as p:
       return {n: s.length, lefts: s.map(x => Math.round(x.left)), centre: Math.round((r.left + r.right) / 2 - (d.left + d.right) / 2), text: w.textContent}; })()""")
     assert two and two["n"] == 2 and len(set(two["lefts"])) == 1 and abs(two["centre"]) <= 1 and "timetable" in two["text"], two
     print("app OK         : the lock ties a session's pieces; they move, and leave, together; locking glides and"
-          " moves no label; corners a 60-degree arc into a sharp corner, one u between levels, square where"
+          " moves no label; corners a 60-degree arc off the top/bottom edge into a sharp corner on the side, one u between levels, square where"
           " pieces meet; one bubble height; LEC/TUT/LAB in each day's corner, struck through when not held")
     # the global lock: one square button, as they were (?) -> locked (blue) -> unlocked -> as they were
     hand = fresh.evaluate("planner.state.ties")

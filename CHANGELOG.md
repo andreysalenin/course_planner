@@ -67,10 +67,10 @@ Remove a line when it is done; add what you leave unfinished.
   Auto-place and the lab chain still use them. Say if they should be skipped
   (e.g. start each stream's chain after the first lecture).
 
-- Corners (entry 39): the request said "a 60deg arc ... a 120deg angle"; a
-  60-degree arc gives a 120-degree chord but a 150-degree corner. The 60
-  is live; `SHAPE.theta = 30` in the template gives a true 120-degree
-  corner. Say which.
+- Corners (entries 39, 40): "a 60deg arc ... 120deg angles with vertical";
+  a 60-degree arc gives a 120-degree chord but a 150-degree corner at the
+  side. The 60 is live; `SHAPE.theta = 30` gives a true 120-degree corner
+  (squarer inside). Say which.
 - Two meetings of one kind on one weekday share a bubble side by side
   (entry 39); never seen in a real timetable yet (tested with an injected
   meeting).
@@ -128,6 +128,28 @@ Remove a line when it is done; add what you leave unfinished.
 ---
 
 ## History
+
+### 2026-12-10 - 40 - Corners: the arc leaves the top / bottom edge, the sharp corner is on the side
+- **Changed:** `app_template.html` (`SHAPE.along: 'h'`; `cornerPts` mirrors
+  entry 39's corner on its diagonal; the piece's x moved in a little to
+  clear the cut), `tests/test_app_browser.py`, `CLAUDE.md`.
+- **Behaviour:** entry 39's corners the other way round, as the owner asked:
+  every corner now leaves the top (or bottom) edge smoothly, curves down
+  through 60 degrees and meets the side at a sharp corner; the cut's chord
+  is at 120 degrees to the side (the tangent there at 150). At the top of a
+  column the cut runs 14 px along the top and 8 px down the side. Nesting,
+  gaps (one u per level, the true parallel curve), square corners where two
+  pieces meet, the one bubble height: all as in entry 39. `SHAPE.along =
+  'v'` gives entry 39's corners back.
+- **Saved plans / exports:** not affected.
+- **Checked:** in Claude's workspace: ZEIT3220 rebuilt, close-ups of the
+  column head, the band's foot and a session's ends; the x on a piece;
+  `tests/test_app_browser.py` passes (gaps against the true arc, the arc
+  flat where it leaves the top edge, chord at 120 degrees to the side).
+  The owner's computer was offline: `course_planner.html` for GitHub was
+  built in Claude's workspace (a build of entry 39 there differed from the
+  owner-machine build only in its build time), and these files were not
+  yet copied to the owner's folder when this was written.
 
 ### 2026-12-10 - 39 - Hybrid corners; one height for every day bubble
 - **Changed:** `app_template.html` (`SHAPE`, `cornerPts`, `shapeCss` write a

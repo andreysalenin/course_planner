@@ -209,8 +209,9 @@ Tracks: `lec` (content sessions), one `lab:<Day>-<Section>` per lab stream,
   `--u` - 1px (between slots, between pieces, round slots inside a band,
   inside a tie's ring), so each nested box sits one `--u` in. Corners
   (entry 39) are not `border-radius`: `shapeCss()` writes clip-path
-  polygons from `SHAPE` (a 60-degree arc into a sharp corner, set on the
-  band with radius 4u) offset inwards per depth (bubble u, ring and untied
+  polygons from `SHAPE` (a 60-degree arc that leaves the top / bottom edge
+  and meets the side at a sharp corner, entry 40; set on the band with
+  radius 4u) offset inwards per depth (bubble u, ring and untied
   pieces 2u, tied pieces 3u); each box keeps its own straight border and
   `::after` draws the line round the cut from `--ln`. Pieces are shaped
   only at a session's ends (`e-l` / `e-r`). Every day bubble has one
