@@ -121,6 +121,30 @@ Remove a line when it is done; add what you leave unfinished.
 
 ## History
 
+### 2026-12-10 - 32 - Tab bar stays put; global Lock all / Unlock all / As they were
+- **Changed:** `app_template.html` (`#stage` has no top padding, `.gbar` its
+  own; `--barh` / `--tabh` take exact fractional heights; new `#locktabs`,
+  `setAllTies`, `paintLockTabs`; plan state `tieMode`, `tiesBefore`; the tab
+  bar always shows when a course is open), `tests/test_app_browser.py`,
+  `CLAUDE.md`.
+- **Behaviour:** the bar with All | LEC | LAB and Separate | Sequential no
+  longer jumps up by the page's top padding (and a rounding pixel) when the
+  page starts scrolling: it sits at rest exactly where it sticks, a constant
+  distance below the toolbar. New control in that bar: **Lock all | Unlock
+  all | As they were**. Lock all ties the pieces of every slot as they are
+  now (every lecture/tutorial slot with two or more non-lab pieces); Unlock
+  all unties every slot; As they were puts back the ties from before the
+  first Lock all / Unlock all. Clicking a slot's own padlock afterwards makes
+  the current ties the new "as they were". Pieces placed after Lock all are
+  not tied until locked. All of it is undoable.
+- **Saved plans / exports:** the plan gains `tieMode` ("asis" when absent)
+  and, while Lock all / Unlock all is on, `tiesBefore`. Older plans load
+  unchanged.
+- **Checked:** in Claude's workspace: headless Chromium (bar position at
+  scroll 0, 40, 300, 2000 px identical; Lock all / Unlock all / As they were
+  / undo); `tests/test_app_browser.py` passes with new checks. On the
+  owner's machine: offline tests; pages rebuilt.
+
 ### 2026-12-10 - 31 - Grid: sticky heads with clean corners; bands close under week 13
 - **Changed:** `app_template.html` (CSS of `.gh.c-c` / `.gh.c-l` and their
   `::before`; new `.gpad` / `.gfoot` rows in `paintGrid`; the column bands

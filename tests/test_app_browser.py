@@ -21,7 +21,8 @@ cached timetable page, and checks that
   * a lecture can have its own colour or a gradient (design.paint),
   * Design...'s lost days fill as many columns as whole entries fit, and the
     HTML table for Moodle copies and saves,
-  * the lock on a session ties its pieces so they move together,
+  * the lock on a session ties its pieces so they move together, and the
+    global Lock all / Unlock all / As they were; the tab bar stays put,
   * Clear plan and Clear everything (settings menu) do what they say.
 """
 import sys
@@ -392,6 +393,28 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as p:
     fresh.wait_for_timeout(300)
     assert fresh.evaluate(f"planner.view.ses['{s2}']") == ["L9", "L10", "L11"] and fresh.evaluate("planner.state.ties") == [["L9", "L10", "L11"]]
     print("app OK         : the lock ties a session's pieces; they move, and leave, together")
+    # the global lock: Lock all / Unlock all / As they were (back to the ties set by hand)
+    hand = fresh.evaluate("planner.state.ties")
+    fresh.click('#locktabs [data-l="lock"]')
+    fresh.wait_for_timeout(200)
+    multi_slots = fresh.evaluate("planner.view.sched.sessions.filter(q => (planner.view.ses[q.sid] || []).filter(x => planner.view.byId[x].kind !== 'lab').length > 1).length")
+    assert fresh.evaluate("planner.state.ties.length") == multi_slots == fresh.evaluate("document.querySelectorAll('.ses.tied').length")
+    fresh.click('#locktabs [data-l="unlock"]')
+    fresh.wait_for_timeout(200)
+    assert fresh.evaluate("planner.state.ties") == [] and fresh.evaluate("document.querySelectorAll('.ses.tied').length") == 0
+    fresh.click('#locktabs [data-l="asis"]')
+    fresh.wait_for_timeout(200)
+    assert fresh.evaluate("planner.state.ties") == hand
+    assert fresh.evaluate("document.querySelector('#locktabs [aria-checked=true]').dataset.l") == "asis"
+    # the tab bar keeps its place while the page scrolls
+    tops = []
+    for y in (0, 60, 900):
+        fresh.evaluate(f"window.scrollTo(0, {y})")
+        fresh.wait_for_timeout(100)
+        tops.append(round(fresh.evaluate("document.querySelector('#locktabs').getBoundingClientRect().top")))
+    fresh.evaluate("window.scrollTo(0, 0)")
+    assert len(set(tops)) == 1, tops
+    print("app OK         : Lock all / Unlock all / As they were; the tab bar never moves when scrolling")
 
     # settings: Clear plan empties the timetable (undo brings it back); Clear everything, after a
     # second click, forgets every saved course and plan and leaves no course open (light/dark stays)

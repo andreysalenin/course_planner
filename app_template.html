@@ -140,7 +140,7 @@ body.dark .switch input:checked+.knob{background:#8A68C8}
 
 /* ---------------- main split ---------------- */
 #main{display:flex;align-items:flex-start}
-#stage{flex:1;min-width:min-content;padding:.6rem .8rem 3rem}   /* no overflow here: the weekday header sticks to the page, not to this box */
+#stage{flex:1;min-width:min-content;padding:0 .8rem 3rem}   /* no overflow here: the weekday header sticks to the page, not to this box */
 #side{width:clamp(16rem,24vw,22rem);flex:none;border-left:1px solid var(--barline);background:var(--bar);position:sticky;top:var(--barh);
   height:calc(100vh - var(--barh));display:flex;flex-direction:column;min-height:0}
 #side.drop{outline:3px solid var(--focus);outline-offset:-3px;background:color-mix(in srgb,var(--focus) 8%,var(--bar))}
@@ -227,7 +227,10 @@ body.dark .colbg{background:color-mix(in srgb,var(--acc) 7%,transparent)}
 .cal b{color:var(--ink)}
 .cal .sw{color:var(--inksoft)}
 /* the column tabs: a bar above the grid that stays put under the toolbar; the column heads stick under it */
-.gbar{position:sticky;top:var(--barh);z-index:4;background:var(--bg);padding:.1rem 0 .4rem;display:flex;align-items:center;gap:.6rem}
+.gbar{position:sticky;top:var(--barh);z-index:4;background:var(--bg);padding:.7rem 0 .4rem;display:flex;align-items:center;gap:.6rem}
+/* the tab bar is as high above the grid at rest as when it sticks: it never moves while scrolling */
+.tabs.locks button{display:inline-flex;align-items:center;gap:.3rem}
+.tabs.locks svg{width:.8rem;height:.8rem;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .tabs{display:inline-flex;border:1px solid var(--barline);border-radius:6px;overflow:hidden}
 .tabs button{border:0;background:transparent;padding:.28rem .8rem;color:var(--inkmid);font-weight:700;font-size:.8rem;line-height:1.2;letter-spacing:.02em}
 .tabs button+button{border-left:1px solid var(--barline)}
@@ -469,7 +472,7 @@ body.dark .tile.grad,body.dark .chip.grad{border-color:transparent}
 <div id="main">
   <div id="stage">
     <div id="welcome"></div>
-    <div class="gbar" id="gbar" hidden><div class="tabs" id="viewtabs" role="tablist" aria-label="Columns"><button type="button" role="tab" data-v="all" aria-selected="true" title="Lectures, tutorials and labs side by side">All</button><button type="button" role="tab" data-v="lec" aria-selected="false" id="viewLec" title="Only the lecture and tutorial columns: the labs fold away">LEC+TUT</button><button type="button" role="tab" data-v="lab" aria-selected="false" title="Only the lab columns: the lectures and tutorials fold away">LAB</button></div><span class="sp"></span><div class="tabs" id="ordertabs" role="radiogroup" aria-label="Column order"><button type="button" role="radio" data-o="sep" aria-checked="true" title="Lectures and tutorials together, then the labs">Separate</button><button type="button" role="radio" data-o="seq" aria-checked="false" title="Every class in the order it runs in the week">Sequential</button></div></div>
+    <div class="gbar" id="gbar" hidden><div class="tabs" id="viewtabs" role="tablist" aria-label="Columns"><button type="button" role="tab" data-v="all" aria-selected="true" title="Lectures, tutorials and labs side by side">All</button><button type="button" role="tab" data-v="lec" aria-selected="false" id="viewLec" title="Only the lecture and tutorial columns: the labs fold away">LEC+TUT</button><button type="button" role="tab" data-v="lab" aria-selected="false" title="Only the lab columns: the lectures and tutorials fold away">LAB</button></div><span class="sp"></span><div class="tabs locks" id="locktabs" role="radiogroup" aria-label="Lock every slot"><button type="button" role="radio" data-l="lock" aria-checked="false" title="Tie the pieces in every slot, as they are now"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Lock all</button><button type="button" role="radio" data-l="unlock" aria-checked="false" title="Untie every slot"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.9-.9"/></svg>Unlock all</button><button type="button" role="radio" data-l="asis" aria-checked="true" title="Each slot as it was before Lock all / Unlock all">As they were</button></div><div class="tabs" id="ordertabs" role="radiogroup" aria-label="Column order"><button type="button" role="radio" data-o="sep" aria-checked="true" title="Lectures and tutorials together, then the labs">Separate</button><button type="button" role="radio" data-o="seq" aria-checked="false" title="Every class in the order it runs in the week">Sequential</button></div></div>
     <div id="grid" hidden></div>
   </div>
   <aside id="side" hidden>
@@ -900,6 +903,26 @@ const unitOf = id => {
 };
 // a session's pieces that a lock can tie (labs keep their own chain), and whether they are tied now
 const tieable = sid => itemsIn(sid).filter(x => V.byId[x].kind !== 'lab');
+/* the global lock: Lock all ties the pieces of every slot as they are now, Unlock all unties every
+   slot, As they were puts back the ties from before the first Lock all / Unlock all. A padlock
+   clicked by hand makes the current ties "as they were". */
+function setAllTies(mode) {
+  if (!S || !S.tt) return;
+  const cur = S.tieMode || 'asis';
+  if (mode === cur) return;
+  commit(st => {
+    if (cur === 'asis') st.tiesBefore = clone(st.ties || []);
+    if (mode === 'lock') st.ties = V.sched.sessions.map(q => tieable(q.sid)).filter(ids => ids.length > 1);
+    else if (mode === 'unlock') st.ties = [];
+    else { st.ties = clone(st.tiesBefore || st.ties || []); delete st.tiesBefore; }
+    st.tieMode = mode;
+  });
+  toast(mode === 'lock' ? `Every slot locked: ${S.ties.length} tied.` : mode === 'unlock' ? 'Every slot unlocked.' : 'Ties as they were.');
+}
+function paintLockTabs() {
+  const mode = (S && S.tieMode) || 'asis';
+  $$('#locktabs button').forEach(b => b.setAttribute('aria-checked', String(b.dataset.l === mode)));
+}
 const isTied = sid => { const ids = tieable(sid); return ids.length > 1 && !!V.tieOf[ids[0]] && ids.every(x => V.tieOf[x] === V.tieOf[ids[0]]); };
 function toggleTie(sid) {
   const ids = tieable(sid);
@@ -908,6 +931,7 @@ function toggleTie(sid) {
   commit(st => {
     st.ties = (st.ties || []).filter(t => !t.some(x => ids.includes(x)));
     if (!tied) st.ties.push([...ids]);
+    st.tieMode = 'asis'; delete st.tiesBefore;      // a slot set by hand: this is now how they are
   });
   toast(tied ? 'Untied: each piece moves on its own again.' : `Tied: ${ids.map(x => V.byId[x].label).join(' + ')} move together. Drag any of them.`);
 }
@@ -1177,8 +1201,9 @@ function paintViewSeg(cols, v) {
   const has = {c: cols.some(c => c.g === 'c'), l: cols.some(c => c.g === 'l')};
   const two = cols.filter(c => c.g).length > 1;
   $('#viewtabs').hidden = !(has.c && has.l); $('#ordertabs').hidden = !(has.c && has.l && two);
-  $('#gbar').hidden = $('#viewtabs').hidden && $('#ordertabs').hidden;
+  $('#gbar').hidden = false;               // the lock tabs are always there
   $$('#ordertabs button').forEach(b => b.setAttribute('aria-checked', String(b.dataset.o === orderOf())));
+  paintLockTabs();
   const tags = V.contentTypes.filter(a => cols.some(c => c.a === a)).map(typeTag);
   $('#viewLec').textContent = tags.length ? tags.join('+') : 'LEC+TUT';
   $$('#viewtabs button').forEach(b => { b.setAttribute('aria-selected', String(b.dataset.v === v)); b.tabIndex = b.dataset.v === v ? 0 : -1; });
@@ -1238,6 +1263,7 @@ function setOrder(o) {
   });
 }
 $$('#ordertabs button').forEach(b => b.onclick = () => setOrder(b.dataset.o));
+$$('#locktabs button').forEach(b => b.onclick = () => setAllTies(b.dataset.l));
 // arrow keys move along the tabs, as a tab list should
 $('#viewtabs').addEventListener('keydown', e => {
   const bs = $$('#viewtabs button'), i = bs.indexOf(document.activeElement);
@@ -2796,8 +2822,9 @@ document.addEventListener('keydown', e => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); }
 });
-new ResizeObserver(() => document.documentElement.style.setProperty('--barh', $('#bar').offsetHeight + 'px')).observe($('#bar'));
-new ResizeObserver(() => document.documentElement.style.setProperty('--tabh', $('#gbar').offsetHeight + 'px')).observe($('#gbar'));
+// exact (fractional) heights: the tab bar and the heads then stick exactly where they sit at rest
+new ResizeObserver(() => document.documentElement.style.setProperty('--barh', $('#bar').getBoundingClientRect().height + 'px')).observe($('#bar'));
+new ResizeObserver(() => document.documentElement.style.setProperty('--tabh', $('#gbar').getBoundingClientRect().height + 'px')).observe($('#gbar'));
 
 /* ---- start ---- */
 try { if (localStorage.getItem(STORE_KEY('dark'))) setDark(true); } catch (e) { /* */ }
