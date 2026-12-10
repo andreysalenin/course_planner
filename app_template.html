@@ -191,14 +191,19 @@ body.hideplaced .tile.placed,body.hideplaced .trow.placed,body.hideplaced .grp.d
    before a column / a group of columns (2 and 5 gaps); --tt how long a lock takes to close */
 #grid{--u:4px;--G:calc(var(--u) - 1px);--cg:calc(2 * var(--G));--gg:calc(5 * var(--G));
   --r1:var(--u);--r2:calc(2 * var(--u));--cr:calc(3 * var(--u));--br:calc(4 * var(--u));--tt:220ms;
+  /* every day bubble is one height: a date line, one gap, a session's pieces (or why there is none) */
+  --dnh:1rem;--trk:2.15rem;--dayh:calc(var(--dnh) + var(--trk) + 3 * var(--G) + 2px);
   display:grid;row-gap:var(--G);column-gap:0;min-width:min-content;align-items:stretch}
 .gh{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.72rem;font-weight:700;color:var(--inkmid);text-transform:uppercase;letter-spacing:.05em;padding:.2rem .3rem;position:sticky;top:calc(var(--barh) + var(--tabh, 0px));
   background:var(--bg);z-index:3;border-bottom:1px solid var(--barline)}
-.wkc{display:flex;flex-direction:column;justify-content:center;align-items:center;border-radius:var(--cr,12px);background:var(--band);padding:.2rem}
+.wkc{display:flex;flex-direction:column;justify-content:center;align-items:center;background:var(--band);padding:.2rem}
 .wkc b{font-size:1.05rem}
 .wkc span{font-size:.68rem;color:var(--inksoft)}
 .wkc.study{background:color-mix(in srgb,var(--yellow) 18%,var(--band))}
-.day{border:1px solid var(--barline);border-radius:var(--cr,12px);padding:var(--G,3px);display:flex;flex-direction:column;gap:var(--G,3px);min-height:3.4rem;min-width:0}
+.day{--ln:var(--barline);border:1px solid var(--ln);position:relative;padding:var(--G,3px);display:flex;flex-direction:column;gap:var(--G,3px);height:var(--dayh,3.85rem);min-width:0}
+/* two meetings on one day share the bubble side by side, so it keeps its one height */
+.day .mts{display:flex;gap:var(--G,3px);min-width:0;flex:1}
+.day .mt{flex:1;min-width:0;display:flex;flex-direction:column;gap:var(--G,3px)}
 /* columns: Wk | one per timetabled lecture/tutorial (weekday and type) | one per lab stream | Assessment | Calendar.
    The column gap is a left margin, so a tucked-away column (0 wide, then display:none) leaves no gap behind */
 #grid>*{margin-left:var(--cg)}
@@ -212,29 +217,34 @@ body.hideplaced .tile.placed,body.hideplaced .trow.placed,body.hideplaced .grp.d
 .gh small{display:block;font-weight:400;text-transform:none;letter-spacing:0;color:var(--inksoft);font-size:.66rem;overflow:hidden;text-overflow:ellipsis}
 /* each lecture, tutorial and lab column is a tinted band in its accent, under a heading in the same colour */
 .a-lec{--acc:var(--acc-lec)} .a-tut{--acc:var(--acc-tut)} .a-lab{--acc:var(--acc-lab)}
-.colbg{border-radius:var(--br);background:color-mix(in srgb,var(--acc) 8%,transparent);border:1px solid color-mix(in srgb,var(--acc) 22%,transparent);pointer-events:none}
+.colbg{--ln:color-mix(in srgb,var(--acc) 22%,transparent);position:relative;background:color-mix(in srgb,var(--acc) 8%,transparent);border:1px solid var(--ln);pointer-events:none}
 body.dark .colbg{background:color-mix(in srgb,var(--acc) 7%,transparent)}
 /* a class column's head: the box itself is square and opaque (page colour), so once it sticks nothing
    scrolling underneath shows through its rounded corners; the rounded, tinted face is drawn by ::before
    (the sticky head is its own stacking context, so z-index -1 lands above its background, below its text) */
 .gh.c-c,.gh.c-l{background:var(--bg);border-bottom:0;padding-top:.45rem;color:var(--ink)}
-.gh.c-c::before,.gh.c-l::before{content:'';position:absolute;inset:0;z-index:-1;border-radius:var(--br) var(--br) 0 0;
+.gh.c-c::before,.gh.c-l::before{content:'';position:absolute;inset:0;z-index:-1;
   background:color-mix(in srgb,var(--acc) 15%,var(--bg));box-shadow:inset 0 4px 0 var(--acc)}
 /* under the last week: one gap, then a line under the columns without a band, level with the bands' bottom
    edge, exactly as long as the line under their heads above week 1 */
 #grid>.gfoot{height:1px;background:var(--barline)}
 #grid>.gfoot.c-wk{margin-left:0}
 .gh.c-c small,.gh.c-l small{color:var(--inkmid)}
-.day.c-c,.day.c-l{border-color:color-mix(in srgb,var(--acc) 30%,var(--barline))}
+.day.c-c,.day.c-l{--ln:color-mix(in srgb,var(--acc) 30%,var(--barline))}
 #grid>.day.c-c,#grid>.day.c-l{margin-left:calc(var(--cg) + var(--G) + 1px);margin-right:calc(var(--G) + 1px)}
 #grid>.day.c-c.gap,#grid>.day.c-l.gap{margin-left:calc(var(--gg) + var(--G) + 1px)}
 .day.c-c .dn .ty,.day.c-l .dn .ty{color:color-mix(in srgb,var(--acc) 80%,var(--ink))}
-.day .why{font-size:.7rem;font-style:italic;color:var(--inkmid);text-align:center;margin:auto 0;overflow:hidden;text-overflow:ellipsis;line-height:1.35}
+/* why a class is not held: in the place of the pieces, as tall as they are, its two lines as tall as a
+   piece's code and minutes ("Mon timetable" over "Thu classes not held": left-aligned, the pair centred) */
+.day .why{height:var(--trk,2.15rem);flex:none;display:flex;flex-direction:column;justify-content:center;min-width:0;overflow:hidden;
+  font-size:.7rem;font-style:italic;color:var(--inkmid);text-align:center;line-height:calc((.72rem + .6rem) * 1.05 / 2)}
+.day .why span{display:block;overflow:hidden;text-overflow:ellipsis}
+.day .why:not(.two) span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .day .why.two{align-self:center;width:fit-content;max-width:100%;text-align:left}
-.day .why.two span{display:block}
+.day .why.two span{white-space:nowrap}
 .day.moved .dn .lb{color:color-mix(in srgb,var(--focus) 70%,var(--ink))}
-.day.moved{border-color:color-mix(in srgb,var(--focus) 55%,var(--barline))}
-.cal{font-size:.68rem;color:var(--inkmid);line-height:1.35;padding:.2rem .3rem;min-width:0;display:flex;flex-direction:column;gap:.15rem;justify-content:center}
+.day.moved{--ln:color-mix(in srgb,var(--focus) 55%,var(--barline))}
+.cal{font-size:.68rem;color:var(--inkmid);line-height:1.2;padding:.2rem .3rem;min-width:0;display:flex;flex-direction:column;gap:.1rem;justify-content:center;max-height:var(--dayh,3.85rem);overflow:hidden}
 .cal b{color:var(--ink)}
 .cal .sw{color:var(--inksoft)}
 /* the column tabs: a bar above the grid that stays put under the toolbar; the column heads stick under it */
@@ -258,7 +268,9 @@ body.dark .colbg{background:color-mix(in srgb,var(--acc) 7%,transparent)}
 /* a meeting's date line: the date (and what is special about the day) on the left; its lock and, on a
    bubble's first line, LEC / TUT / LAB in the top right corner.  Time and room are in the column head and
    the tooltip; a meeting whose time or room is not the column's shows its own here */
-.day .dn{display:flex;gap:.35rem;align-items:center;height:1rem;font-size:.68rem;color:var(--inksoft);min-width:0}
+.day .dn{display:flex;gap:.35rem;align-items:center;height:var(--dnh,1rem);flex:none;font-size:.68rem;color:var(--inksoft);min-width:0}
+/* what to check about a meeting, on its date line (a bubble has no room for more) */
+.day .dn .wn{color:var(--warn);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .day .dn b{color:var(--inkmid);font-weight:700}
 .day .dn .ot{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--inkmid)}
 .day .dn .dr{margin-left:auto;flex:none;display:inline-flex;align-items:center;gap:.25rem}
@@ -270,18 +282,18 @@ body.dark .colbg{background:color-mix(in srgb,var(--acc) 7%,transparent)}
 .day .dn .lb{font-weight:700;color:var(--inkmid);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .day.off{background:var(--off);border-style:dashed}
 .day.off .dn .lb{color:var(--warn)}
-.day.swap{border-color:color-mix(in srgb,var(--focus) 55%,var(--barline));background:color-mix(in srgb,var(--focus) 5%,transparent)}
+.day.swap{--ln:color-mix(in srgb,var(--focus) 55%,var(--barline));background:color-mix(in srgb,var(--focus) 5%,transparent)}
 .day.swap .dn .lb{color:color-mix(in srgb,var(--focus) 70%,var(--ink))}
 .day.out{opacity:.35;border-style:dotted}
 .tag{font-size:.66rem;border:1px dashed var(--bandline);border-radius:var(--r2,8px);padding:.05rem .3rem;color:var(--inksoft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tag.lost{text-decoration:line-through;text-decoration-color:var(--warn)}
 .tag.warn{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 55%,transparent);border-style:solid}
-.band{grid-column:1/-1;border-radius:var(--cr,12px);background:color-mix(in srgb,#E69F00 16%,var(--band));border:1px solid color-mix(in srgb,#E69F00 40%,var(--bandline));
+.band{grid-column:1/-1;position:relative;--ln:color-mix(in srgb,#E69F00 40%,var(--bandline));background:color-mix(in srgb,#E69F00 16%,var(--band));border:1px solid var(--ln);
   padding:.4rem .8rem;font-weight:700;display:flex;gap:.8rem;align-items:baseline}
 .band span{font-weight:400;color:var(--inkmid)}
 /* a session and its pieces, laid out on a 5-minute grid.  No frame of its own: the pieces sit straight in
    the day bubble (the bubble, then the pieces; a tie adds one ring between them) */
-.ses{border-radius:var(--r2,8px);position:relative;transition:outline-color .1s}
+.ses{position:relative}
 /* tie a session's pieces together (like an aspect-ratio lock): shown on hover, or while tied */
 .dn .lk{flex:none;border:0;background:none;padding:0 .05rem;line-height:0;color:var(--inksoft);cursor:pointer;opacity:0;transition:opacity .12s}
 .dn .lk svg{width:.8rem;height:.8rem;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -293,39 +305,51 @@ body.dark .colbg{background:color-mix(in srgb,var(--acc) 7%,transparent)}
    corners down to 1u.  Locking and unlocking glide (--tt).  The pieces' labels never move: each sits, locked
    or not, half-way between where it would be centred in the two (--f: where the piece's middle falls along
    the session, 0..1; a piece's middle moves by --u * (1 - 2f) between the two) */
-.track{--s:1;border-radius:var(--r2,8px);box-shadow:inset 0 0 0 1px transparent;
+.track{--s:1;--ring:transparent;box-shadow:inset 0 0 0 1px var(--ring);
   transition:padding var(--tt,0s) var(--ease),box-shadow var(--tt,0s) var(--ease)}
-.ses.tied .track{--s:-1;padding:var(--u);box-shadow:inset 0 0 0 1px var(--focus)}
+.ses.tied .track{--s:-1;--ring:var(--focus);padding:var(--u)}
 .chip>.l,.chip>.m{transform:translateX(calc(var(--s,1) * var(--u,0px) / 2 * (1 - 2 * var(--f,.5))));transition:transform var(--tt,0s) var(--ease)}
-@media (prefers-reduced-motion:reduce){.track,.chip,.chip>.l,.chip>.m{transition:none}}
-.ses.over{outline:2px solid var(--warn);outline-offset:1px}
-.ses.ok-drop{outline:2px dashed color-mix(in srgb,var(--focus) 70%,transparent);outline-offset:1px}
-.ses.hot{outline:2px solid var(--focus);outline-offset:1px;background:color-mix(in srgb,var(--focus) 7%,var(--boxbase))}
-.track{display:flex;align-items:stretch;height:2.15rem;position:relative}
-.chip{position:relative;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:var(--r2,8px);
-  transition:border-radius var(--tt,0s) var(--ease);
-  border:1.3px solid color-mix(in srgb,var(--c) 65%,#000);background:color-mix(in srgb,var(--c) var(--tint),var(--boxbase));
+@media (prefers-reduced-motion:reduce){.track,.track::after,#grid .chip,#grid .chip::after,.chip>.l,.chip>.m{transition:none}}
+/* a session that takes the drop, may take it, or is over-full: said by its day bubble's line */
+.day:has(.ses.over){--ln:var(--warn);background:color-mix(in srgb,var(--warn) 6%,transparent)}
+.day:has(.ses.ok-drop){--ln:color-mix(in srgb,var(--focus) 70%,var(--barline))}
+.day:has(.ses.hot){--ln:var(--focus);background:color-mix(in srgb,var(--focus) 8%,transparent)}
+.track{display:flex;align-items:stretch;height:var(--trk,2.15rem);position:relative}
+.chip{position:relative;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  --ln:color-mix(in srgb,var(--c) 65%,#000);border:1.3px solid var(--ln);background:color-mix(in srgb,var(--c) var(--tint),var(--boxbase));
   cursor:grab;user-select:none;overflow:hidden;line-height:1.05;padding:0 .1rem}
-body.dark .chip{border-color:var(--c)}
+body.dark .chip:not(.free){--ln:var(--c)}
 .chip .l{font-weight:700;font-size:.72rem;white-space:nowrap}
 .chip .m{font-size:.6rem;color:var(--inkmid);white-space:nowrap}
 .chip .m.set{color:var(--ink);font-weight:700}
-.ses.tied .chip{border-radius:var(--r1)}
-.chip.free{border:1px dashed var(--bandline);background:transparent;cursor:default;color:var(--inksoft)}
+.chip.free{--ln:var(--bandline);border:1px dashed var(--ln);background:transparent;cursor:default;color:var(--inksoft)}
 .chip.free .l{font-weight:400;font-size:.64rem}
 .chip.dragging{opacity:.25}
 .chip.flash{animation:flash 1.2s var(--ease) 2}
-@keyframes flash{50%{box-shadow:0 0 0 4px var(--focus)}}
-.chip .x{position:absolute;top:0;right:0;border:0;background:none;padding:0 .15rem;font-size:.7rem;line-height:1;color:var(--inkmid);opacity:0}
+@keyframes flash{50%{box-shadow:inset 0 0 0 3px var(--focus)}}
+.chip .x{position:absolute;top:1px;right:2px;border:0;background:none;padding:0 .15rem;font-size:.7rem;line-height:1;color:var(--inkmid);opacity:0}
 .chip:hover .x{opacity:1}
 .bd{flex:none;width:calc(var(--G,3px) + 2px);margin:0 -1px;cursor:col-resize;position:relative;z-index:2}
 .bd::after{content:"";position:absolute;left:2px;top:15%;bottom:15%;width:1px;background:transparent}
 .bd:hover::after,.bd.on::after{background:var(--ink);width:2px;left:1.5px}
 .caret{position:absolute;top:-2px;bottom:-2px;width:3px;margin-left:-1.5px;background:var(--focus);border-radius:2px;pointer-events:none;z-index:5}
-.asst{border:1px dashed var(--bandline);border-radius:var(--cr,12px);padding:var(--G,3px);display:flex;flex-wrap:wrap;gap:var(--G,3px);align-content:flex-start;min-height:3.4rem}
-.asst.hot{border-color:var(--focus);border-style:solid;background:color-mix(in srgb,var(--focus) 8%,transparent)}
-.asst.ok-drop{border-color:color-mix(in srgb,var(--focus) 70%,transparent)}
-.asst .tile{cursor:grab;border-radius:var(--r2,8px)}
+.asst{--ln:var(--bandline);border:1px dashed var(--ln);position:relative;padding:var(--G,3px);display:flex;flex-wrap:wrap;gap:var(--G,3px);align-content:flex-start;
+  min-height:var(--dayh,3.85rem);max-height:var(--dayh,3.85rem);overflow-y:auto}
+.asst.hot{--ln:var(--focus);border-style:solid;background:color-mix(in srgb,var(--focus) 8%,transparent)}
+.asst.ok-drop{--ln:color-mix(in srgb,var(--focus) 70%,transparent)}
+/* two rows of tiles fit in a week's Assessment cell, which keeps the bubbles' one height */
+.asst .tile{cursor:grab;border-radius:0;height:calc((var(--dayh,3.85rem) - 3 * var(--G,3px) - 2px) / 2);--ln:color-mix(in srgb,var(--c) 65%,#000);border-color:var(--ln)}
+body.dark .asst .tile{--ln:var(--c)}
+.asst .tile.grad{--ln:transparent}
+/* hybrid corners (entry 39; the shapes are written by shapeCss()): every box keeps its own straight border
+   (crisp, solid or dashed) and is clipped to its corner shape; ::after draws the line round each cut */
+.colbg::after,.day::after,.asst::after,.band::after,#grid .chip::after,.asst .tile::after,.track::after{content:'';position:absolute;pointer-events:none;background:var(--ln)}
+.colbg::after,.day::after,.asst::after,.band::after{inset:-1px}
+#grid .chip::after,.asst .tile::after{inset:-1.3px}
+#grid .chip.free::after{inset:-1px}
+.track::after{inset:0;background:var(--ring);transition:background-color var(--tt,0s) var(--ease)}
+#grid .chip:not(.e-l):not(.e-r)::after{display:none}
+#grid .chip,#grid .chip::after{transition:clip-path var(--tt,0s) var(--ease)}
 
 /* ---------------- welcome / loading ---------------- */
 #welcome{max-width:44rem;margin:3rem auto;display:flex;flex-direction:column;gap:1rem}
@@ -442,7 +466,7 @@ dialog form{display:flex;flex-direction:column;max-height:92vh}
    and the gradient drifts under the pointer like the Design button's */
 .tile.grad,.chip.grad{background:var(--g);background-size:135% 100%;background-position:0% 50%;border-color:transparent;color:#fff;
   text-shadow:0 1px 1px rgb(0 0 0 / .3);transition:background-position .6s var(--ease),opacity .15s}
-.chip.grad{transition:background-position .6s var(--ease),opacity .15s,border-radius var(--tt,0s) var(--ease)}
+#grid .chip.grad{--ln:transparent;transition:background-position .6s var(--ease),opacity .15s,clip-path var(--tt,0s) var(--ease)}
 .tile.grad:hover,.chip.grad:hover{background-position:100% 50%}
 body.dark .tile.grad,body.dark .chip.grad{border-color:transparent}
 .chip.grad .m,.chip.grad .m.set,.chip.grad .x{color:rgb(255 255 255 / .88)}
@@ -1150,14 +1174,63 @@ function paintStatus() {
   $('#storeN').textContent = total - placed ? `${total - placed} left` : 'all placed';
 }
 
-function chipHtml(id, sid, mins, set, f) {
+function chipHtml(id, sid, mins, set, f, ends) {
   const it = V.byId[id];
   const g = V.groupOf[id], u = unitOf(id), with_ = u.length > 1 ? ` · ${V.tieOf[id] ? 'tied, ' : ''}moves with ` + u.filter(x => x !== id).map(x => V.byId[x].label).join(', ') : '';
   const tip = `${shownLabel(it, sid)}${it.title ? ' · ' + it.title : ''} · ${mins} min${set ? ' (set by hand)' : ''}${with_} · double-click to send back to the store`;
-  return `<div class="chip${g ? ' gp' : ''}${gradCls(it)}" draggable="true" data-id="${esc(id)}" style="flex:${Math.max(mins, 1)} 1 0;--f:${f};${colVars(it)}" title="${esc(tip)}">`
+  return `<div class="chip${ends}${g ? ' gp' : ''}${gradCls(it)}" draggable="true" data-id="${esc(id)}" style="flex:${Math.max(mins, 1)} 1 0;--f:${f};${colVars(it)}" title="${esc(tip)}">`
     + `<span class="l">${esc(shownLabel(it, sid))}</span><span class="m${set ? ' set' : ''}">${mins}′</span>`
     + `<button type="button" class="x" data-out="${esc(id)}" aria-label="Back to the store">×</button></div>`;
 }
+/* corners (entry 39): not a quarter circle but a 60-degree arc that leaves the side and runs into a sharp
+   corner on the top (or bottom) edge -- the cut's chord meets that edge at 120 degrees.  It is set once, on
+   the column bands (radius 4u), and every box inside takes the band's corner offset inwards by its depth
+   (bubble u, ring and untied pieces 2u, tied pieces 3u): the true parallel curve, so the gap along a corner
+   is the gap along the edges.  Inwards the arc gets shorter and its radius one u smaller per level
+   (4u/3u/2u/1u); the corner stays sharp.  Pieces are shaped only at a session's two ends: where two pieces
+   meet, the time runs on and the corners stay square. */
+const SHAPE = {u: 4, R: 16, theta: 60, n: 6};
+// one corner of a box `d` px inside a band's box, in that box's own px: from its left side up into its top edge
+function cornerPts(d) {
+  const th = SHAPE.theta * Math.PI / 180, Cy = SHAPE.R * Math.sin(th), rho = SHAPE.R - d, cy = Cy - d;
+  if (rho <= 0 || cy <= 0) return Array.from({length: SHAPE.n + 1}, () => [0, 0]);
+  const end = Math.asin(Math.min(1, cy / rho));
+  return Array.from({length: SHAPE.n + 1}, (_, k) => { const f = end * k / SHAPE.n; return [rho * (1 - Math.cos(f)), cy - rho * Math.sin(f)]; });
+}
+function shapeCss() {
+  const pxs = v => `${+v.toFixed(3)}px`, at = (v, far) => far ? `calc(100% - ${pxs(v)})` : pxs(v);
+  // the points of each corner, clockwise round the box; `w` px further in (a line's inner edge)
+  const corner = (d, k, on, w = 0) => {
+    const P = (on ? cornerPts(d + w) : cornerPts(SHAPE.R)).map(([x, y]) => [x + w, y + w]);
+    if (k === 'tl') return P.map(([x, y]) => `${at(x)} ${at(y)}`);
+    if (k === 'tr') return [...P].reverse().map(([x, y]) => `${at(x, 1)} ${at(y)}`);
+    if (k === 'br') return P.map(([x, y]) => `${at(x, 1)} ${at(y, 1)}`);
+    return [...P].reverse().map(([x, y]) => `${at(x)} ${at(y, 1)}`);
+  };
+  const K = ['tl', 'tr', 'br', 'bl'];
+  const clip = (d, on) => `polygon(${K.flatMap(k => corner(d, k, on.includes(k))).join(',')})`;
+  // the line round the cut corners only (the straight edges are the box's own border): a thin strip per
+  // corner, between the shape and the shape one line-width in, joined by zero-width bridges
+  const line = (d, on, w) => {
+    const strips = K.filter(k => on.includes(k)).map(k => { const o = corner(d, k, true), i = corner(d, k, true, w); return [...o, ...i.reverse(), o[0]]; });
+    if (!strips.length) return 'none';
+    const pts = []; strips.forEach(s => pts.push(...s)); for (let k = strips.length - 2; k >= 0; k--) pts.push(strips[k][0]);
+    return `polygon(${pts.join(',')})`;
+  };
+  const u = SHAPE.u, all = K, top = ['tl', 'tr'], L = ['tl', 'bl'], Rt = ['tr', 'br'];
+  const rules = [
+    ['.colbg', clip(0, all)], ['.colbg::after', line(0, all, 1)],
+    ['.gh.c-c::before,.gh.c-l::before', clip(0, top)],
+    ['.day,.asst,.band,.wkc', clip(u, all)], ['.day::after,.asst::after,.band::after', line(u, all, 1)],
+    ['.track', clip(2 * u, all)], ['.track::after', line(2 * u, all, 1)],
+    ['.asst .tile', clip(2 * u, all)], ['.asst .tile::after', line(2 * u, all, 1.3)],
+  ];
+  [['', 2 * u], ['.ses.tied ', 3 * u]].forEach(([pre, d]) => [['.e-l', L], ['.e-r', Rt], ['.e-l.e-r', all]].forEach(([e, on]) => {
+    rules.push([`#grid ${pre}.chip${e}`, clip(d, on)], [`#grid ${pre}.chip${e}::after`, line(d, on, 1.3)], [`#grid ${pre}.chip.free${e}::after`, line(d, on, 1)]);
+  }));
+  return rules.map(([sel, cp]) => `${sel}{clip-path:${cp}}`).join('\n');
+}
+document.head.insertAdjacentHTML('beforeend', `<style id="shapes">${shapeCss()}</style>`);
 const LOCK_SVG = '<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
 const UNLOCK_SVG = '<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.9-.9"/></svg>';
 function sesHtml(blk, day) {
@@ -1168,13 +1241,15 @@ function sesHtml(blk, day) {
   const grow = [...a.rows.map(r => Math.max(r.base, 1)), ...(a.free ? [a.free] : [])], M = grow.reduce((x, y) => x + y, 0) || 1;
   let before = 0;
   const mid = grow.map(m => { const f = (before + m / 2) / M; before += m; return +f.toFixed(4); });
+  // the session's two ends are shaped; where two pieces meet the corners stay square
+  const ends = k => `${k === 0 ? ' e-l' : ''}${k === grow.length - 1 ? ' e-r' : ''}`;
   a.rows.forEach((r, k) => {
     if (k) parts.push(`<i class="bd" data-sid="${blk.sid}" data-l="${esc(a.rows[k - 1].id)}" data-r="${esc(r.id)}" title="Drag: change these two lengths in 5-minute steps · double-click: automatic"></i>`);
-    parts.push(chipHtml(r.id, blk.sid, r.base, r.set, mid[k]));
+    parts.push(chipHtml(r.id, blk.sid, r.base, r.set, mid[k], ends(k)));
   });
   if (a.free) {
     if (a.rows.length) parts.push(`<i class="bd" data-sid="${blk.sid}" data-l="${esc(a.rows[a.rows.length - 1].id)}" data-r="" title="Drag into the free time"></i>`);
-    parts.push(`<div class="chip free" style="flex:${a.free} 1 0;--f:${mid[mid.length - 1]}"><span class="l">${a.rows.length ? a.free + '′ free' : 'free'}</span></div>`);
+    parts.push(`<div class="chip free${ends(grow.length - 1)}" style="flex:${a.free} 1 0;--f:${mid[mid.length - 1]}"><span class="l">${a.rows.length ? a.free + '′ free' : 'free'}</span></div>`);
   }
   const tip = `${typeName(s.atype)}${s.section ? ' ' + s.section : ''} · ${DOW_FULL[s.dow]} ${dshort(s.date)} · ${s.start}–${s.end} · ${s.room}${day.status === 'swap' ? ' · ' + day.note : ''}${s.study ? ' · study week: an optional slot, used only if you put something in it' : ''}`;
   const tied = TIE_FROM && TIE_FROM.has(blk.sid) ? TIE_FROM.get(blk.sid) : tieable(blk.sid).length > 1 && isTied(blk.sid);
@@ -1245,30 +1320,36 @@ function cellHtml(c, w, col, row) {
     const own = w.days.find(x => x.dow === dw);
     const mine = (own ? own.blocks : []).filter(b => c.k === 'c' ? b.atype === c.a : b.atype === 'lab' && b.section === c.st.section);
     // a class the calendar takes: no tag of its own, its LEC / TUT / LAB is struck through instead
-    const lost = mine.filter(b => b.type === 'lost');
-    const tags = mine.filter(b => b.type === 'moved').map(b => `<span class="tag" title="Held on ${dshort(b.to)} instead (${esc(b.why)})">${typeTag(b.atype)} → ${dshort(b.to)}</span>`).join('');
+    const lost = mine.filter(b => b.type === 'lost'), moved = mine.filter(b => b.type === 'moved');
     const tyOff = lost.length ? `<span class="ty lost" title="${esc(lost.map(b => `${typeName(b.atype)} ${b.section || ''} ${b.start}–${b.end}: not held (${b.why})`).join('; '))}">${c.k === 'c' ? typeTag(c.a) : 'LAB'}</span>` : ty;
-    const why = c.k === 'l' && w.study ? [] : [].concat(whyNot(w, dw)), t = own ? new Date(D0(own.date)) : null;
-    const whyHtml = why.length > 1 ? `<div class="why two">${why.map(x => `<span>${esc(x)}</span>`).join('')}</div>` : why.length ? `<div class="why">${esc(why[0])}</div>` : '';
-    return `<div class="day off ${cls}" style="${pos}" data-ck="${c.ck}" title="${esc(own && own.note || why.join(': '))}"><div class="dn">${t ? `<b>${t.getUTCDate()}</b>${MON[t.getUTCMonth()]}` : ''}<span class="dr">${tyOff}</span></div>${whyHtml}${tags}</div>`;
+    // why, in the place of the pieces and no taller (a class held on another day instead says so here too)
+    const why = [...(c.k === 'l' && w.study ? [] : [].concat(whyNot(w, dw))), ...moved.map(b => `held ${dshort(b.to)} instead`)];
+    const lines = why.length > 2 ? [why[0], why.slice(1).join(' · ')] : why, t = own ? new Date(D0(own.date)) : null;
+    const tip = [own && own.note, ...moved.map(b => `${typeName(b.atype)} held on ${dshort(b.to)} instead (${b.why})`)].filter(Boolean).join(' · ') || why.join(': ');
+    return `<div class="day off ${cls}" style="${pos}" data-ck="${c.ck}" title="${esc(tip)}"><div class="dn">${t ? `<b>${t.getUTCDate()}</b>${MON[t.getUTCMonth()]}` : ''}<span class="dr">${tyOff}</span></div>`
+      + `<div class="why${lines.length > 1 ? ' two' : ''}">${lines.map(x => `<span>${esc(x)}</span>`).join('')}</div></div>`;
   }
-  let inner = sess.map((q, k) => {
+  // what to check about this day goes on the date line (a bubble keeps its one height)
+  const warn = [];
+  if (c.k === 'l' && w.n === 1 && sess.some(q => earlyLabs().includes(q))) warn.push([`before any ${V.contentTypes.map(typeTag).join('/') || 'LEC'}`, "This lab runs before the course's first lecture or tutorial: possibly lost (nothing taught yet)"]);
+  // a repeated activity: the sections a holiday takes this week (the lead's own plan still holds for the rest)
+  const lead = c.k === 'c' ? V.sched.leads[c.a] : undefined;
+  if (lead !== undefined) {
+    const lost = w.days.flatMap(d => d.blocks.filter(b => b.type === 'lost' && b.atype === c.a && (b.section || '') !== lead).map(b => ({sec: b.section, why: b.why, date: d.date})));
+    if (lost.length) warn.push([`${lost.length} section${lost.length > 1 ? 's' : ''} not held`, lost.map(x => `${x.sec} ${dshort(x.date)}: ${x.why}`).join('; ')]);
+  }
+  const wn = warn.map(([x, tip]) => `<span class="wn" title="${esc(tip)}">${esc(x)}</span>`).join('');
+  const meets = sess.map((q, k) => {
     const day = dayOn(q.date), t = new Date(D0(q.date)), moved = q.dow !== q.runs;
     const lb = moved ? `held ${DOW_FULL[q.dow]} (${day.label || q.runs + ' timetable'})` : (day.label || '');
     const ot = [q.start !== usual.start || q.end !== usual.end ? `${q.start}–${q.end}` : '', q.room && q.room !== usual.room ? q.room : ''].filter(Boolean).join(' · ');
-    return `<div class="dn"><b>${t.getUTCDate()}</b>${MON[t.getUTCMonth()]}${lb ? `<span class="lb">${esc(lb)}</span>` : ''}${ot ? `<span class="ot">${esc(ot)}</span>` : ''}`
-      + `<span class="dr">${lockHtml(q.sid)}${k ? '' : ty}</span></div>${sesHtml({sid: q.sid}, day)}`;
-  }).join('');
+    return `<div class="dn"><b>${t.getUTCDate()}</b>${MON[t.getUTCMonth()]}${lb ? `<span class="lb">${esc(lb)}</span>` : ''}${ot ? `<span class="ot">${esc(ot)}</span>` : ''}${k ? '' : wn}`
+      + `<span class="dr">${lockHtml(q.sid)}${k === sess.length - 1 ? ty : ''}</span></div>${sesHtml({sid: q.sid}, day)}`;
+  });
+  // two meetings on one day: side by side, LEC / TUT / LAB in the top right corner of the bubble
+  const inner = meets.length > 1 ? `<div class="mts">${meets.map(m => `<div class="mt">${m}</div>`).join('')}</div>` : meets[0];
   const moved = sess.some(q => q.dow !== q.runs), study = sess.some(q => q.study);
-  if (c.k === 'l' && w.n === 1 && sess.some(q => earlyLabs().includes(q))) inner += `<span class="tag warn" title="This lab runs before the course's first lecture or tutorial: possibly lost (nothing taught yet)">before any ${V.contentTypes.map(typeTag).join('/') || 'LEC'}</span>`;
-  // a repeated activity: the sections a holiday takes this week (the lead's own plan still holds for the rest)
-  const lead = c.k === 'c' ? V.sched.leads[c.a] : undefined;
-  let gone = '';
-  if (lead !== undefined) {
-    const lost = w.days.flatMap(d => d.blocks.filter(b => b.type === 'lost' && b.atype === c.a && (b.section || '') !== lead).map(b => ({sec: b.section, why: b.why, date: d.date})));
-    if (lost.length) gone = `<span class="tag lost" title="${esc(lost.map(x => `${x.sec} ${dshort(x.date)}: ${x.why}`).join('; '))}">${lost.length} section${lost.length > 1 ? 's' : ''} not held</span>`;
-  }
-  return `<div class="day ${cls}${moved ? ' moved' : ''}${study ? ' study' : ''}" style="${pos}" data-ck="${c.ck}" title="${esc(moved ? dayOn(sess.find(q => q.dow !== q.runs).date).note || '' : '')}">${inner}${gone}</div>`;
+  return `<div class="day ${cls}${moved ? ' moved' : ''}${study ? ' study' : ''}" style="${pos}" data-ck="${c.ck}" title="${esc(moved ? dayOn(sess.find(q => q.dow !== q.runs).date).note || '' : '')}">${inner}</div>`;
 }
 function paintGrid() {
   const sch = V.sched, cols = gridCols(), v = viewOf(cols), g = $('#grid');
@@ -1310,7 +1391,8 @@ function paintGrid() {
         const notes = w.days.filter(d => d.status === 'off' || d.status === 'swap').map(d =>
           `<span title="${esc(d.note)}"><b>${dshort(d.date)}</b> ${d.status === 'swap' ? 'runs the ' : ''}${esc(d.label)}</span>`);
         if (w.study) notes.unshift('<span class="sw">Study recess: no timetabled classes</span>');
-        h.push(`<div class="cal c-cal" style="${pos}">${notes.join('')}</div>`);
+        const all = w.days.filter(d => d.status === 'off' || d.status === 'swap').map(d => `${dshort(d.date)} ${d.status === 'swap' ? 'runs the ' : ''}${d.label}`);
+        h.push(`<div class="cal c-cal" style="${pos}" title="${esc((w.study ? ['Study recess: no timetabled classes'] : []).concat(all).join('\n'))}">${notes.join('')}</div>`);
       }
     });
     row++;
@@ -3008,7 +3090,7 @@ setLeftOnly(!!UI.left);
   if (st && st.tt && APP.calendars[`${st.year}-${st.sem}`]) { S = st; setFields(); derive(); }
   paint();
 })();
-window.planner = {get state() { return S; }, get view() { return V; }, alloc, buildIcs, buildXlsx, buildTex, buildPdf, buildHtmlTable, canPlace, useTimetable, autoPlace, commit, placeAt, openCourse, parseTimetable, buildSchedule};
+window.planner = {get state() { return S; }, get view() { return V; }, cornerPts, shapeCss, SHAPE, alloc, buildIcs, buildXlsx, buildTex, buildPdf, buildHtmlTable, canPlace, useTimetable, autoPlace, commit, placeAt, openCourse, parseTimetable, buildSchedule};
 </script>
 </body>
 </html>

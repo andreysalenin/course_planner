@@ -207,9 +207,16 @@ Tracks: `lec` (content sessions), one `lab:<Day>-<Section>` per lab stream,
   lives in CSS variables on `#grid` (entries 33, 38): one unit `--u` (4px),
   set from the outside in. Every line is 1px and every clear gap `--G` =
   `--u` - 1px (between slots, between pieces, round slots inside a band,
-  inside a tie's ring), so each nested box sits one `--u` in and its
-  corners are one `--u` tighter: band `--br` 4u > day bubble `--cr` 3u >
-  ring and untied pieces `--r2` 2u > tied pieces `--r1` 1u. A piece's
+  inside a tie's ring), so each nested box sits one `--u` in. Corners
+  (entry 39) are not `border-radius`: `shapeCss()` writes clip-path
+  polygons from `SHAPE` (a 60-degree arc into a sharp corner, set on the
+  band with radius 4u) offset inwards per depth (bubble u, ring and untied
+  pieces 2u, tied pieces 3u); each box keeps its own straight border and
+  `::after` draws the line round the cut from `--ln`. Pieces are shaped
+  only at a session's ends (`e-l` / `e-r`). Every day bubble has one
+  height (`--dayh`: date line + gap + `--trk`); nothing may make it or a
+  week row taller (reasons take the pieces' place, warnings go on the
+  date line, two meetings sit side by side). A piece's
   label is offset (`--f`, its middle's share of the session) to the
   average of its locked and unlocked centres, so locking (a 220 ms glide,
   `--tt`, `tieGlide`) moves no label. The bands end in a 1px
@@ -315,7 +322,7 @@ Tracks: `lec` (content sessions), one `lab:<Day>-<Section>` per lab stream,
 - **Ties** (entry 30): the padlock on a session (hover; `toggleTie`) ties its
   non-lab pieces (`S.ties`, lists of ids). Since entry 37 it sits on the
   meeting's date line (`lockHtml`), and a tied session's track draws the
-  ring on its own box with the pieces one gap (`--tg`) inside it. `unitOf(id)` gives the tie first,
+  ring on its own box (`--ring`) with the pieces one `--u` inside it. `unitOf(id)` gives the tie first,
   then the design group, so a tie moves, leaves (x, double-click, store)
   and is checked by `canPlace` as one; leaving for the store ends it.
   The tab bar's Global lock button (`#btnGlock`, entries 32, 34: ? as they

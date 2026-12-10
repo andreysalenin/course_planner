@@ -26,7 +26,9 @@ cached timetable page, and checks that
     on two lines when the day runs another day's timetable,
   * the lock on a session ties its pieces so they move together (a ring on
     the pieces' outer edges, the pieces one gap inside it; corners 4u / 3u /
-    2u / 1u from the band inwards; locking glides and moves no label), and the
+    2u / 1u from the band inwards, a 60-degree arc into a sharp corner, offset
+    one u per level, square where two pieces meet; locking glides and moves
+    no label; every day bubble one height), and the
     Global lock button (as they were / locked / unlocked); the tab bar stays put,
   * assessment kinds of one's own (Design...): column, class and lab-session,
   * Clear plan and Clear everything (settings menu) do what they say, and
@@ -139,7 +141,8 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as p:
     assert pg.evaluate("[...document.querySelectorAll('.lostdays h4')].map(h => h.textContent)")[-1] == "Labs lost this semester 2 + 2 possibly"
     assert len(pg.evaluate("[...document.querySelectorAll('.lostlist li.maybe')].map(li => li.textContent)")) == 2
     pg.keyboard.press("Escape")
-    assert pg.evaluate("[...document.querySelectorAll('#grid .tag.warn')].map(t => t.textContent)") == ["before any TUT"] * 2
+    wn = pg.evaluate("[...document.querySelectorAll('#grid .dn .wn')].map(t => t.textContent)")
+    assert [x for x in wn if x.startswith("before any")] == ["before any TUT"] * 2, wn
     pg.evaluate("planner.commit(st => { st.design.contentTypes = null; })")
     # plan by another section (Design...): the tutorial column moves to Friday
     pg.evaluate("planner.commit(st => { st.design.lead = {tutorial: 'F12A'}; })")
@@ -424,23 +427,67 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as p:
     l_tied, c_tied = fresh.evaluate(labels), fresh.evaluate(centres)
     assert max(abs(a - b) for a, b in zip(l_open + mid, l_tied * 2)) < 0.5, (l_open, mid, l_tied)
     assert max(abs(l - (a + b) / 2) for l, a, b in zip(l_tied, c_open, c_tied)) < 0.5, (l_tied, c_open, c_tied)
-    # one unit, from the outside in: band 4u > day 3u > ring 2u > tied pieces 1u (untied pieces 2u, where
-    # the ring is); each box one u inside the next (1px line + one gap), one gap between two pieces
+    # one unit, from the outside in: each box one u inside the next (1px line + one gap), one gap
+    # between two pieces
     ring = fresh.evaluate(f"""(() => {{
-      const r = el => el.getBoundingClientRect(), rad = el => parseFloat(getComputedStyle(el).borderBottomLeftRadius);
+      const r = el => el.getBoundingClientRect();
       const tr = document.querySelector('.ses[data-sid="{s1}"] .track'), day = tr.closest('.day');
-      const band = document.querySelector(`#grid>.colbg[data-ck="${{day.dataset.ck}}"]`), un = document.querySelector('#grid .ses:not(.tied) .chip');
+      const band = document.querySelector(`#grid>.colbg[data-ck="${{day.dataset.ck}}"]`);
       const u = parseFloat(getComputedStyle(document.querySelector('#grid')).getPropertyValue('--u'));
       const T = r(tr), D = r(day), B = r(band), ch = [...tr.querySelectorAll(':scope > .chip')], C = ch.map(r);
-      return {{u, radii: [rad(band), rad(day), rad(tr), rad(ch[0]), rad(un)],
-        insets: [D.left - B.left, B.right - D.right, T.left - D.left, D.right - T.right, D.bottom - T.bottom,
+      return {{u, insets: [D.left - B.left, B.right - D.right, T.left - D.left, D.right - T.right, D.bottom - T.bottom,
                  C[0].left - T.left, C[0].top - T.top, T.right - C.at(-1).right, T.bottom - C[0].bottom],
         between: C.slice(1).map((c, i) => c.left - C[i].right)}};
     }})()""")
     u = ring["u"]
-    assert ring["radii"] == [4 * u, 3 * u, 2 * u, u, 2 * u], ring
     assert all(abs(v - u) < 0.6 for v in ring["insets"]), ring
     assert all(abs(v - (u - 1)) < 0.6 for v in ring["between"]), ring
+    # the corners: a 60-degree arc into a sharp corner, set on the band and offset inwards one u per level
+    # (bubble, ring and untied pieces, tied pieces), so every point of a corner is exactly u from the
+    # corner outside it; the arc's radius steps down one u per level
+    import math
+    shape = fresh.evaluate("planner.SHAPE")
+    lv = [fresh.evaluate(f"planner.cornerPts({k * u})") for k in range(4)]
+    def dist_to(d, x, y):     # distance from (x, y) to the corner of the box d inside the band: arc, side, edge
+        rho, cy = shape["R"] - d, shape["R"] * math.sin(math.radians(shape["theta"])) - d
+        end = math.asin(min(1, cy / rho))
+        out = [abs(x) if y >= cy else math.hypot(x, y - cy), abs(y) if x >= rho * (1 - math.cos(end)) else math.hypot(x - rho * (1 - math.cos(end)), y)]
+        phi = math.atan2(cy - y, rho - x)       # the arc point nearest (x, y), if it lies on the arc
+        if 0 <= phi <= end:
+            out.append(abs(math.hypot(x - rho, y - cy) - rho))
+        return min(out)
+    for k in range(1, 4):
+        gaps = [dist_to((k - 1) * u, x + u, y + u) for x, y in lv[k]]
+        assert all(abs(g - u) < 0.01 for g in gaps), (k, gaps)
+    arc = lv[0]
+    assert abs(math.degrees(math.atan2(arc[0][1] - arc[-1][1], arc[-1][0] - arc[0][0])) - 60) < 1, arc   # the cut's chord: 120 deg to the top edge
+    assert shape["R"] == 4 * u and abs(arc[0][1] - shape["R"] * math.sin(math.radians(60))) < 0.01, arc
+    # drawn so: a bubble's very corner is cut away; a session's outer corner is cut, where two pieces meet
+    # the corners are square (two pieces from the store into an empty session, untied)
+    s3 = lec[6]
+    fresh.evaluate(f"""(() => {{ const free = planner.view.items.filter(it => it.kind === 'lec' && !planner.state.place[it.id]).slice(0, 2).map(it => it.id);
+      planner.commit(st => {{ for (const id of [...(planner.view.ses['{s3}'] || [])]) delete st.place[id]; }});
+      planner.commit(st => free.forEach((id, i) => planner.placeAt(st, id, '{s3}', i))); }})()""")
+    fresh.wait_for_timeout(200)
+    hits = fresh.evaluate(f"""(() => {{
+      const at = (x, y) => document.elementFromPoint(x, y), un = document.querySelector('#grid .ses[data-sid="{s3}"] .track');
+      un.scrollIntoView({{block: 'center'}});
+      const D = un.closest('.day').getBoundingClientRect(), ch = [...un.querySelectorAll(':scope > .chip')], a = ch[0].getBoundingClientRect(), b = ch[1].getBoundingClientRect();
+      return {{dayCorner: at(D.left + 1, D.bottom - 1) === un.closest('.day'), dayEdge: un.closest('.day').contains(at(D.left + 1, D.top + D.height / 2)),
+              outer: ch[0].contains(at(a.left + 1, a.bottom - 1)), meet: [ch[0].contains(at(a.right - 2, a.bottom - 1)), ch[1].contains(at(b.left + 2, b.bottom - 1))],
+              classes: ch.map(c => c.className.match(/e-[lr]/g) || [])}};
+    }})()""")
+    assert hits == {"dayCorner": False, "dayEdge": True, "outer": False, "meet": [True, True],
+                    "classes": [["e-l"]] + [[]] * (len(hits["classes"]) - 2) + [["e-r"]]}, hits
+    # every day bubble is one height; the reason a class is not held takes the pieces' place and height
+    heights = fresh.evaluate("[...new Set([...document.querySelectorAll('#grid > .day')].map(d => Math.round(d.getBoundingClientRect().height * 10) / 10))]")
+    assert len(heights) == 1, heights
+    assert fresh.evaluate("[...document.querySelectorAll('#grid .day .why')].every(w => Math.abs(w.getBoundingClientRect().height - document.querySelector('#grid .track').getBoundingClientRect().height) < 0.5)")
+    assert fresh.evaluate("document.querySelectorAll('#grid .tag').length") == 0
+    for _ in range(2):
+        fresh.keyboard.press("Control+z")
+    fresh.evaluate("window.scrollTo(0, 0)")
+    fresh.wait_for_timeout(300)
     c = fresh.locator(f'.ses[data-sid="{s1}"] .chip[data-id="L10"]').bounding_box()
     t = fresh.locator(f'.ses[data-sid="{s2}"] .track').bounding_box()
     fresh.mouse.move(c["x"] + c["width"] / 2, c["y"] + c["height"] / 2)
@@ -472,8 +519,8 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as p:
       return {n: s.length, lefts: s.map(x => Math.round(x.left)), centre: Math.round((r.left + r.right) / 2 - (d.left + d.right) / 2), text: w.textContent}; })()""")
     assert two and two["n"] == 2 and len(set(two["lefts"])) == 1 and abs(two["centre"]) <= 1 and "timetable" in two["text"], two
     print("app OK         : the lock ties a session's pieces; they move, and leave, together; locking glides and"
-          " moves no label; radii 4u/3u/2u/1u, one u between levels; LEC/TUT/LAB in each day's corner,"
-          " struck through when the class is not held")
+          " moves no label; corners a 60-degree arc into a sharp corner, one u between levels, square where"
+          " pieces meet; one bubble height; LEC/TUT/LAB in each day's corner, struck through when not held")
     # the global lock: one square button, as they were (?) -> locked (blue) -> unlocked -> as they were
     hand = fresh.evaluate("planner.state.ties")
     assert fresh.evaluate("document.querySelector('#btnGlock').dataset.l") == "asis"

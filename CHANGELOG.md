@@ -67,6 +67,14 @@ Remove a line when it is done; add what you leave unfinished.
   Auto-place and the lab chain still use them. Say if they should be skipped
   (e.g. start each stream's chain after the first lecture).
 
+- Corners (entry 39): the request said "a 60deg arc ... a 120deg angle"; a
+  60-degree arc gives a 120-degree chord but a 150-degree corner. The 60
+  is live; `SHAPE.theta = 30` in the template gives a true 120-degree
+  corner. Say which.
+- Two meetings of one kind on one weekday share a bubble side by side
+  (entry 39); never seen in a real timetable yet (tested with an injected
+  meeting).
+
 ### Cleanup candidates
 
 - `cache/calendar_2027_S1.json` and `cache/timetable_ZEIT3220_2027_Z1.json` are
@@ -120,6 +128,56 @@ Remove a line when it is done; add what you leave unfinished.
 ---
 
 ## History
+
+### 2026-12-10 - 39 - Hybrid corners; one height for every day bubble
+- **Changed:** `app_template.html` (`SHAPE`, `cornerPts`, `shapeCss` write a
+  `<style id="shapes">` at start-up; band, head, bubble, week, Assessment,
+  Orange Book, track and piece boxes are clipped to it and draw the line
+  round each cut in `::after` from `--ln`; pieces carry `e-l` / `e-r` for
+  the session's ends; `.day` has one height `--dayh`; `cellHtml` puts
+  warnings on the date line, the reason (and "held ... instead") in the
+  pieces' place, two meetings side by side; the calendar cell is capped;
+  drop / over-full states colour the bubble's line instead of an outline;
+  `planner.cornerPts`, `shapeCss`, `SHAPE` exposed for tests),
+  `tests/test_app_browser.py`, `CLAUDE.md`.
+- **Behaviour:**
+  - **Corners:** no quarter circles any more. A corner is a 60-degree arc that
+    leaves the side and runs into a sharp corner on the top or bottom edge
+    (the cut's chord meets that edge at 120 degrees; the tangent at the
+    corner is 150). It is set once on the column bands (arc radius 4u =
+    16 px, so the cut at the top of a column is 8 px across instead of 16)
+    and every box inside takes the band's corner offset inwards by its
+    depth -- bubble u, ring and untied pieces 2u, tied pieces 3u -- the true
+    parallel curve, so the gap round a corner is the gap along the edges
+    and the arc radius still steps 4u / 3u / 2u / 1u; deeper in, the arc
+    gets shorter and the corners squarer. Locking glides between the 2u and
+    3u shapes. **Pieces are shaped only at a session's two ends**; where two
+    pieces meet (U2L1 | U2L2) the corners are square -- the time runs on.
+    Straight edges are still the boxes' own borders (crisp; dashed where
+    they were), only the cut is drawn separately. `SHAPE.theta = 30` would
+    give a true 120-degree corner instead (squarer inside; not chosen).
+  - **One height for every day bubble** (date line + one gap + the pieces'
+    height): the reason a class is not held takes the pieces' place and
+    height, its two lines as tall as a piece's code and minutes; "LEC held
+    5 May instead" (was a tag) is a line of it; "before any LEC" and "3
+    sections not held" (were tags) are warnings on the date line; two
+    meetings on one day sit side by side in the bubble; the Calendar cell
+    and the Assessment cell never grow a row (Calendar text cut, all of it
+    in the tooltip; Assessment tiles sized for two rows, a scroll past that).
+  - Drop target / allowed drop / over-full: the bubble's line turns blue /
+    light blue / orange (with a tint) instead of an outline round the
+    session (an outline cannot follow the new corners).
+  - Entries 37 and 38 described rounded corners (`border-radius` 4u ... 1u)
+    and tags in a bubble: both replaced as above.
+- **Saved plans / exports:** not affected (drawing only; PDF unchanged).
+- **Checked:** in Claude's workspace: ZEIT3220, ZEIT2208, the ZPEM1301 fixture
+  (also with a second Tuesday lecture injected, for two meetings in one
+  bubble), light and dark, close-ups of each level's corners;
+  `tests/test_app_browser.py` passes with new checks: every point of each
+  level's corner exactly u from the corner outside it (against the true
+  arc), the cut corner and square inner corners by hit-testing, one bubble
+  height, the reason as tall as the pieces, no tags. On the owner's
+  machine: offline tests; pages rebuilt.
 
 ### 2026-12-10 - 38 - One unit for gaps and corners; locking glides; lost classes struck through
 - **Changed:** `app_template.html` (`#grid` spacing variables `--u`, `--G`,
