@@ -105,6 +105,20 @@ Remove a line when it is done; add what you leave unfinished.
 
 ## History
 
+### 2026-12-10 - 25 - GitHub Pages: index.html forwards to the planner
+- **Changed:** new `index.html` (a few lines: forwards to
+  `course_planner.html`), `CLAUDE.md` (GitHub section). Pushed.
+- **Behaviour:** the owner turned on GitHub Pages for the repo. The site
+  root https://andreysalenin.github.io/course_planner/ gave 404 because
+  Pages serves `index.html` there and the repo had none; the planner itself
+  was already at .../course_planner.html. The root now opens the planner.
+- **Saved plans / exports:** plans are saved per page address (browser
+  storage), so a plan made on the Pages copy stays there; JSON export /
+  import moves it between copies.
+- **Checked:** .../course_planner.html loaded on Pages before the change;
+  the root checked again after the push (see the chat; Pages takes a minute
+  or so to rebuild).
+
 ### 2026-12-10 - 24 - Pushed to GitHub (andreysalenin/course_planner)
 - **Changed:** new `.gitignore`; `tests/test_app_browser.py` skips (with a
   note on how to download them) when the ZEIT3220 / ZEIT2208 timetable pages

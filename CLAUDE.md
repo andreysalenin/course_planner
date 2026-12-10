@@ -77,6 +77,10 @@ Public repo https://github.com/andreysalenin/course_planner (branch `main`).
 `cache/academic_calendar.html` (+ an `index.json` for it), local tools. Do not
 push UNSW timetable pages or pages that embed them (the ZEIT pages do). This
 folder was not a git checkout when the repo was made (entry 24).
+GitHub Pages is on: https://andreysalenin.github.io/course_planner/ (the
+root `index.html` forwards to `course_planner.html`, entry 25). Pages
+publishes whatever `course_planner.html` is on `main`, so push it after
+rebuilding.
 
 ## Commands
 
