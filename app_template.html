@@ -235,6 +235,7 @@ body.dark .colbg{background:color-mix(in srgb,var(--acc) 7%,transparent)}
 .day.out{opacity:.35;border-style:dotted}
 .tag{font-size:.66rem;border:1px dashed var(--bandline);border-radius:4px;padding:.05rem .3rem;color:var(--inksoft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tag.lost{text-decoration:line-through;text-decoration-color:var(--warn)}
+.tag.warn{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 55%,transparent);border-style:solid}
 .band{grid-column:1/-1;border-radius:6px;background:color-mix(in srgb,#E69F00 16%,var(--band));border:1px solid color-mix(in srgb,#E69F00 40%,var(--bandline));
   padding:.4rem .8rem;font-weight:700;display:flex;gap:.8rem;align-items:baseline}
 .band span{font-weight:400;color:var(--inkmid)}
@@ -358,6 +359,8 @@ dialog form{display:flex;flex-direction:column;max-height:92vh}
 .lostlist .in{display:inline-block}
 .lostlist .wk{display:inline-block;min-width:2.9rem;color:var(--inksoft)}
 .lostlist .dt{display:inline-block;min-width:5.2rem;color:var(--ink)}
+.lostlist .sc{display:inline-block;min-width:3.4rem;color:var(--inkmid)}
+.lostlist li.maybe{color:var(--warn)}
 .lostdays p{margin:0}
 .lts{display:grid;grid-template-columns:repeat(auto-fill,minmax(14rem,1fr));gap:.3rem .7rem;margin:.1rem 0 .5rem 2.4rem}
 .lt{display:grid;grid-template-columns:auto 1fr;gap:.35rem;align-items:center}
@@ -724,9 +727,9 @@ const gradCls = it => it && it.grad ? ' grad' : '';
 const colVars = it => `--c:${it.colour}${it.grad ? ';--g:' + gradCss(it.grad) : ''}`;
 function defaultDesign() {
   return {
-    useUnits: true, unitCount: 4,
+    useUnits: false, unitCount: 4,
     units: [1, 2, 3, 4].map(n => ({n, title: '', colour: PALETTE[(n - 1) % 8], count: 5, review: true, titles: []})),
-    flat: {count: 12, colour: PALETTE[0], titles: []},
+    flat: {count: 11, colour: PALETTE[0], titles: []},
     perSession: 1, reviewLabel: 'REVIEW {n}',
     kinds: {ct: {count: 0, min: 50, colour: '#C0392B'}, tht: {count: 0, colour: '#E69F00'}, g: {count: 0, min: 20, colour: '#708090'}, q: {count: 0, min: 10, colour: '#00A5A5'}},
     labs: [], labColour: '#8C564B', studyWeekLabs: false, labsInStep: true,
@@ -1058,12 +1061,13 @@ function cellHtml(c, w, col, row) {
     const why = c.k === 'l' && w.study ? '' : whyNot(w, dw), t = own ? new Date(D0(own.date)) : null;
     return `<div class="day off ${cls}" style="${pos}" data-ck="${c.ck}" title="${esc(own && own.note || why)}">${t ? `<div class="dn"><b>${t.getUTCDate()}</b>${MON[t.getUTCMonth()]}</div>` : ''}${why ? `<div class="why">${esc(why)}</div>` : ''}${tags}</div>`;
   }
-  const inner = sess.map(q => {
+  let inner = sess.map(q => {
     const day = dayOn(q.date), t = new Date(D0(q.date)), moved = q.dow !== q.runs;
     const lb = moved ? `held ${DOW_FULL[q.dow]} (${day.label || q.runs + ' timetable'})` : (day.label || '');
     return `<div class="dn"><b>${t.getUTCDate()}</b>${MON[t.getUTCMonth()]}${lb ? `<span class="lb">${esc(lb)}</span>` : ''}</div>${sesHtml({sid: q.sid}, day)}`;
   }).join('');
   const moved = sess.some(q => q.dow !== q.runs);
+  if (c.k === 'l' && w.n === 1 && sess.some(q => earlyLabs().includes(q))) inner += `<span class="tag warn" title="This lab runs before the course's first lecture or tutorial: possibly lost (nothing taught yet)">before any ${V.contentTypes.map(typeTag).join('/') || 'LEC'}</span>`;
   // a repeated activity: the sections a holiday takes this week (the lead's own plan still holds for the rest)
   const lead = c.k === 'c' ? V.sched.leads[c.a] : undefined;
   let gone = '';
@@ -1562,18 +1566,28 @@ function tutorialTitles(prefix, count, skip, titles, colour, key) {
 }
 /* which lecture and tutorial days the calendar takes away, to help line the numbers up */
 function lostDays() {
-  const out = {lecture: [], tutorial: []};
+  const out = {lecture: [], tutorial: [], lab: []};
   V.sched.weeks.forEach(w => !w.brk && w.days.forEach(d => d.blocks.forEach(b => {
     // a repeated activity counts its lead section only: the others follow it
     const lead = V.sched.leads[b.atype];
-    if (b.type === 'lost' && out[b.atype] && (lead === undefined || (b.section || '') === lead)) out[b.atype].push({wk: w.n, date: d.date, why: b.why});
+    if (b.type === 'lost' && out[b.atype] && (lead === undefined || (b.section || '') === lead)) out[b.atype].push({wk: w.n, date: d.date, why: b.why, section: b.atype === 'lab' ? b.section : null});
   })));
+  // a lab in week 1 before the first lecture / tutorial: nothing taught yet, so it may be lost too
+  earlyLabs().forEach(q => out.lab.push({wk: q.week, date: q.date, why: `LAB before any ${V.contentTypes.map(typeTag).join('/') || 'LEC'}`, section: q.section, maybe: true}));
+  out.lab.sort((a, b) => a.date.localeCompare(b.date) || String(a.section).localeCompare(String(b.section)));
   return out;
+}
+// week-1 lab sessions that run before the course's first lecture or tutorial
+function earlyLabs() {
+  const first = V.sched.sessions.find(q => q.kind === 'content');
+  const at = q => q.date + ' ' + String(hm(q.start)).padStart(4, '0');
+  return V.sched.sessions.filter(q => q.kind === 'lab' && q.week === 1 && !q.study && (!first || at(q) < at(first)));
 }
 function lostList(title, list) {
   if (!list.length) return `<div><h4>${title} <span>none lost</span></h4></div>`;
-  return `<div><h4>${title} lost this semester <span>${list.length}</span></h4><ul class="lostlist">${list.map(x =>
-    `<li title="Week ${x.wk}, ${esc(dshort(x.date))}: ${esc(x.why)}"><span class="in"><span class="wk">wk ${x.wk}</span><span class="dt">${esc(dshort(x.date))}</span>${esc(/ timetable$/.test(x.why) ? 'runs the ' + x.why : x.why)}</span></li>`).join('')}</ul></div>`;
+  const sure = list.filter(x => !x.maybe).length, maybe = list.length - sure;
+  return `<div><h4>${title} lost this semester <span>${sure}${maybe ? ` + ${maybe} possibly` : ''}</span></h4><ul class="lostlist">${list.map(x =>
+    `<li${x.maybe ? ' class="maybe"' : ''} title="Week ${x.wk}, ${esc(dshort(x.date))}${x.section ? ', ' + esc(x.section) : ''}: ${x.maybe ? 'possibly lost, ' : ''}${esc(x.why)}"><span class="in"><span class="wk">wk ${x.wk}</span><span class="dt">${esc(dshort(x.date))}</span>${x.section ? `<span class="sc">${esc(x.section)}</span>` : ''}${x.maybe ? 'possibly lost: ' : ''}${esc(/ timetable$/.test(x.why) ? 'runs the ' + x.why : x.why)}</span></li>`).join('')}</ul></div>`;
 }
 // each list's columns are as wide as its widest entry, so a line holds only whole entries
 function fitLostLists() {
@@ -1590,7 +1604,7 @@ function openDesign() {
 function renderDesign() {
   const D = DR, h = [];
   while (D.units.length < D.unitCount) { const n = D.units.length + 1; D.units.push({n, title: '', colour: PALETTE[(n - 1) % 8], count: 5, review: true, titles: []}); }
-  h.push(`<div class="dsec"><h3>Lectures<span class="sp"></span><label class="switch"><input type="checkbox" id="dUseUnits"${D.useUnits ? ' checked' : ''}><span class="knob"></span>Organise in units</label>
+  h.push(`<div class="dsec"><h3>Lectures + Tutorials<span class="sp"></span><label class="switch"><input type="checkbox" id="dUseUnits"${D.useUnits ? ' checked' : ''}><span class="knob"></span>Organise in units</label>
     ${D.useUnits ? `<span>Units ${stepper('unitCount', D.unitCount, 1, 12)}</span>` : ''}</h3>`);
   const hasTutSes = termMeetings(S.tt.meetings, S.sem).some(m => m.atype === 'tutorial');
   if (D.useUnits) {
@@ -1616,6 +1630,12 @@ function renderDesign() {
       + `<p>To keep T and L numbers in step, click the tutorial number of a lost day to skip it. With tutorials declared, Auto-place puts lectures in lecture sessions and tutorials in tutorial sessions.</p></div>`);
   }
   h.push(`<div class="help" style="margin:.2rem 0 0 2.4rem">Lectures and reviews share a session's time equally (on a 5-minute grid) unless you drag the border between them. Auto-place puts ${stepper('perSession', D.perSession || 1, 1, 6)} per session.</div></div>`);
+  const streams = V.sched.streams;
+  h.push(`<div class="dsec"><h3>Labs</h3>
+    <div class="drow" style="grid-template-columns:1.9rem 7.5rem minmax(0,1fr)">${csw('lab', D.labColour)}<span class="nm">In running order<small>${streams.length ? streams.length + ' stream' + (streams.length > 1 ? 's' : '') + ': ' + streams.map(s => s.day + ' ' + s.section).join(', ') : 'no labs in the timetable'}</small></span>
+      <input type="text" id="dLabs" value="${esc(D.labs.join(' '))}" placeholder="e.g. QUCS 1A 1B 1C 2A 2B 2C"></div>
+    <div class="chkrow" style="margin:.35rem 0 0 2.4rem"><label class="switch"><input type="checkbox" id="dStudy"${D.studyWeekLabs ? ' checked' : ''}><span class="knob"></span>Study-week lab slots</label><label class="switch" title="Auto-place uses only the weeks in which every stream has a lab, so the streams do the same lab in the same week"><input type="checkbox" id="dInStep"${D.labsInStep !== false ? ' checked' : ''}><span class="knob"></span>Keep streams in step</label>
+      <span class="help">Each stream does every lab, always in this order: a lab cannot be dropped before an earlier one, and later ones move along. Separate names with spaces or commas; a name may repeat.</span></div>${streams.length ? `<div class="lostdays">${lostList('Labs', lostDays().lab)}</div>` : ''}</div>`);
   const K = D.kinds;
   h.push(`<div class="dsec"><h3>Assessments &amp; short pieces</h3>
     <div class="drow hdr"><span></span><span>Kind</span><span>Where it goes</span><span>Number</span><span>Length</span></div>
@@ -1641,12 +1661,6 @@ function renderDesign() {
       <div class="mems">${g.members.map((m, mi) => { const it = all.find(x => x.id === m.id); return `${mi ? '<span class="ar">+</span>' : ''}<span class="gm"><span class="tile${gradCls(it)}" style="${it ? colVars(it) : '--c:#999'};cursor:default">${esc(lab(m.id))}</span><input type="number" min="5" step="5" data-gmin="${gi}:${mi}" value="${m.min ?? ''}" placeholder="usual"${m.rest ? ' disabled' : ''}>min<label><input type="checkbox" data-grest="${gi}:${mi}"${m.rest ? ' checked' : ''}>rest</label><button type="button" class="x" data-gmdel="${gi}:${mi}" title="Take ${esc(lab(m.id))} out">×</button></span>`; }).join('')}
         <select data-gadd="${gi}"><option value="">+ piece…</option>${all.filter(it => !used.has(it.id)).map(it => `<option value="${esc(it.id)}">${esc(it.label)}</option>`).join('')}</select></div>
       ${g.members.length < 2 ? '<div class="help">A group needs at least two pieces.</div>' : ''}</div>`).join('')}</div>`);
-  const streams = V.sched.streams;
-  h.push(`<div class="dsec"><h3>Labs</h3>
-    <div class="drow" style="grid-template-columns:1.9rem 7.5rem minmax(0,1fr)">${csw('lab', D.labColour)}<span class="nm">In running order<small>${streams.length ? streams.length + ' stream' + (streams.length > 1 ? 's' : '') + ': ' + streams.map(s => s.day + ' ' + s.section).join(', ') : 'no labs in the timetable'}</small></span>
-      <input type="text" id="dLabs" value="${esc(D.labs.join(' '))}" placeholder="e.g. QUCS 1A 1B 1C 2A 2B 2C"></div>
-    <div class="chkrow" style="margin:.35rem 0 0 2.4rem"><label class="switch"><input type="checkbox" id="dStudy"${D.studyWeekLabs ? ' checked' : ''}><span class="knob"></span>Study-week lab slots</label><label class="switch" title="Auto-place uses only the weeks in which every stream has a lab, so the streams do the same lab in the same week"><input type="checkbox" id="dInStep"${D.labsInStep !== false ? ' checked' : ''}><span class="knob"></span>Keep streams in step</label>
-      <span class="help">Each stream does every lab, always in this order: a lab cannot be dropped before an earlier one, and later ones move along. Separate names with spaces or commas; a name may repeat.</span></div></div>`);
   const present = [...new Set(termMeetings(S.tt.meetings, S.sem).map(m => m.atype))].filter(t => t !== 'lab');
   const leads = present.filter(t => sectionsOf(t).length > 1).map(t => {
     const secs = sectionsOf(t), cur = V.sched.leads[t] !== undefined ? V.sched.leads[t] : (D.lead || {})[t];
@@ -2552,6 +2566,11 @@ async function useTimetable(course, year, s, html, info) {
   if (same) hist.push(JSON.stringify(S)); else hist = [];
   fut = [];
   S = prev || newState(course, year, s);
+  // a new course without a preset: as many tutorials as lectures (11), if the timetable has tutorials
+  if (!prev && !(APP.presets || {})[course] && !(S.design.flatTut && S.design.flatTut.count)) {
+    normaliseDesign(S.design);
+    if (termMeetings(meetings, s).some(m => m.atype === 'tutorial')) S.design.flatTut.count = 11;
+  }
   S.tt = {title, url: info.url, fetched: info.fetched, source: info.source, meetings};
   derive(); save(); paint();
   const n = V.sched.sessions.filter(x => x.kind === 'content').length;

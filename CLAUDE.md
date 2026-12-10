@@ -228,6 +228,10 @@ Tracks: `lec` (content sessions), one `lab:<Day>-<Section>` per lab stream,
   the .ics. Labs are not affected: their sections stay streams. Activity
   kinds: lecture, tutorial, lab, seminar, workshop, other
   (`classify` / `classify_activity`, keep the two the same).
+  A course without a preset starts flat: L1-L11, and T1-T11 when its
+  timetable has tutorials (entry 28; `defaultDesign` + `useTimetable`).
+  Design... lists lost lectures, tutorials and labs (`lostDays`); a week-1
+  lab before the first lecture/tutorial is "possibly lost" (`earlyLabs`).
   `design.paint` (entry 23) gives one piece its own colour or gradient
   (`'#rrggbb'` or `'grad:<name>'`, names in `GRADS`); it wins over the
   unit / kind colour. Exports use `it.colour` (a gradient's middle colour).

@@ -63,6 +63,10 @@ Remove a line when it is done; add what you leave unfinished.
   yet (entry 27). If Moodle drops the borders, its `generaltable` class
   still draws them in Moodle themes; if it drops something else, say what.
 
+- Week-1 labs before any lecture/tutorial are only flagged (entry 28):
+  Auto-place and the lab chain still use them. Say if they should be skipped
+  (e.g. start each stream's chain after the first lecture).
+
 ### Cleanup candidates
 
 - `cache/calendar_2027_S1.json` and `cache/timetable_ZEIT3220_2027_Z1.json` are
@@ -116,6 +120,31 @@ Remove a line when it is done; add what you leave unfinished.
 ---
 
 ## History
+
+### 2026-12-10 - 28 - Flat L1-L11 / T1-T11 by default; Labs after lectures, with lost labs
+- **Changed:** `app_template.html` (`defaultDesign`: `useUnits: false`,
+  11 flat lectures; `useTimetable` gives a new course without a preset 11
+  tutorials when its timetable has tutorials; `lostDays` also lists labs and
+  `earlyLabs()`; `lostList` shows the stream and "possibly"; Design...
+  section order; week-1 grid tag), `tests/test_app_browser.py`, `CLAUDE.md`.
+- **Behaviour:** a course without a preset (anything but ZEIT3220 / ZEIT2208)
+  now starts with lectures not organised in units: L1-L11, and T1-T11 if the
+  timetable has tutorials (none otherwise, so nothing sits unplaceable in the
+  store). The presets and saved plans keep their own design. Design...: the
+  first section is now "Lectures + Tutorials", followed straight away by
+  Labs, then assessments, other items, groups, content sessions. Labs lists
+  its lost days like lectures do, one per line with the stream ("wk 5  Fri
+  26 Mar  F15A  Good Friday"), and counts them ("2 + 2 possibly"). A lab in
+  week 1 that runs before the course's first lecture/tutorial session is
+  listed in orange as "possibly lost: LAB before any LEC" (LEC/TUT when both
+  carry content), and its grid cell carries the same warning tag.
+- **Saved plans / exports:** not affected; Auto-place still uses such a
+  week-1 lab slot (see Open items).
+- **Checked:** in Claude's workspace: `tests/test_app_browser.py` incl. the
+  defaults, the section order, the lab list and the week-1 warning (ZPEM1301
+  fixture with only tutorials carrying content: its Tuesday labs come before
+  the first Thursday tutorial); screenshots of both Design... sections. On
+  the owner's machine: offline tests; pages rebuilt.
 
 ### 2026-12-10 - 27 - Lost days as a list; --zbus ... --zpem; HTML table for Moodle
 - **Changed:** `app_template.html` (Design...: `lostDays` returns records,

@@ -12,7 +12,9 @@ cached timetable page, and checks that
   * auto-place, a drag from the store, a border drag and undo work,
   * its .ics has the same UIDs, times and calendar events as ics_export.py,
   * a course from another school (fixture: ZPEM1301's class list) works the
-    same, its repeated tutorial sections following one lead section,
+    same, its repeated tutorial sections following one lead section; a new
+    course starts with flat L1-L11 / T1-T11; Design... lists lost labs, and
+    week-1 labs before any lecture/tutorial as possibly lost,
   * lectures/tutorials and labs sit in their own columns, and the tabs
     All | LEC+TUT | LAB fold the other kind away and are remembered,
   * Separate | Sequential reorders the columns, and is remembered,
@@ -115,6 +117,20 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as p:
     heads = pg.evaluate("[...document.querySelectorAll('#grid>.gh.c-c')].map(e => e.firstChild.textContent)")
     assert heads == ["Monday · LEC", "Tuesday · LEC", "Thursday · LEC", "Thursday · TUT", "Friday · LEC"], heads
     assert "H14A" in pg.evaluate("document.querySelector('#grid>.gh.a-tut small').textContent")
+    # a new course without a preset: flat L1-L11 and T1-T11 (it has tutorials)
+    assert pg.evaluate("(d => [d.useUnits, d.flat.count, d.flatTut.count])(planner.state.design)") == [False, 11, 11]
+    # Design...: Lectures + Tutorials, then Labs with their lost days; with only tutorials
+    # carrying content, week 1's Tuesday labs come before any of them: possibly lost
+    pg.evaluate("planner.commit(st => { st.design.contentTypes = ['tutorial']; })")
+    pg.click("#btnDesign")
+    pg.wait_for_timeout(200)
+    secs = pg.evaluate("[...document.querySelectorAll('#dBody .dsec h3')].map(h => h.firstChild.textContent.trim())")
+    assert secs[:2] == ["Lectures + Tutorials", "Labs"], secs
+    assert pg.evaluate("[...document.querySelectorAll('.lostdays h4')].map(h => h.textContent)")[-1] == "Labs lost this semester 2 + 2 possibly"
+    assert len(pg.evaluate("[...document.querySelectorAll('.lostlist li.maybe')].map(li => li.textContent)")) == 2
+    pg.keyboard.press("Escape")
+    assert pg.evaluate("[...document.querySelectorAll('#grid .tag.warn')].map(t => t.textContent)") == ["before any TUT"] * 2
+    pg.evaluate("planner.commit(st => { st.design.contentTypes = null; })")
     # plan by another section (Design...): the tutorial column moves to Friday
     pg.evaluate("planner.commit(st => { st.design.lead = {tutorial: 'F12A'}; })")
     assert pg.evaluate("[...new Set(planner.view.sched.sessions.filter(s => s.atype === 'tutorial')"
