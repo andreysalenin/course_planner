@@ -23,6 +23,7 @@ cached timetable page, and checks that
     HTML table for Moodle copies and saves,
   * the lock on a session ties its pieces so they move together, and the
     Global lock button (as they were / locked / unlocked); the tab bar stays put,
+  * assessment kinds of one's own (Design...): column, class and lab-session,
   * Clear plan and Clear everything (settings menu) do what they say.
 """
 import sys
@@ -238,6 +239,23 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as p:
                          "planner.view.sched.sessions.filter(s => s.kind === 'content').length]")
     assert got == ["ZEIT2208", 49, 23], got
     print("app OK         : a page built for ZEIT2208 opens on it with its design")
+    # assessment kinds of one's own: ZEIT2208's DEMO1-3 (named in the labs' running order) are lab
+    # demonstrations, still in each stream's chain with the same ids; a week kind goes in the
+    # Assessment column, a lab-session kind not in the running order is a copy per stream
+    assert fresh.evaluate("planner.state.design.akinds.map(k => [k.label, k.where, k.count])") == [["DEMO", "lab", 3]]
+    demos = fresh.evaluate("planner.view.items.filter(it => it.ak === 'K1').map(it => [it.id, it.kind, it.label])")
+    assert ["LB4@Tue-T10A", "lab", "DEMO1"] in demos and len(demos) == 6, demos
+    fresh.evaluate("""planner.commit(st => { st.design.akinds.push({id: 'K2', name: 'Lab reports', label: 'LR', count: 2, where: 'week', min: null, colour: '#E69F00'},
+        {id: 'K3', name: 'Lab tests', label: 'LT', count: 1, where: 'lab', min: null, colour: '#C0392B'}); })""")
+    assert fresh.evaluate("planner.view.items.filter(it => it.ak === 'K2').map(it => [it.label, it.kind, it.title])") == [["LR1", "tht", "Lab report 1"], ["LR2", "tht", "Lab report 2"]]
+    assert fresh.evaluate("planner.view.items.filter(it => it.ak === 'K3').map(it => it.id)") == ["K3.1@Tue-T10A", "K3.1@Fri-F15A"]
+    first_lec = fresh.evaluate("planner.view.sched.sessions.find(s => s.kind === 'content').sid")
+    assert fresh.evaluate("planner.canPlace('K2.1', 'asst:w03')") and not fresh.evaluate(f"planner.canPlace('K2.1', '{first_lec}')")
+    assert fresh.evaluate("planner.canPlace('K3.1@Tue-T10A', 'lab:Tue-T10A:w05')") and not fresh.evaluate("planner.canPlace('K3.1@Tue-T10A', 'lab:Fri-F15A:w05')")
+    fresh.evaluate("planner.commit(st => { planner.placeAt(st, 'K2.1', 'asst:w03', 0); })")
+    assert "LR1 (Lab report 1) - week 3" in fresh.evaluate("planner.buildIcs().text").replace("\r\n ", "")
+    fresh.evaluate("planner.commit(st => { st.design.akinds = st.design.akinds.filter(k => k.id === 'K1'); })")
+    print("app OK         : own assessment kinds (DEMOs as lab demonstrations; column, class and lab-session kinds)")
     # tutorials: a list of 11 with T9 (the lost Wednesday of week 9) skipped;
     # Auto-place keeps lectures and tutorials in their own sessions, so T10 is in week 10
     fresh.evaluate("""planner.commit(st => { const D = st.design; D.useUnits = false; D.flat.count = 11;

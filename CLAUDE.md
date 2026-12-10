@@ -242,6 +242,13 @@ Tracks: `lec` (content sessions), one `lab:<Day>-<Section>` per lab stream,
   timetable has tutorials (entry 28; `defaultDesign` + `useTimetable`).
   Design... lists lost lectures, tutorials and labs (`lostDays`); a week-1
   lab before the first lecture/tutorial is "possibly lost" (`earlyLabs`).
+  **Assessment kinds** (entry 35, `design.akinds`: id K<n>, name, label,
+  count, where week | class | lab, min, colour): week kinds are items of kind
+  `tht` (Assessment column), class kinds of kind `ct`, both with `ak`; lab
+  kinds are a copy per stream, kind `labx` (own stream's lab sessions), but
+  a running-order name matching one (`akOfLab`: DEMO1) stays a chained `lab`
+  item (`LB<i>@<stream>`) carrying `ak`. `normaliseDesign` turns DEMO<n> in
+  an older design's running order into a "Lab demonstrations" kind.
   `design.paint` (entry 23) gives one piece its own colour or gradient
   (`'#rrggbb'` or `'grad:<name>'`, names in `GRADS`); it wins over the
   unit / kind colour. Exports use `it.colour` (a gradient's middle colour).

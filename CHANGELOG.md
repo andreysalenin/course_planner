@@ -121,6 +121,45 @@ Remove a line when it is done; add what you leave unfinished.
 
 ## History
 
+### 2026-12-10 - 35 - Assessment kinds of one's own; DEMO1-3 become lab demonstrations
+- **Changed:** `app_template.html` (`design.akinds`, `AK_WHERE`, `AK_PRESETS`,
+  `akOfLab`, `oneOf`; `normaliseDesign` migration; `buildItems` makes their
+  items; `canDrop` knows kind `labx`; store section "Assessments & pieces"
+  and the Labs section show them; Design... rows with name, label, where,
+  number, length, colour, x, and a "+ Assessment..." picker; PDF colour key),
+  `tests/test_app_browser.py`, `CLAUDE.md`.
+- **Behaviour:** Design... > Assessments & short pieces can now hold any
+  number of assessment kinds besides class tests, take-home tests, Gs and Qs.
+  "+ Assessment..." starts one from Lab reports (LR, Assessment column), Lab
+  summaries (LS, Assessment column), Lab demonstrations (DEMO, lab session),
+  Lab tests (LT, lab session) or a blank Assessment; name, label, colour,
+  number, length and where it goes can all be changed:
+  - **Assessment column**: LR1, LR2 ... go into a week's Assessment cell,
+    like take-home tests (the .ics makes them an all-day week marker,
+    "LR1 (Lab report 1) - week 3"; the Moodle table lists them under Due).
+  - **Lecture / tutorial session**: into a lecture or tutorial session, like
+    class tests (a length makes them fixed, blank shares the session).
+  - **Lab session (each stream)**: one copy per lab stream, only into that
+    stream's lab sessions. A name that is also in the labs' running order
+    (DEMO1 in "1A 1B 1C DEMO1 2A ...") keeps that place in each stream's
+    chain, so the chain, Auto-place and the order checks treat it as before;
+    one not in the running order is dropped by hand (Auto-place leaves it;
+    the lab chain moves past the slot it holds).
+  Assessment items take their kind's colour and title ("Lab demonstration
+  2"). **DEMO1-3:** a design saved before this (ZEIT2208's preset, saved
+  plans, exported JSON) whose running order names DEMO<n> gets a "Lab
+  demonstrations" kind (DEMO, lab session, orange) automatically; the DEMOs
+  keep their ids (LB4@..., LB8@..., LB12@...), so their placements stay.
+- **Saved plans / exports:** the design gains `akinds`; older designs are
+  migrated as above. Items: `<kind id>.<n>` (column / class), and
+  `<kind id>.<n>@<stream>` for lab-session ones not in the running order.
+  Exports list them by label; the PDF colour key names each kind used.
+- **Checked:** in Claude's workspace: ZEIT2208 page (DEMO migration, Auto-place
+  still chains them), Lab reports and Lab tests added through Design...,
+  drops checked, .ics / PDF / xlsx / Moodle table built; screenshots of the
+  Design... section and the store; `tests/test_app_browser.py` passes with a
+  new check. On the owner's machine: offline tests; pages rebuilt.
+
 ### 2026-12-10 - 34 - Global lock: one square button instead of three words
 - **Changed:** `app_template.html` (`#locktabs` replaced by "Global lock"
   and the square `#btnGlock`; `GLOCK` states, `QUERY_SVG`; `paintLockTabs`
