@@ -1,0 +1,287 @@
+"""Browser test of the generic course planner (course_planner.html).
+
+    python tests/test_app_browser.py
+
+Needs Playwright with Chromium and the saved pages in cache/
+(academic_calendar.html and the ZEIT3220 / ZEIT2208 timetables); skipped,
+with a note, when either is missing.
+Builds the page into a temporary folder, opens it from disk, feeds it each
+cached timetable page, and checks that
+
+  * its sessions are exactly the ones main.build_schedule() finds,
+  * auto-place, a drag from the store, a border drag and undo work,
+  * its .ics has the same UIDs, times and calendar events as ics_export.py,
+  * lectures/tutorials and labs sit in their own columns, and the tabs
+    All | LEC+TUT | LAB fold the other kind away and are remembered,
+  * Separate | Sequential reorders the columns, and is remembered,
+  * a lecture can have its own colour or a gradient (design.paint).
+"""
+import sys
+import tempfile
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parent
+sys.path.insert(0, str(ROOT))
+import course_app  # noqa: E402
+import ics_export  # noqa: E402
+import main  # noqa: E402
+import unsw_calendar as uc  # noqa: E402
+import unsw_timetable as tt  # noqa: E402
+
+try:
+    from playwright.sync_api import sync_playwright
+except ImportError:
+    print("app browser SKIP: Playwright is not installed")
+    sys.exit(0)
+
+CACHE = ROOT / "cache"
+# a fresh clone of the repo has the calendar but not the timetable pages (they are UNSW's and are
+# not in the repo): skip, and say how to get them
+missing = [n for n in ("academic_calendar.html", "ZEIT3220_2027_timetable.html", "ZEIT2208_2027_timetable.html")
+           if not (CACHE / n).exists()]
+if missing:
+    print(f"app browser SKIP: not downloaded yet: {', '.join('cache/' + n for n in missing)} "
+          f"(run: python main.py --zeit 3220 --no-open, and --zeit 2208)")
+    sys.exit(0)
+cal_html = (CACHE / "academic_calendar.html").read_text(encoding="utf-8")
+cal = uc.parse_calendar(cal_html, 2027, 1)
+
+
+def python_side(course, ctypes):
+    html = (CACHE / f"{course}_2027_timetable.html").read_text(encoding="utf-8")
+    meetings = tt.parse_course(html, course, 2027, term="Z1")["meetings"]
+    weeks, lec, labs = main.build_schedule(cal, meetings, ctypes)
+    meta = {"course": course, "title": "", "year": 2027, "term": "Z1"}
+    text, _ = ics_export.build_ics(meta, cal, meetings, weeks)
+    return html, sorted(s["sid"] for s in lec), text
+
+
+def ics_events(text):
+    out = {}
+    for block in text.replace("\r\n ", "").split("BEGIN:VEVENT")[1:]:
+        f = dict(ln.split(":", 1) for ln in block.split("\r\n") if ":" in ln)
+        start = next(v for k, v in f.items() if k.startswith("DTSTART"))
+        out[f["UID"]] = (start, f["SUMMARY"] if f["UID"].startswith("unsw") else "")
+    return out
+
+
+errors = []
+with tempfile.TemporaryDirectory() as tmp, sync_playwright() as p:
+    page_path = course_app.build_app(Path(tmp) / "course_planner.html",
+                                     offline=True, quiet=True)
+    browser = p.chromium.launch()
+    pg = browser.new_page(viewport={"width": 1600, "height": 1000})
+    pg.on("pageerror", lambda e: errors.append(str(e)))
+    pg.goto(page_path.as_uri())
+    for course, ctypes in (("ZEIT3220", ("lecture",)),
+                           ("ZEIT2208", ("lecture", "tutorial"))):
+        html, py_sids, py_ics = python_side(course, ctypes)
+        pg.evaluate("([c, h]) => planner.useTimetable(c, 2027, 1, h, "
+                    "{url: '', fetched: '2026-12-09T00:00:00', source: 'test'})",
+                    [course, html])
+        pg.wait_for_selector("#grid .ses")
+        js_sids = pg.evaluate("planner.view.sched.sessions"
+                              ".filter(s => s.kind === 'content').map(s => s.sid).sort()")
+        assert js_sids == py_sids, (course, js_sids, py_sids)
+        # same events as the command line (classes empty: no plan yet)
+        js_ics = ics_events(pg.evaluate("planner.buildIcs().text"))
+        py_ev = ics_events(py_ics)
+        assert set(js_ics) == set(py_ev), set(js_ics) ^ set(py_ev)
+        assert all(js_ics[u][0] == py_ev[u][0] for u in py_ev)
+        assert all(js_ics[u][1] == py_ev[u][1] for u in py_ev)
+        print(f"app OK         : {course} {len(js_sids)} content sessions and "
+              f"{len(py_ev)} .ics events, same as the Python side")
+
+    # no Python needed: the timetable copied from its page (Ctrl+A, Ctrl+C) and
+    # pasted. Plain text only, the hardest case: one line per row, tabs between
+    # cells. The course and year come from the page, not from the boxes.
+    for course, ctypes in (("ZEIT3220", ("lecture",)),
+                           ("ZEIT2208", ("lecture", "tutorial"))):
+        _, py_sids, _ = python_side(course, ctypes)
+        tab = browser.new_page()
+        tab.goto((CACHE / f"{course}_2027_timetable.html").as_uri())
+        text = tab.evaluate("() => { const s = getSelection(); s.selectAllChildren(document.body);"
+                            " const t = s.toString(); s.removeAllRanges(); return t; }")
+        tab.close()
+        pg.evaluate("localStorage.clear()")
+        pg.reload()
+        pg.fill("#fCourse", "ZEIT9999")
+        pg.evaluate("""t => { const dt = new DataTransfer(); dt.setData('text/plain', t);
+            document.dispatchEvent(new ClipboardEvent('paste', {clipboardData: dt,
+            bubbles: true, cancelable: true})); }""", text)
+        pg.wait_for_selector("#grid .ses")
+        got = pg.evaluate("[planner.state.course, planner.view.sched.sessions"
+                          ".filter(s => s.kind === 'content').map(s => s.sid).sort()]")
+        assert got == [course, py_sids], (course, got[0])
+        print(f"app OK         : {course} pasted as plain text, same sessions")
+
+    # ZEIT3220 interactions (the ZEIT2208 plan is now open; reopen 3220)
+    pg.set_viewport_size({"width": 1600, "height": 3400})   # the whole semester on screen, for real drags
+    html, _, _ = python_side("ZEIT3220", ("lecture",))
+    pg.evaluate("h => planner.useTimetable('ZEIT3220', 2027, 1, h, "
+                "{url: '', fetched: '', source: 'test'})", html)
+    pg.click("#btnAuto")
+    rows = lambda sid: pg.evaluate(f"planner.alloc('{sid}').rows.map(r => [r.id, r.base])")  # noqa: E731
+    where = lambda i: pg.evaluate(f"(planner.state.place['{i}'] || {{}}).sid || null")  # noqa: E731
+    first, last = "lec-2027-02-23-1510", "lec-2027-06-03-1310"
+    # the classic ZEIT3220 shape: INTRO opens the first day, Gs open theirs, the
+    # last day is G11 + G12 + CLOSE with G12 taking the rest, U5L7 + U5L8 + REVIEW 5
+    assert rows(first) == [["X1", 20], ["U1L1", 45], ["U1L2", 45]], rows(first)
+    assert rows(last) == [["G11", 20], ["G12", 70], ["X2", 20]], rows(last)
+    assert rows(where("R5")) == [["U5L7", 30], ["U5L8", 30], ["R5", 50]]
+    assert pg.evaluate("planner.view.items.every(it => planner.state.place[it.id])")
+
+    def drag(src, dst, fx=0.5):
+        s0 = pg.locator(src).first.bounding_box()
+        d0 = pg.locator(dst).first.bounding_box()
+        pg.mouse.move(s0["x"] + s0["width"] / 2, s0["y"] + s0["height"] / 2)
+        pg.mouse.down()
+        pg.mouse.move(s0["x"] + s0["width"] / 2 + 5, s0["y"] + s0["height"] / 2 + 5, steps=3)
+        pg.mouse.move(d0["x"] + d0["width"] * fx, d0["y"] + d0["height"] / 2, steps=12)
+        pg.mouse.up()
+        pg.wait_for_timeout(250)
+
+    # a G dropped in the middle still opens the session (after INTRO)
+    drag('.chip[data-id="G2"]', f'.ses[data-sid="{first}"] .track')
+    assert rows(first) == [["X1", 20], ["G2", 20], ["U1L1", 35], ["U1L2", 35]], rows(first)
+    bd = pg.locator(f'.bd[data-sid="{first}"][data-l="U1L1"]').bounding_box()
+    ppm = pg.locator(f'.ses[data-sid="{first}"] .track').bounding_box()["width"] / 110
+    pg.mouse.move(bd["x"] + 2, bd["y"] + bd["height"] / 2)
+    pg.mouse.down()
+    pg.mouse.move(bd["x"] + 2 + ppm * 10, bd["y"] + bd["height"] / 2, steps=8)
+    pg.mouse.up()
+    pg.wait_for_timeout(200)
+    assert rows(first) == [["X1", 20], ["G2", 20], ["U1L1", 45], ["U1L2", 25]], rows(first)
+    pg.keyboard.press("Control+z")
+    pg.wait_for_timeout(100)
+    assert rows(first) == [["X1", 20], ["G2", 20], ["U1L1", 35], ["U1L2", 35]], rows(first)
+    # a group moves and leaves as one
+    pg.dblclick('.chip[data-id="U5L8"]')
+    pg.wait_for_timeout(100)
+    assert [where(i) for i in ("U5L7", "U5L8", "R5")] == [None, None, None]
+    # a stream's labs keep their order: refused before an earlier one; a later move carries the chain
+    lab = lambda n: f"LB{n}@Wed-W10A"  # noqa: E731
+    drag(f'.chip[data-id="{lab(5)}"]', '.ses[data-sid="lab:Wed-W10A:w02"] .track')
+    assert where(lab(5)) != "lab:Wed-W10A:w02"
+    drag(f'.chip[data-id="{lab(3)}"]', '.ses[data-sid="lab:Wed-W10A:w05"] .track')
+    order = pg.evaluate("planner.view.items.filter(i => i.stream === 'Wed-W10A' && planner.state.place[i.id])"
+                        ".map(i => { const s = planner.view.sesById[planner.state.place[i.id].sid]; return [i.seq, s.date + s.start.padStart(5, '0')]; })")
+    assert [t for _, t in order] == sorted(t for _, t in order) and where(lab(3)) == "lab:Wed-W10A:w05", order
+    # the spreadsheet and LaTeX exports
+    assert pg.evaluate("planner.buildXlsx().size") > 5000
+    assert "\\begin{longtable}" in pg.evaluate("planner.buildTex()")
+    pdf = pg.evaluate("planner.buildPdf().text()")
+    assert pdf.startswith("%PDF-1.4") and "/Count 1" in pdf and "/MediaBox [0 0 842 595]" in pdf and pdf.rstrip().endswith("%%EOF"), pdf[:80]
+    print("app OK         : classic ZEIT3220 shape, G opens, border drag, undo, groups, lab order, xlsx, tex, pdf")
+
+    # a page built for a course (main.py --zeit 2208) opens on it, with its design
+    built = course_app.build_app(
+        Path(tmp) / "ZEIT2208_planner.html", offline=True, quiet=True,
+        initial={"course": "ZEIT2208", "year": 2027, "sem": 1,
+                 "html": (CACHE / "ZEIT2208_2027_timetable.html").read_text(encoding="utf-8"),
+                 "url": "", "fetched": "2026-12-09T00:00:00", "source": "cache"})
+    fresh = browser.new_page()
+    fresh.on("pageerror", lambda e: errors.append(str(e)))
+    fresh.goto(built.as_uri())
+    fresh.wait_for_selector("#grid .ses")
+    got = fresh.evaluate("[planner.state.course, planner.view.items.length, "
+                         "planner.view.sched.sessions.filter(s => s.kind === 'content').length]")
+    assert got == ["ZEIT2208", 49, 23], got
+    print("app OK         : a page built for ZEIT2208 opens on it with its design")
+    # tutorials: a list of 11 with T9 (the lost Wednesday of week 9) skipped;
+    # Auto-place keeps lectures and tutorials in their own sessions, so T10 is in week 10
+    fresh.evaluate("""planner.commit(st => { const D = st.design; D.useUnits = false; D.flat.count = 11;
+        D.flatTut = {count: 11, skip: [9], titles: {}, colour: '#0072B2'}; D.groups = []; st.place = {}; })""")
+    fresh.click("#btnAuto")
+    labels = fresh.evaluate("planner.view.items.filter(i => i.kind === 'tut').map(i => i.label)")
+    assert labels == [f"T{k}" for k in (1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12)], labels
+    by_week = fresh.evaluate("""Object.fromEntries(planner.view.sched.sessions.filter(s => s.atype === 'tutorial')
+        .map(s => [s.week, (planner.view.ses[s.sid] || []).join('+')]))""")
+    assert "9" not in by_week and by_week["8"] == "T8" and by_week["10"] == "T10", by_week
+    assert fresh.evaluate("""planner.view.sched.sessions.filter(s => s.kind === 'content').every(s =>
+        (planner.view.ses[s.sid] || []).every(x => (s.atype === 'tutorial') === (planner.view.byId[x].kind === 'tut')))""")
+    print("app OK         : tutorials numbered with a skip, in tutorial sessions only")
+
+    # columns: one per timetabled lecture/tutorial (weekday and type), one per lab stream;
+    # the tabs All | LEC+TUT | LAB fold the other kind away, and the choice is remembered
+    heads = lambda k: fresh.evaluate(f"[...document.querySelectorAll('#grid>.gh.c-{k}')].map(e => e.firstChild.textContent)")  # noqa: E731
+    assert heads("c") == ["Monday · LEC", "Wednesday · TUT"], heads("c")
+    assert heads("l") == ["Lab T10A", "Lab F15A"], heads("l")
+    assert fresh.evaluate("""[...document.querySelectorAll('#grid .ses')].every(e => {
+        const k = planner.view.sesById[e.dataset.sid].kind; return !!e.closest(k === 'lab' ? '.c-l' : '.c-c'); })""")
+    assert fresh.evaluate("[...document.querySelectorAll('#viewtabs button')].map(b => b.textContent)") == ["All", "LEC+TUT", "LAB"]
+    shown = lambda k: fresh.evaluate(f"[...document.querySelectorAll('#grid>.c-{k}')].filter(e => e.offsetWidth > 0).length")  # noqa: E731
+    n_c, n_l = shown("c"), shown("l")
+    assert n_c and n_l
+    fresh.click('#viewtabs [data-v="lab"]')
+    fresh.wait_for_timeout(500)
+    assert (shown("c"), shown("l")) == (0, n_l)
+    fresh.reload()
+    fresh.wait_for_selector("#grid .c-l .ses")
+    assert fresh.evaluate("document.querySelector('#viewtabs [aria-selected=true]').dataset.v") == "lab"
+    assert (shown("c"), shown("l")) == (0, n_l)
+    # a drop still lands with the lectures folded away
+    lab1 = "LB1@Tue-T10A"
+    home = fresh.evaluate(f"planner.state.place['{lab1}'].sid")
+    fresh.evaluate(f"planner.commit(st => {{ delete st.place['{lab1}']; }})")
+    s0 = fresh.locator(f'#store .tile[data-id="{lab1}"]').bounding_box()
+    d0 = fresh.locator(f'.ses[data-sid="{home}"] .track').bounding_box()
+    fresh.mouse.move(s0["x"] + s0["width"] / 2, s0["y"] + s0["height"] / 2)
+    fresh.mouse.down()
+    fresh.mouse.move(s0["x"] + 10, s0["y"] + 10, steps=3)
+    fresh.mouse.move(d0["x"] + d0["width"] / 2, d0["y"] + d0["height"] / 2, steps=12)
+    fresh.mouse.up()
+    fresh.wait_for_timeout(250)
+    assert fresh.evaluate(f"(planner.state.place['{lab1}'] || {{}}).sid") == home
+    fresh.click('#viewtabs [data-v="lec"]')
+    fresh.wait_for_timeout(500)
+    assert (shown("c"), shown("l")) == (n_c, 0)
+    fresh.click('#viewtabs [data-v="all"]')
+    fresh.wait_for_timeout(500)
+    assert (shown("c"), shown("l")) == (n_c, n_l)
+    print("app OK         : lecture/tutorial and lab columns, tabs All | LEC+TUT | LAB fold and are remembered")
+    # Separate | Sequential: the same columns in the order they run in the week, remembered;
+    # each column carries its accent (lecture, tutorial, lab)
+    order = lambda: fresh.evaluate("[...document.querySelectorAll('#grid>.gh.c-c, #grid>.gh.c-l')].map(e => e.firstChild.textContent)")  # noqa: E731
+    assert order() == ["Monday · LEC", "Wednesday · TUT", "Lab T10A", "Lab F15A"], order()
+    assert fresh.evaluate("[...document.querySelectorAll('#grid>.gh.c-c, #grid>.gh.c-l')].map(e => e.className.match(/a-(\\w+)/)[1])") == ["lec", "tut", "lab", "lab"]
+    fresh.click('#ordertabs [data-o="seq"]')
+    fresh.wait_for_timeout(450)
+    assert order() == ["Monday · LEC", "Lab T10A", "Wednesday · TUT", "Lab F15A"], order()
+    assert fresh.evaluate("planner.buildPdf().size") > 3000
+    fresh.reload()
+    fresh.wait_for_selector("#grid .ses")
+    assert order() == ["Monday · LEC", "Lab T10A", "Wednesday · TUT", "Lab F15A"], order()
+    fresh.click('#ordertabs [data-o="sep"]')
+    fresh.wait_for_timeout(450)
+    assert order() == ["Monday · LEC", "Wednesday · TUT", "Lab T10A", "Lab F15A"], order()
+    print("app OK         : Separate | Sequential column order, accents per lecture / tutorial / lab")
+    # a lecture's own colour or gradient (Design...: click its square; flat L1, L2 ... here), kept on reload, undone by going back
+    fresh.click("#btnDesign")
+    fresh.click('.lts .tile[data-col="it:L2"]')
+    fresh.click('#palpop .sw[data-hex="grad:sunset"]')
+    fresh.click('.lts .tile[data-col="it:L5"]')
+    fresh.click('#palpop .sw[data-hex="#7F3FBF"]')
+    fresh.click('#dForm button[type=submit]')
+    fresh.wait_for_timeout(250)
+    assert fresh.evaluate("planner.state.design.paint") == {"L2": "grad:sunset", "L5": "#7F3FBF"}
+    chip = lambda i: fresh.evaluate(f"(e => e && [e.className, getComputedStyle(e).getPropertyValue('--c').trim(), getComputedStyle(e).backgroundImage])(document.querySelector('#grid .chip[data-id=\"{i}\"]'))")  # noqa: E731
+    c12, c21 = chip("L2"), chip("L5")
+    assert "grad" in c12[0] and "linear-gradient" in c12[2], c12
+    assert "grad" not in c21[0] and c21[1].upper() == "#7F3FBF", c21
+    fresh.reload()
+    fresh.wait_for_selector("#grid .ses")
+    assert "grad" in chip("L2")[0]
+    assert fresh.evaluate("planner.buildPdf().size") > 3000
+    fresh.click("#btnDesign")
+    fresh.click('.lts .tile[data-col="it:L2"]')
+    fresh.click("#palpop .reset")
+    fresh.click('#dForm button[type=submit]')
+    fresh.wait_for_timeout(250)
+    assert fresh.evaluate("planner.state.design.paint") == {"L5": "#7F3FBF"}
+    assert "grad" not in chip("L2")[0]
+    print("app OK         : a lecture's own colour and gradient")
+    browser.close()
+
+assert not errors, errors

@@ -1,0 +1,637 @@
+# Changelog
+
+Shared memory for everyone (and every chat) working on this folder.
+Read `CLAUDE.md` for the rules. Newest entry first.
+
+**Entry template** - copy, fill in, put it directly under "History":
+
+```
+### YYYY-MM-DD - short title
+- **Changed:** what, and in which files.
+- **Behaviour:** what the owner will notice in the planner or on the command line.
+- **Saved plans / exports:** affected or not; any migration added.
+- **Checked:** what was actually run, and what was not.
+```
+
+---
+
+## Open items
+
+Remove a line when it is done; add what you leave unfinished.
+
+### Waiting on the owner
+
+- What "G" and "CEA" stand for (they are treated as: a short piece that takes no
+  lecture slot; a whole-day item).
+- ZEIT3220 assessment weeks (tht1 wk 3, lab1 wk 6, tht3 wk 7, tht4 wk 10,
+  lab2 wk 13) were copied from the 2026 sheet and not confirmed for 2027.
+- ZEIT2208: no G after the Unit 4 review by default (as in 2026); the stepper
+  goes up to 4.
+- ZEIT2208 labs do not fit by default: each stream starts with 3C and DEMO3
+  unplaced. How to resolve it (open "miss" sessions, week 14, a LEC/TUT slot) is
+  the owner's call in the planner.
+- TeX export is a first pass; the owner said "we'll get to this one later".
+- "Orange Book period" in the .ics is taken to be the calendar's
+  mid-semester break (3-18 Apr 2027). Confirm, and say if it should also be
+  named that in the planner.
+- Generic planner: what "Q" stands for. Qs are treated like Gs (short
+  numbered pieces, 10 min by default).
+- Generic planner: take-home tests are week markers (Assessment cell, an
+  all-day .ics event over the week), not due dates. Say if they need a day.
+- Generic planner presets leave out ZEIT3220's same-day group, Unit 2 switch,
+  Gs-open-the-day rule and the assessment weeks (tht1, lab1, tht3 ...). THT
+  count starts at 0.
+- `--classic` and `planner_template.html` are now redundant with the planner
+  page; removing them needs the owner's OK.
+- .ics: no SEQUENCE / update handling. Re-importing a regenerated file may be
+  skipped or duplicated depending on the calendar app; deleting the old
+  import first is the safe way.
+
+- Generic planner: only lectures (and custom items) can have their own
+  colour or gradient (entry 23); reviews, tutorials, Gs and labs have no
+  square of their own in Design... yet. "Cell" was read as one lecture's
+  piece; colouring a whole session cell in the grid is not built.
+
+- GitHub: this folder is not a git checkout of
+  andreysalenin/course_planner, so later changes are not pushed by
+  themselves. Either make it one (`git init`, add the remote, `git fetch`,
+  `git reset origin/main`: the files already match) or ask Claude to push
+  again from its workspace. The repo's `cache/index.json` lists only the
+  calendar; the local one lists more pages (both fine).
+
+### Cleanup candidates
+
+- `cache/calendar_2027_S1.json` and `cache/timetable_ZEIT3220_2027_Z1.json` are
+  left over from the first cache design and are not read any more. Deleting
+  them needs the owner's OK.
+- `Claude outputs/ZEIT3220_2027_Z1_planner.html` is an old copy (03:15 UTC,
+  8 Dec) that no script writes. Ask before removing.
+- Naming: `lectures` (Python), `DATA.lectures`, `LEC`, the `'lec'` track and
+  `lecBox` (template) all mean "content sessions" (lecture or tutorial).
+- `unsw_timetable.fetch_course()` and `unsw_calendar.scrape_calendar()` are
+  convenience wrappers that `main.py` no longer calls.
+- `tests/calendar_raw_2027.json` holds strings captured from the live calendar
+  page by an earlier in-page extractor; one test assertion still uses it.
+- `tests/fixture_*.html` are hand-built reductions of the page structure, not
+  real pages. The real pages are in `cache/`.
+- `planner_template.html` is about 1,500 lines of CSS and JS in one file. It
+  could be split into source parts that `main.py` assembles, as long as the
+  output stays one self-contained file.
+- `main.py` sets module globals `YEAR`, `COURSE`, `TERM` inside `main()`.
+- A lab is drawn as a demo (solid colour) when its name contains "DEMO"
+  (`isDemo` in the template). It no longer affects where a lab may go. A
+  profile option would be cleaner.
+- No automated browser test for the per-course template (the generic
+  planner has `tests/test_app_browser.py`); see "Testing a template change".
+- `app_template.html` repeats the timetable reader, `build_schedule` and the
+  .ics writer in JS. `tests/test_app_browser.py` keeps them in step with the
+  Python; any change to one side needs the other.
+- No README; `requirements.txt` is unpinned.
+
+### Never exercised
+
+- `--year` other than 2027 against live pages. The 2026 calendar reads
+  correctly from the real cached page; no 2026 timetable page was downloaded.
+- Semester 2 (`Z2`): the calendar reader returns Semester 2 dates from the real
+  page, but no course profile uses it and no planner was built for it.
+- A course with two content sessions on the same weekday, or with more than
+  two lab streams.
+- Generic planner: a live timetable download through `--serve` (only the
+  cache path was run); a course other than ZEIT3220 / ZEIT2208; the copy and
+  paste route in a real desktop browser (Chrome, Edge, Firefox, Safari) --
+  only headless Chromium was run.
+
+---
+
+## History
+
+### 2026-12-10 - 24 - Pushed to GitHub (andreysalenin/course_planner)
+- **Changed:** new `.gitignore`; `tests/test_app_browser.py` skips (with a
+  note on how to download them) when the ZEIT3220 / ZEIT2208 timetable pages
+  are not in `cache/`; `CLAUDE.md` (the repo). No planner or engine change.
+- **Behaviour:** the project is on GitHub, public:
+  https://github.com/andreysalenin/course_planner, branch `main`, one
+  commit. In the repo: the Python files, both templates, `requirements.txt`,
+  `CLAUDE.md`, `CHANGELOG.md`, `tests/` (without the `-1` copy),
+  `course_planner.html` (the page to share), and from `cache/` only
+  `academic_calendar.html` with an `index.json` that lists just that page
+  (so the page shows its real download date). Left out on the owner's
+  choice: the downloaded timetable pages, the generated ZEIT pages, .ics,
+  classic pages and PDFs, `Claude outputs/`, `.venv`, `.idea`, the `-1`
+  copies. The commit was made in Claude's workspace from copies of the
+  files, not from this folder: this folder is not a git checkout.
+- **Saved plans / exports:** not affected.
+- **Checked:** a copy of exactly what was committed: `tests/test_scrapers.py`
+  passes, `python main.py --offline --no-open` builds `course_planner.html`,
+  `tests/test_app_browser.py` prints its SKIP note; with the two timetable
+  pages added it passes in full. On the owner's machine: offline tests.
+
+### 2026-12-10 - 23 - A lecture's own colour, or a gradient
+- **Changed:** `app_template.html` (`design.paint`, `GRADS`, `paintOf`,
+  `gradCls` / `colVars` used by every tile and chip; the palette pop-over
+  gains a Gradient row and "Back to the unit colour"; lecture squares in
+  Design... open it), `tests/test_app_browser.py` (own colour and gradient),
+  `CLAUDE.md` (model). Pages rebuilt.
+- **Behaviour:** in Design..., click a lecture's square (U1L3, or L3 with
+  flat lectures) to give that one lecture its own colour (the palette or a
+  custom colour) or one of 8 vibrant gradients (the Design button's red to
+  blue, Sunset, Ember, Lagoon, Lime, Aurora, Violet, Rose). A square with its
+  own colour carries a small dot; the pop-over then offers "Back to the unit
+  colour" (or "lecture colour" for flat lectures). Changing the unit colour
+  leaves lectures with their own colour alone. A gradient piece has no
+  border and white text in the grid, the store and the group list, and the
+  gradient drifts a little under the pointer. Custom items (Other) can take a
+  gradient from their colour dot too. The PDF and .xlsx have no gradients:
+  they use the gradient's middle colour.
+- **Saved plans / exports:** the design gains `paint: {item id: "#rrggbb" |
+  "grad:<name>"}`; `normaliseDesign` gives older plans and exported JSON an
+  empty one, so they import unchanged. An override is kept by item id, so a
+  lecture removed by lowering the count gets its colour back if the count
+  goes up again; L<n> and U<u>L<n> are separate ids.
+- **Checked:** in Claude's workspace (headless Chromium): ZEIT3220 by hand
+  (gradient on U1L3, colour on U2L1, a gradient set then reset on U1L5,
+  flat L4, undo; light and dark screenshots; PDF and xlsx still build);
+  `tests/test_app_browser.py` passes including the new check (flat lectures,
+  survives reload, reset). On the owner's machine: offline tests; all three
+  pages rebuilt. Not done: reviews and tutorials have no square of their own
+  in Design..., so they cannot be painted yet.
+
+### 2026-12-10 - 22 - Separate / Sequential column order; lecture, tutorial and lab accents
+- **Changed:** `app_template.html` (`gridCols` sorts and marks gaps, `colCls`,
+  `orderOf`, `setOrder`; column bands `.colbg`; accent colours `--acc-lec`,
+  `--acc-tut`, `--acc-lab` for light and dark; `buildPdf` takes the page's
+  column order), `tests/test_app_browser.py` (order and accents),
+  `CLAUDE.md` (grid). Pages rebuilt.
+- **Behaviour:** a toggle at the right of the tab bar, **Separate |
+  Sequential**. Separate (default) is entry 21's order: lectures and
+  tutorials together, then the labs. Sequential puts every class column in
+  the order it runs in the week (weekday, then start time), e.g. ZEIT2208:
+  Mon LEC, Tue lab, Wed TUT, Fri lab; ZEIT3220: Tue LEC, Wed lab, Thu lab,
+  Thu LEC. Switching slides each column from its old place to its new one
+  (320 ms). A wider gap marks where the labs start (Separate) or where a new
+  weekday starts (Sequential). Remembered (`coursePlanner:ui`, key `order`).
+  The All | LEC+TUT | LAB tabs work in both orders (LEC and TUT stay one
+  group for them). The PDF uses the same column order; the .xlsx and .tex do
+  not change. Each class column is now a tinted band in its accent with a
+  heading in the same colour and a 4px top line: lectures slate (white in
+  dark mode), tutorials violet, labs blue; the LEC / TUT / LAB tag inside a
+  session takes the accent too. Entry 21's lab heading blue came from a
+  duplicated style attribute (the intended lab colour was ignored); it is now
+  the lab accent on purpose.
+- **Saved plans / exports:** plans not affected. PDF column order follows
+  the toggle.
+- **Checked:** in Claude's workspace (headless Chromium): both courses,
+  light and dark, Separate / Sequential, mid-slide, LEC tab in Sequential;
+  PDF in Sequential rendered and looked at; `tests/test_app_browser.py`
+  passes. On the owner's machine: offline tests; all three pages rebuilt.
+
+### 2026-12-10 - 21 - Lecture/tutorial and lab columns; tabs All | LEC+TUT | LAB
+- **Changed:** `app_template.html` (`paintGrid` rewritten with `gridCols`,
+  `cellHtml`, `whyNot`; new `setView` / `paintViewSeg`; a tab bar `#gbar`
+  above the grid), `tests/test_app_browser.py` (columns and tabs),
+  `CLAUDE.md` (layout). Pages rebuilt.
+- **Behaviour:** the grid no longer has one column per weekday mixing
+  lectures, tutorials and labs. Columns are now: Wk | one per timetabled
+  lecture/tutorial (weekday and type, e.g. "Monday - LEC", "Wednesday - TUT",
+  with time and room in the head) | one per lab stream ("Lab T10A") |
+  Assessment | Calendar (holidays, compensation days, study recess), the same
+  columns as the PDF. A class moved by a compensation day sits in its own
+  column with "held Wednesday (Fri timetable)" in blue; a week with no class
+  shows why (holiday, "Mon timetable: Thu classes not held", study week) and
+  the struck-out class. Tabs above the grid, sticky under the toolbar:
+  **All | LEC+TUT | LAB** (the middle tab is named from the course's types:
+  "LEC" for ZEIT3220, "LEC+TUT" for ZEIT2208). The other kind's columns fold
+  away to nothing and the rest stretch into the room, in one 320 ms glide
+  borrowed from the F1 sliders page's Qpos / Rpos tabs (Rpace / Qpace fold);
+  while it glides a folding column keeps its content's width and is clipped
+  and faded, not squeezed. Arrow keys move along the tabs. The tab is
+  remembered (`coursePlanner:ui`, key `view`). A course with only one kind
+  has no tabs. Drops, borders and everything else work as before in every
+  view; a store item can still be dropped into a lecture with the labs folded.
+- **Saved plans / exports:** not affected (layout only).
+- **Checked:** in Claude's workspace (headless Chromium): both courses, light
+  and dark, screenshots of All / LAB / LEC and mid-fold;
+  `tests/test_app_browser.py` passes including the new check (heads, every
+  session in its kind's column, folding, remembered after reload, a store
+  drop with lectures folded). On the owner's machine: offline tests pass; all
+  three pages rebuilt. Not run: Firefox / Safari (both animate
+  grid-template-columns in current versions; older ones would switch without
+  the glide).
+- **Note on entry 20:** its "Left in the folder" still holds:
+  `app_template-1.html` and `tests/test_app_browser-1.py` are older downloads
+  and now differ from the current files; still unread by anything.
+
+### 2026-12-10 - 20 - Export PDF (A4)
+- **Changed:** `app_template.html` (PDF writer and A4 layout, menu item),
+  `tests/test_app_browser.py` (the PDF is one A4 page), `CLAUDE.md` (exports).
+  Built in Claude's workspace on 9 Dec while the owner's computer was offline;
+  written back on 10 Dec after checking that `app_template.html` and the test
+  were still exactly entry 19's.
+- **Behaviour:** export menu (download icon) > Export PDF (A4) downloads
+  `<COURSE>_<YEAR>_Z<sem>_A4.pdf`: the whole semester on one A4 landscape
+  page. Rows are weeks (the Orange Book period a band); columns are each
+  timetabled lecture/tutorial weekday (pieces as boxes sized by minutes, label
+  and minutes, the date above, a class moved by a compensation day in blue),
+  each lab stream, Assessment, calendar notes. Days with no class are grey
+  with the reason. Grouped pieces carry a dark line on top. Footer: colour key
+  and anything still in the store (in red). The page writes the PDF itself
+  (no library, no network): standard Helvetica fonts, labels fitted from the
+  font metrics.
+- **Saved plans / exports:** not affected; new export only.
+- **Checked:** in Claude's workspace (headless Chromium): both courses after
+  Auto-place, PDFs checked with qpdf and pdfinfo (1 page, 842 x 595 pt) and
+  rendered with pdftoppm and looked at; `tests/test_app_browser.py` passes. On
+  the owner's machine: offline tests; all pages rebuilt.
+- **Left in the folder:** `app_template-1.html` and `tests/test_app_browser-1.py`
+  are the owner's downloads of the same two files (identical bytes); nothing
+  reads them.
+
+### 2026-12-09 - 19 - Week strip removed; tutorials as items, with skippable numbers
+- **Changed:** `app_template.html`, `tests/test_app_browser.py`, `CLAUDE.md`.
+- **Behaviour:**
+  - The week strip in the toolbar (entry 16, item 3) is gone: the owner found it
+    added nothing (clicks on weeks already on screen did nothing visible, and
+    weeks 11-13 could not reach the top). The over-full link in the grey status
+    line still jumps to a problem.
+  - Design... > Lectures: a Tutorials count per unit (U1T1, U1T2 ...) or, with
+    units off, a list (T1, T2 ...), with optional titles. Click a tutorial
+    number to skip it: the count stays, later numbers move up (11 tutorials
+    with T9 skipped: T1-T8, T10-T12). The dialog lists the lecture and tutorial
+    days the calendar takes away (ZEIT2208 2027: lectures wk 3, wk 8;
+    tutorials wk 9), to show which number to skip.
+  - With tutorials declared, tutorial sessions carry content and Auto-place
+    puts lectures in lecture sessions and tutorials in tutorial sessions (one
+    each, in order). Without tutorials (the presets) nothing changes: ZEIT2208
+    still runs its lectures over both kinds of session.
+- **Saved plans / exports:** older plans get no tutorials. Exports list
+  tutorials (kind "tutorial" in the spreadsheet).
+- **Checked:** headless Chromium in Claude's workspace: no week strip; ZEIT2208
+  with 11 lectures + 11 tutorials (T9 skipped) auto-placed with T10 in week 10
+  and no mixing (now in `tests/test_app_browser.py`); per-unit tutorials with
+  U2T2 skipped; the preset's Auto-place unchanged (45 placed, 3C / DEMO3 left).
+  Offline tests on the owner's machine; all pages rebuilt there. Found and fixed
+  on the way: a CSS class name that would have restyled the grid's lost-class tags.
+
+### 2026-12-09 - 18 - The planner page gets the classic planner's rules, in general form
+- **Changed:** `app_template.html` (positions, groups, lab order, Auto-place,
+  designer sections, XLSX + TeX export with the classic writer), `course_app.py`
+  (presets turn the `courses.py` rules into positions and groups),
+  `tests/test_app_browser.py`, `tests/test_scrapers.py`, `CLAUDE.md` (the page's
+  own must-not-regress list). Answers the owner: "not regressions, a different
+  home".
+- **Behaviour:**
+  - Gs and Qs: position (opens the session / anywhere / closes it) and
+    "spread" (Auto-place gives one per session, evenly). Other items (Design...
+    > Other items, or the store) have a length, a position and an Auto-place
+    place (first session, last session, after the lectures).
+  - Groups (Design... > Groups): pieces made by the design that always share
+    one session, in order, and move together; each with a length, "usual", or
+    "rest". Grouped pieces show a line along their top; a store tile says what
+    it moves with.
+  - Labs keep their order per stream: a drop before an earlier lab is refused
+    with a message; moving one later pushes the chain, moving one earlier pulls
+    it up; "Keep streams in step" (default on) is the classic "miss".
+  - Export: spreadsheet (.xlsx: grid by minutes + list) and LaTeX (.tex).
+  - ZEIT3220 preset: INTRO opens the first session, Gs open sessions and are
+    spread, G11 + G12 + CLOSE on the last day (G12 takes the rest, 70 min),
+    U5L7 + U5L8 + REVIEW 5 (30/30/50), U2L2 + U2L3 + U2L4 in one session, CEA
+    after the lectures. Auto-place places all 79 items; labs skip weeks 6 and 9.
+    ZEIT2208: R_n + G_n groups (90 + 20); 3C and DEMO3 do not fit in either
+    stream, as in the classic planner.
+- **Saved plans / exports:** older plans load (missing fields get defaults:
+  positions "anywhere", no groups, streams in step); checked with a plan
+  exported by entry 13's page.
+- **Checked:** headless Chromium in Claude's workspace with the built pages:
+  Auto-place results above; a G dropped last still opens its session; groups
+  move, leave and come back as one; refusal message; push and pull of the Wed
+  stream keep the order; the designer's new controls (positions, items,
+  groups, rest); XLSX opened with openpyxl, TeX compiled with pdflatex (1
+  page); older plan import. `tests/test_app_browser.py` and the offline tests
+  pass; all pages rebuilt on the owner's machine. Found and fixed on the way:
+  typing an item's name then clicking its minutes box lost the minutes.
+
+### 2026-12-09 - 17 - main.py writes the new planner; the old one is --classic
+- **Changed:** `main.py` (new command line), `course_app.py` (`build_app(...,
+  initial, plan)`), `app_template.html` (opens the course it was built for),
+  tests (`--zeit` codes, plan kinds, a page built for ZEIT2208), `CLAUDE.md`
+  (rewritten "What this is", files, commands; the must-not-regress list is
+  now marked as the classic planner's).
+- **Behaviour:** `python main.py --zeit 3220` / `--zeit 2208` write
+  `ZEIT3220_2027_Z1_planner.html` / `ZEIT2208_...` as the NEW planner (store,
+  designer, .ics), opening on that course with its timetable and its design
+  from `courses.py`. `--zeit 1234` works for any code (empty design; lectures
+  and tutorials carry content); no timetable page = an error with a hint.
+  `--sem 1|2` picks the semester. No `--zeit` writes `course_planner.html`
+  (blank; was `--app`, which still works). `--serve` unchanged. `--plan` takes
+  a plan exported from the planner (used once; later edits in the browser win).
+  `--zeit 3220 --ics` as before (`--ics` now needs `--zeit`). The old page is
+  `--classic` and writes `..._classic.html`; `--zeit3220` / `--zeit2208` still
+  work. **Not carried over to the new page** (still in `--classic`): ZEIT3220's
+  Gs opening each day / 2 on the last day, the U5L7+U5L8+REVIEW 5 group, the
+  Unit 2 switch, the fixed lab order per stream, XLSX and TeX export, and plans
+  saved in the classic page's browser storage. Supersedes entry 13's "the
+  per-course planners are unchanged by it".
+- **Saved plans / exports:** plans saved in the classic page stay there
+  (open `..._classic.html`). The new page keeps its own per course.
+- **Checked:** on the owner's machine: every command-line case (no --zeit,
+  3220, 2208, 9999 offline and online, a bad code, --ics with and without
+  --zeit, --classic for both, --zeit3220); offline tests. In Claude's
+  workspace (headless Chromium): built pages open on their course with the
+  right items (79 / 49); a plan saved in the browser survives rebuild and
+  reload; `--plan` used once, refused for another course;
+  `tests/test_app_browser.py` passes. Not checked: a live download of a
+  course code that does not exist (the owner's run will show UNSW's answer).
+
+### 2026-12-09 - 16 - Generic planner: easier to find your way around
+- **Changed:** `app_template.html`; `CLAUDE.md` (layout). Structure borrowed from
+  the owner's F1 postmortem page; colours (light and dark) unchanged.
+- **Behaviour:**
+  1. The title is the course switcher: "ZEIT3220 Engineering Electromagnetics
+     ▼" opens a pop-over with course, S1/S2, year, Open and Recent. The status
+     is the grey line under it ("2027 Semester 1 - 24 lectures - 24 labs -
+     15 of 79 in the store - timetable ..."). Supersedes the separate status
+     line of entry 14. With nothing open, the same form is on the welcome page.
+  2. One toolbar row that never wraps (checked down to 820 px): Design,
+     Auto-place (moved from the store), undo/redo icons, the weeks, and four
+     icons: help, export/import (was File), light/dark (was the Dark switch),
+     settings (Bring in the timetable again, Clear the plan (moved from the
+     store), where the timetable and calendar came from).
+  3. A week strip in the toolbar: 1..13, the Orange Book period as a bar, SW
+     for a study week. Click to jump; the week at the top of the page is
+     marked as you scroll; a dot marks a week with an over-full session, a
+     line one with a take-home test.
+  4. Store: All / Left toggle (replaces "Hide placed"); sections Lectures,
+     Tests & pieces, Labs, Other fold up and show "n of m left"; the help
+     sentences became info marks (hover or click). Folds and Left are
+     remembered.
+  5. One button style: outlined boxes and icons; Design is the one coloured
+     control. Smaller screens: the grid's columns and the store narrow first
+     (fits at 1024 px; it used to run under the store below about 1270 px),
+     then the page scrolls sideways.
+- **Saved plans / exports:** not affected.
+- **Checked:** headless Chromium in Claude's workspace: `tests/test_app_browser.py`
+  passes; toolbar on one row at 1440/1024/820; week jump and marking; break
+  bar; course pop-over open/Esc/click-away, switch course from it, Recent;
+  file and settings menus one at a time; help and info marks (hover, click;
+  a click on a mark in a section header does not fold it); Left; fold; dark
+  icon; all three remembered over a reload; Design dialog still opens; no
+  grid/store overlap at 1440/1280/1024/820. On the owner's machine: offline
+  tests; both per-course planners and `course_planner.html` rebuilt.
+
+### 2026-12-09 - 15 - Generic planner works without Python (copy and paste)
+- **Changed:** `app_template.html` (paste reader, three-step card, helper only
+  when it serves the page), `course_app.py` (a failed download answers 200
+  with ok: false instead of 502), `tests/test_app_browser.py` (plain-text paste
+  of both courses), `CLAUDE.md`.
+- **Behaviour:** `course_planner.html` can be sent to anyone and used with no
+  Python. Open shows: (1) a button that opens the course's timetable page,
+  (2) Ctrl+A, Ctrl+C there, (3) Ctrl+V back in the planner (Cmd on a Mac).
+  The paste box is focused when you come back; a paste anywhere on the page
+  works, ordinary pastes into the course box are left alone, and a paste that
+  is not a timetable page is refused with a hint. The pasted page decides the
+  course and year (the boxes are corrected, with a note). Dropping a saved page
+  still works. With `--serve` nothing changes: the helper fetches as before;
+  if it cannot, the same three steps appear. A page opened from disk no longer
+  tries 127.0.0.1:8765. Entry 13's "drop a saved page" fallback is now second
+  choice to the paste.
+- **Saved plans / exports:** not affected.
+- **Checked:** on the owner's machine (built-in browser): the real ZEIT2208
+  page copies as tab-separated rows with the year in "Offering Period"; the
+  public CORS proxies allorigins, corsproxy.io, codetabs, cors.eu.org,
+  everyorigin, thingproxy, cors.lol and whateverorigin all failed (dead,
+  blocked or 401). In headless Chromium in Claude's workspace: a real Ctrl+A /
+  Ctrl+C on the cached page and Ctrl+V in the planner (48 sessions, as
+  fetched); plain-text-only paste for both courses gives exactly
+  `build_schedule`'s sessions (now in `tests/test_app_browser.py`); wrong
+  course and year in the boxes corrected; non-timetable paste refused; helper
+  path and helper-cannot-download path. On the owner's machine: offline tests;
+  both per-course planners and `course_planner.html` rebuilt. Not checked: a
+  real paste in the owner's Chrome, Edge, Firefox or Safari.
+
+### 2026-12-09 - 14 - Generic planner: status on its own line, colourful Design button
+- **Changed:** `app_template.html` only.
+- **Behaviour:** the status text ("24 content sessions - 24 lab sessions -
+  ... - timetable ...") moved from the control row to a line of its own under
+  it. It is one line high whether or not a course is open, never wraps (long
+  text ends in "..."), so it can no longer push Design / File / Dark onto a
+  second line. The File menu opens to the left of its button as before, but
+  to the right when that would run off the screen. Design... is now a
+  red-magenta-blue gradient button with a star, drifting on hover; grey while
+  no course is open.
+- **Saved plans / exports:** not affected.
+- **Checked:** headless Chromium at 1600, 1280, 1024 and 800 px wide, with a
+  course open: controls on one line down to 1024 px (at 800 only the Dark
+  switch wraps); File menu fully on screen at every width;
+  `tests/test_app_browser.py` passes. On the owner's machine: offline tests,
+  both per-course planners and `course_planner.html` rebuilt.
+
+### 2026-12-09 - 13 - Generic course planner (any course, in the page)
+- **Changed:** new `app_template.html` (the page), `course_app.py` (build
+  with the calendar built in; local helper), `tests/test_app_browser.py`;
+  `main.py` (`--app`, `--serve`); `tests/test_scrapers.py` (presets and
+  calendar years); `CLAUDE.md`. Design language borrowed from the owner's
+  UNSW program builder (toolbar, yellow bar, side pane, dialogs, switches,
+  palette).
+- **Behaviour:** `python main.py --serve` opens a planner at
+  http://127.0.0.1:8765/. Course code + S1/S2 + year, Open: the timetable is
+  fetched through the helper (cached in `cache/`), the built-in calendar is
+  applied (holidays, compensation days, Orange Book period), and the semester
+  shows as weeks x weekdays with an Assessment column. The **store** on the
+  right (replaces the tray) holds every item: lectures by unit (tight squares,
+  title beside them when set), reviews, class tests, Gs, Qs, take-home tests,
+  labs per stream, items added on the spot. Drag onto a session to place, drag
+  back (or double-click / x) to remove; a drop where an item may not go does
+  nothing. Pieces in a session share its time on a 5-minute grid; borders drag
+  in 5-minute steps. The **Design...** dialog sets: units on/off, number of
+  units, lectures per unit (or L1..Ln), unit and lecture titles, reviews,
+  numbers and lengths of class tests / Gs / Qs, number of THTs, labs, study-
+  week lab slots, which activities carry content, and every colour (palette).
+  Auto-place fills lectures/reviews in order (N per session) and labs in order
+  per stream; Clear empties the plan. Undo/redo, dark mode, JSON export/import,
+  and **.ics export** (same UIDs, times and calendar events as `--ics`, plus
+  an all-day event per placed THT). Without the helper the page explains it and
+  takes a dropped, saved timetable page instead.
+- **Saved plans / exports:** new page, own storage
+  (`coursePlanner:<COURSE>:<YEAR>:<SEM>` in localStorage). The per-course
+  planners, their saved plans and the fingerprint are untouched.
+- **Checked:** offline tests on the owner's machine; both per-course planners,
+  both .ics and `course_planner.html` rebuilt there; the helper run there
+  against the owner's cache (page 0.14 s, ZEIT2208 timetable from cache). In
+  Claude's workspace, headless Chromium with the real cached pages: ZEIT3220
+  and ZEIT2208 sessions identical to `build_schedule`; .ics identical to
+  `ics_export` (UIDs, times, calendar text); real mouse drags (store to
+  session at a position, refusal, border, back to store, lab into LEC with -R,
+  cross-stream refusal, undo); designer (counts, titles, colour, units off);
+  page from disk with and without the helper; dropped page; wrong semester;
+  JSON round trip; reload. The CORS refusal was observed in the owner's
+  built-in browser. Not checked: a live timetable download through the helper
+  (the UNSW site is unreachable from Claude's shells), Firefox/Safari, the
+  owner's Windows Chrome.
+
+### 2026-12-09 - 12 - Calendar file (--ics)
+- **Changed:** new `ics_export.py`; `main.py` (`--ics`, `OUTPUT_ICS`,
+  `write_ics()`; `--plan` is now read before the output is chosen, same effect
+  on the HTML); `tests/test_scrapers.py` (ics section); `CLAUDE.md`.
+- **Behaviour:** `python main.py --ics [--zeit2208]` writes
+  `<COURSE>_<YEAR>_<TERM>.ics` instead of the planner (no browser opened).
+  It holds one timed event per class that really runs, in Canberra time.
+  Lost classes are left out, and classes on a compensated day are on their
+  compensation day with a note. It also holds all-day events: "S1 Week n",
+  "Orange Book period (mid-semester break)" (3-18 Apr 2027, between weeks 6
+  and 7), each holiday ("(no classes)" on teaching days), each compensated day
+  and its "Monday/Friday timetable" day, the study recess and the exams.
+  Semester 2 compensated days are left out. With `--plan plan.json` (an
+  export from the planner) each event also names its content, e.g.
+  "ZEIT3220 Lecture: INTRO, U1L1, U1L2" with 15:10-15:30 INTRO ... in the
+  description, and "ZEIT2208 Lab 2C (Fri F15A)". A plan for another course
+  / year / term is refused with a message. 2027: ZEIT3220 48 classes,
+  ZEIT2208 46, 30 calendar events each.
+- **Saved plans / exports:** not affected; the planner is unchanged. The .ics
+  reads the `schedule` block that the JSON export already contained.
+- **Checked:** offline tests (new ics section) on the owner's machine; both
+  planners and both .ics rebuilt there from the owner's cached pages. Both
+  .ics files parsed with the `icalendar` library (unique UIDs, lines folded,
+  times +11:00 before 4 Apr and +10:00 after). `--plan` checked in Claude's
+  workspace with plans exported from both generated planners in headless
+  Chromium; that run also checked a study-week DEMO3 and a wrong-course plan.
+  Not checked: importing into Outlook / Google Calendar. Assumption, not
+  confirmed by the owner: "Orange Book period" = the calendar's mid-semester
+  break.
+
+### 2026-12-08 - 11 - Thursday is "R"
+- **Changed:** `planner_template.html` (`DAY_LETTER`; the stream suffix now comes
+  from it); `CLAUDE.md` notes the convention.
+- **Behaviour:** a lab held in a LEC/TUT slot takes the owner's weekday letter:
+  M T W R F. ZEIT3220's Thursday stream now shows e.g. QUCS-R (it was QUCS-T).
+  ZEIT2208 (Tuesday and Friday streams) is unchanged: -T and -F.
+- **Saved plans / exports:** shape unchanged; the suffix is worked out when the
+  page draws, so existing plans simply show the new letter.
+- **Checked:** headless-Chromium script: both ZEIT3220 streams' QUCS in one
+  lecture (QUCS-W, QUCS-R), ZEIT2208 still 3C-T / 3C-F; offline tests; both
+  planners rebuilt from the owner's cached pages.
+
+### 2026-12-08 - 10 - Any lab can go into a LEC/TUT slot
+- **Changed:** `planner_template.html` (the DEMO-only restriction removed from
+  `dropTracks`, `applyDrop` and the item's Place list); `CLAUDE.md` rule updated.
+- **Behaviour:** every lab, not only demos, can be dragged into a lecture or
+  tutorial session, shown with its stream suffix (3C-T, 2A-F) at an equal share
+  of one slot. Supersedes the "A/B/C labs cannot" part of entry 8. The chain
+  order within lab sessions is unchanged, and a lab still cannot go to another
+  stream's lab session.
+- **Saved plans / exports:** no change of shape (`host`, as in entry 8).
+- **Checked:** headless-Chromium script on both courses: 3C of both streams side
+  by side in the Wed 2 Jun tutorial with DEMO3 of each stream in week 14 (all
+  checks pass, nothing left in the tray); an ordinary lab into an occupied
+  lecture and back by its dot; out-of-order drop in lab sessions still refused.
+  Both planners rebuilt from the owner's cached pages.
+
+### 2026-12-08 - 9 - Project notes
+- **Changed:** added `CLAUDE.md` (working rules) and this `CHANGELOG.md`.
+- **Behaviour:** none.
+- **Saved plans / exports:** not affected.
+- **Checked:** facts in both files against the folder as it was at about
+  05:45 UTC.
+  The owner's own run at 16:36 local had downloaded the real ZEIT2208 timetable
+  page, so `ZEIT2208_2027_Z1_planner.html` is built from live data.
+
+### 2026-12-08 - 8 - Demos in LEC/TUT slots, full-width columns
+- **Changed:** `planner_template.html` only.
+- **Behaviour:** a lab named DEMO... can be dropped into a lecture or tutorial
+  session; A/B/C labs cannot. There it shows as DEMO3-T / DEMO3-F and takes an
+  equal share of one slot, so both streams' demos fit side by side. Drag it back
+  to its lab sessions or click its dot to return it. A demo placed before the
+  lab that precedes it in its chain is listed under things to check. Weekdays
+  that receive a moved lecture or tutorial are as wide as regular LEC/TUT days;
+  the "lost" marker beside a moved-in class is a small tag. Dropping on a session
+  the item may not go to now does nothing (it used to keep the last valid
+  preview).
+- **Saved plans / exports:** new optional item field `host`. Exports carry the
+  suffixed label inside the session.
+- **Checked:** headless-Chromium scripts on both courses (refusal of 3C, two
+  demos in one tutorial, return to week 14, popover, export, reload, import);
+  earlier ZEIT3220 scripts re-run.
+
+### 2026-12-08 - 7 - Lab chains per stream, study week
+- **Changed:** `planner_template.html`, `main.py` (`build_schedule(...,
+  study_week_labs)`), `courses.py` (`study_week_labs`, on for ZEIT2208),
+  `tests/test_scrapers.py`.
+- **Behaviour:** within a stream the lab order is fixed. Dragging a lab later
+  moves it and everything after it; dragging onto an earlier free or "miss"
+  session pulls the chain up; a drop that would break the order is refused. An
+  added (custom) lab joins the chain where it is dropped. Week 14 (study recess)
+  shows each stream's usual lab slot, closed until used, plus an Assessment cell.
+- **Saved plans / exports:** week 14 appears in XLSX, TeX and JSON.
+- **Checked:** offline tests; headless-Chromium scripts on both courses.
+
+### 2026-12-08 - 6 - Independent lab streams
+- **Changed:** `planner_template.html`, `main.py` (stream `key` on lab records
+  and blocks).
+- **Behaviour:** each lab stream has its own copy of the labs and its own
+  sessions; moving one stream leaves the other alone. Unplaced labs are tagged
+  with their stream. The checks list notes weeks where streams differ.
+- **Saved plans / exports:** plans saved with shared labs are converted on load
+  (`migrateLabs`). Exports list each stream's lab separately.
+- **Checked:** headless-Chromium scripts, including import of a plan exported
+  before this change.
+
+### 2026-12-08 - 5 - Course profiles and ZEIT2208
+- **Changed:** new `courses.py`; `main.py` (profiles, `--zeit3220` default,
+  `--zeit2208`, `--year`, content sessions of several types, classes on a
+  compensated day shown as moved instead of lost); `planner_template.html`
+  (LEC/TUT labels, G after its review, optional Intro/Close, lab colours);
+  `tests/` (ZEIT2208 fixture and schedule test).
+- **Behaviour:** ZEIT2208 planner: 18 lectures (4/5/5/4) one per session over
+  11 Monday lectures and 12 Wednesday tutorials, a review per unit, G1-G3 after
+  the reviews of units 1-3, labs 1A..DEMO3 on the Tuesday and Friday streams.
+- **Saved plans / exports:** the ZEIT3220 fingerprint was kept unchanged, so its
+  saved plan carried over. Exports name the session type.
+- **Checked:** offline tests; headless-Chromium scripts on both courses; the
+  readers run against the owner's real cached pages for ZEIT3220 and the
+  calendar (2026 and 2027, both semesters).
+
+### 2026-12-08 - 4 - Page cache
+- **Changed:** new `page_cache.py`; `main.py` (`--force`, `--offline`);
+  `unsw_calendar.py` split into `download_page()` (Playwright) and
+  `parse_calendar()` (BeautifulSoup); `unsw_timetable.py` gained
+  `parse_course()`.
+- **Behaviour:** pages are saved in `cache/` and reused on every run; nothing is
+  downloaded again without `--force`. A failed or unreadable refresh keeps the
+  old copy.
+- **Saved plans / exports:** not affected.
+- **Checked:** offline tests for each cache case. The owner's run at 14:21 local
+  downloaded and read both real pages.
+
+### 2026-12-08 - 3 - Same-day group and draggable lengths
+- **Changed:** `planner_template.html`, `main.py` (then `SAME_DAY`, now
+  `same_day` in `courses.py`).
+- **Behaviour:** U5L7 + U5L8 + REVIEW 5 always share one day (30 + 30 + 50) and
+  move together. The border between two pieces can be dragged in 5-minute
+  steps; double-click a border or use "Reset lengths" to go back. Automatic
+  splits land on the 5-minute grid (three in a day: 35 / 35 / 40).
+- **Saved plans / exports:** new optional item fields `min`, `group`; per-session
+  `gmin`. The fingerprint changed again (same-day groups became part of the
+  content), so plans saved before this entry started fresh.
+- **Checked:** headless-Chromium scripts.
+
+### 2026-12-08 - 2 - Defaults, G count, break band, dark mode
+- **Changed:** `planner_template.html`, `main.py` config.
+- **Behaviour:** G / Intro / Close default to 20 minutes. "Number of Gs" stepper
+  (default 12; last day always 2; the last G takes the balance). Sessions use
+  the full 1 h 50 min; the break is a toggleable band. One view only (the
+  bird's-eye view was removed). Light and dark themes.
+- **Saved plans / exports:** the fingerprint changed here, so plans saved
+  before this entry started fresh.
+- **Checked:** headless-Chromium scripts in both themes.
+
+### 2026-12-08 - 1 - First version (ZEIT3220)
+- **Changed:** created `main.py`, `unsw_timetable.py` (re-implemented from the
+  owner's weekly-timetable script), `unsw_calendar.py`, `planner_template.html`,
+  `requirements.txt`, `tests/`.
+- **Behaviour:** `python main.py` writes an interactive weekly planner for
+  ZEIT3220 2027 Z1: lecture days after holidays and compensation days, drag and
+  drop with live re-flow, per-day G and slot controls, tray, undo/redo, checks,
+  export to JSON / XLSX / TeX, import of JSON.
+- **Saved plans / exports:** first version.
+- **Checked:** headless-Chromium scripts; XLSX opened with openpyxl and
+  LibreOffice; TeX compiled with pdflatex. The owner's run at 13:55 local did
+  the first live download of both pages.

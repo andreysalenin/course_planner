@@ -1,0 +1,2535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Course planner</title>
+<style>
+/* Design language borrowed from the UNSW Canberra program builder:
+   neutral sheet, one yellow accent, tinted boxes in a unit's hue. */
+:root{
+  --bg:#ffffff; --card:#ffffff; --ink:#111; --inkmid:#666; --inksoft:#8a8a8a; --wk:#9a9a9a;
+  --bar:#f6f6f4; --barline:#e3e3df; --band:#f3f3f0; --bandline:#dcdcd6; --boxbase:#ffffff;
+  --focus:#2DAAE2; --yellow:#FFDC00; --tint:12%; --ease:cubic-bezier(.4,0,.2,1);
+  --off:repeating-linear-gradient(135deg,transparent 0 6px,rgb(0 0 0 / .035) 6px 12px);
+  --barh:5.6rem; --warn:#D55E00;
+  /* the column accents: lectures, tutorials, labs */
+  --acc-lec:#2f3a46; --acc-tut:#8a5cd0; --acc-lab:#2b8fcb;
+}
+body.dark{
+  --bg:#1f1f1f; --card:#292929; --ink:#f2f2f2; --inkmid:#a8a8a8; --inksoft:#8c8c8c; --wk:#6d6d6d;
+  --bar:#181818; --barline:#333; --band:#262626; --bandline:#3a3a3a; --boxbase:#2c2c2c; --tint:22%;
+  --off:repeating-linear-gradient(135deg,transparent 0 6px,rgb(255 255 255 / .04) 6px 12px);
+  --acc-lec:#e6e6e6; --acc-tut:#b48cf2; --acc-lab:#56b4e9;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;min-height:100%}
+body{background:var(--bg);color:var(--ink);font-family:"Helvetica Neue",Helvetica,Arial,ui-sans-serif,system-ui,sans-serif;
+  font-size:13px;line-height:1.35}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+
+/* ---------------- toolbar ----------------
+   Two lines of identity (the course, as a switcher; what it holds, in grey) over ONE row of controls that
+   never wraps: Design, Auto-place, undo / redo, and four icons (help, files, light/dark, settings).
+   Every control is the same outlined box; Design is the one coloured thing. */
+#bar{position:sticky;top:0;z-index:10;display:flex;flex-direction:column;gap:.3rem;padding:.45rem .8rem .45rem;
+  background:var(--bar);border-bottom:1px solid var(--barline);font-size:.82rem}
+#titlerow{display:flex;flex-direction:column;align-items:flex-start;min-width:0}
+.ttl{border:0;background:none;padding:0;margin:0;display:inline-flex;align-items:baseline;gap:.5rem;color:var(--ink);cursor:pointer;
+  max-width:100%;min-width:0;text-align:left}
+.ttl .t1{font-size:1.2rem;font-weight:800;line-height:1.25;white-space:nowrap}
+.ttl .t1b{font-size:.95rem;color:var(--inkmid);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.ttl .cv{font-size:.7rem;color:var(--inksoft);transition:transform .15s var(--ease)}
+.ttl:hover .cv,.ttl[aria-expanded="true"] .cv{color:var(--ink)}
+.ttl[aria-expanded="true"] .cv{transform:rotate(180deg)}
+#titlerow .hdbar{display:block;width:9rem;height:4px;background:var(--yellow);margin:.1rem 0 .2rem}
+#t2{color:var(--inkmid);font-size:.8rem;line-height:1.15rem;min-height:1.15rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+#t2 b{color:var(--ink)}
+#t2 .warn{color:var(--warn);font-weight:700}
+#t2 a{color:inherit;cursor:pointer;text-decoration:underline dotted}
+#tools{display:flex;flex-wrap:nowrap;gap:.45rem;align-items:center;min-width:0}
+#tools>*{flex:none}
+#tools .sp{flex:1 1 0;min-width:.3rem}
+.lab{color:var(--inkmid);font-size:.78rem}
+.btn,#courseform select,#courseform input[type=text]{font-weight:700;background:var(--bg);color:var(--ink);
+  border:1px solid var(--barline);border-radius:6px;padding:.28rem .55rem;line-height:1.2}
+#fCourse{text-transform:uppercase;letter-spacing:.02em}
+.btn{font-weight:400}
+a.btn{text-decoration:none;display:inline-block}
+.btn.primary{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}
+.btn.strong{font-weight:700}
+/* Design: the one colourful control -- red through magenta to blue, drifting slowly under the pointer */
+.btn.design{color:#fff;font-weight:700;border:0;padding:.33rem .8rem;text-shadow:0 1px 1px rgb(0 0 0 / .25);
+  background:linear-gradient(105deg,#FF4D4D 0%,#E6007E 30%,#8A3FFC 62%,#2D7BFF 100%);background-size:180% 100%;background-position:0% 50%;
+  box-shadow:0 1px 6px rgb(230 0 126 / .3);transition:background-position .6s var(--ease),box-shadow .2s,transform .15s}
+.btn.design:hover:not(:disabled){background-position:100% 50%;box-shadow:0 2px 12px rgb(138 63 252 / .45);transform:translateY(-1px)}
+.btn.design:active:not(:disabled){transform:none}
+.btn.design:disabled{background:var(--barline);color:var(--inksoft);text-shadow:none;box-shadow:none}
+.btn.quiet{border-color:transparent;background:transparent;color:var(--inkmid)}
+.btn:hover{border-color:var(--inkmid)}
+.btn.quiet:hover{color:var(--ink);border-color:transparent;text-decoration:underline}
+.btn:disabled{opacity:.4;cursor:default}
+.btn:disabled:hover{border-color:var(--barline)}
+/* an icon in the same outlined box as every other control */
+.ib{display:inline-grid;place-items:center;width:2rem;height:1.85rem;padding:0;border:1px solid var(--barline);border-radius:6px;
+  background:var(--bg);color:var(--inkmid)}
+.ib:hover,.ib[aria-expanded="true"]{color:var(--ink);border-color:var(--inkmid)}
+.ib:disabled{opacity:.4;cursor:default}
+.ib:disabled:hover{color:var(--inkmid);border-color:var(--barline)}
+.ib svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ibs{display:inline-flex}
+.ibs .ib+.ib{margin-left:-1px;border-top-left-radius:0;border-bottom-left-radius:0}
+.ibs .ib:first-child:not(:last-child){border-top-right-radius:0;border-bottom-right-radius:0}
+body:not(.dark) .ib .sun,body.dark .ib .moon{display:none}
+.sm{display:none}
+@media (max-width:980px){#tools .lg{display:none}#tools .sm{display:inline}#tools{gap:.35rem}}
+.seg{display:inline-flex;border:1px solid var(--barline);border-radius:6px;overflow:hidden}
+.seg button{border:0;background:var(--bg);padding:.25rem .6rem;color:var(--inkmid);font-weight:700;line-height:1.2}
+.seg button+button{border-left:1px solid var(--barline)}
+.seg button[aria-checked="true"]{background:var(--ink);color:var(--bg)}
+.seg.mini button{padding:.12rem .45rem;font-size:.74rem}
+.switch{display:inline-flex;align-items:center;gap:.4rem;cursor:pointer;user-select:none;color:var(--inkmid);position:relative}
+.switch input{position:absolute;opacity:0;width:1px;height:1px;margin:0}
+.knob{width:30px;height:17px;border-radius:9px;background:var(--barline);position:relative;transition:background .15s;flex:none}
+.knob::after{content:"";position:absolute;top:2px;left:2px;width:13px;height:13px;border-radius:50%;background:var(--bg);
+  box-shadow:0 1px 2px rgba(0,0,0,.35);transition:left .15s}
+.switch input:checked+.knob{background:var(--yellow)}
+body.dark .switch input:checked+.knob{background:#8A68C8}
+.switch input:checked+.knob::after{left:15px}
+.switch input:focus-visible+.knob{outline:2px solid var(--focus);outline-offset:2px}
+/* pop-overs: the course, the files, the settings, the help marks */
+.menu{position:relative}
+.pop{position:absolute;right:0;top:calc(100% + 6px);z-index:40;background:var(--card);border:1px solid var(--barline);border-radius:10px;
+  box-shadow:0 10px 30px rgba(0,0,0,.18);padding:.35rem;display:flex;flex-direction:column;min-width:15rem}
+.pop[hidden]{display:none}
+.pop.left{left:0;right:auto}
+.pop>button{border:0;background:none;text-align:left;padding:.4rem .6rem;border-radius:6px}
+.pop>button:hover{background:var(--bar)}
+.pop>button:disabled{opacity:.4;cursor:default;background:none}
+.pop small{display:block;color:var(--inksoft)}
+.pop hr{border:0;border-top:1px solid var(--barline);margin:.3rem .2rem}
+.pop .about{padding:.35rem .6rem .3rem;font-size:.74rem;color:var(--inksoft);line-height:1.45;max-width:22rem}
+.pop.form{padding:.75rem .85rem .7rem;width:20rem}
+#courseform{display:flex;flex-direction:column;gap:.55rem}
+#courseform .frow{display:grid;grid-template-columns:4.6rem 1fr;gap:.5rem;align-items:center}
+#courseform .frow label{color:var(--inkmid);font-size:.78rem}
+#courseform .go{display:flex;justify-content:flex-end}
+#courseform .rec{border-top:1px solid var(--barline);padding-top:.5rem;display:flex;flex-direction:column;gap:.35rem}
+#courseform .rec[hidden]{display:none}
+#welcome #courseform{border:1px solid var(--barline);border-radius:10px;padding:.85rem .9rem;max-width:24rem;background:var(--card)}
+.recent{display:flex;flex-wrap:wrap;gap:.35rem}
+/* an info mark: hover or click for what a thing means */
+.info{display:inline-grid;place-items:center;width:1.15rem;height:1.15rem;padding:0;border:0;background:none;color:var(--inksoft);cursor:help;vertical-align:middle;flex:none}
+.info svg{width:.95rem;height:.95rem}
+.info:hover,.info[aria-expanded="true"]{color:var(--ink)}
+#infopop{position:fixed;z-index:80;background:var(--card);color:var(--ink);border:1px solid var(--barline);border-radius:8px;
+  box-shadow:0 8px 24px rgba(0,0,0,.18);padding:.6rem .75rem;font-size:.78rem;line-height:1.5;max-width:min(24rem,calc(100vw - 1rem))}
+#infopop[hidden]{display:none}
+#infopop ul{margin:.1rem 0 0;padding-left:1.1rem}
+#infopop li{margin:.12rem 0}
+#infopop b{font-weight:700}
+
+/* ---------------- main split ---------------- */
+#main{display:flex;align-items:flex-start}
+#stage{flex:1;min-width:min-content;padding:.6rem .8rem 3rem}   /* no overflow here: the weekday header sticks to the page, not to this box */
+#side{width:clamp(16rem,24vw,22rem);flex:none;border-left:1px solid var(--barline);background:var(--bar);position:sticky;top:var(--barh);
+  height:calc(100vh - var(--barh));display:flex;flex-direction:column;min-height:0}
+#side.drop{outline:3px solid var(--focus);outline-offset:-3px;background:color-mix(in srgb,var(--focus) 8%,var(--bar))}
+.phead{display:flex;align-items:center;gap:.45rem;padding:.6rem .8rem .5rem;flex:none;border-bottom:1px solid var(--barline)}
+.phead h2{font-size:.9rem;margin:0;display:flex;align-items:baseline;gap:.45rem}
+.phead .n{color:var(--inksoft);font-weight:400;font-size:.78rem}
+.phead .sp{flex:1}
+.plist{overflow:auto;padding:.2rem .8rem 1rem;flex:1;min-height:0}
+/* a section of the store folds up; its line says how many are left */
+details.sect{border-bottom:1px solid var(--barline);padding:.15rem 0 .45rem}
+details.sect>summary{list-style:none;display:flex;align-items:center;gap:.45rem;padding:.4rem 0 .2rem;cursor:pointer;user-select:none;
+  font-size:.72rem;letter-spacing:.05em;text-transform:uppercase;color:var(--inkmid);font-weight:700}
+details.sect>summary::-webkit-details-marker{display:none}
+details.sect>summary::before{content:"▸";font-size:.7rem;color:var(--inksoft);transition:transform .15s var(--ease);display:inline-block;width:.7rem}
+details.sect[open]>summary::before{transform:rotate(90deg)}
+details.sect>summary:hover{color:var(--ink)}
+details.sect>summary .n{margin-left:auto;font-weight:400;letter-spacing:0;text-transform:none;color:var(--inksoft)}
+details.sect>summary .n b{color:var(--ink);font-weight:700}
+.grp-h{display:flex;align-items:center;gap:.45rem;font-weight:700;font-size:.8rem;margin:.45rem 0 .25rem}
+.grp-h i{width:.75rem;height:.75rem;border-radius:3px;background:var(--c);flex:none}
+.grp-h .t{color:var(--inkmid);font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.grp-h .n{margin-left:auto;color:var(--inksoft);font-weight:400;font-size:.74rem;white-space:nowrap}
+.tiles{display:flex;flex-wrap:wrap;gap:.3rem}
+.rows{display:flex;flex-direction:column;gap:.25rem}
+.rows .trow{display:flex;align-items:center;gap:.5rem;min-width:0}
+.rows .trow .tt{font-size:.78rem;color:var(--inkmid);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.rows .trow.placed .tt{opacity:.5}
+/* a store item: a tight square around its code */
+.tile{display:inline-grid;place-items:center;min-width:2.6rem;height:1.75rem;padding:0 .4rem;border-radius:5px;font-weight:700;font-size:.76rem;
+  letter-spacing:.01em;white-space:nowrap;border:1.3px solid color-mix(in srgb,var(--c) 65%,#000);
+  background:color-mix(in srgb,var(--c) var(--tint),var(--boxbase));cursor:grab;user-select:none;position:relative;transition:opacity .15s}
+body.dark .tile{border-color:var(--c)}
+.tile:hover{box-shadow:0 0 0 2px color-mix(in srgb,var(--c) 35%,transparent)}
+.tile.placed{opacity:.38;border-style:dashed;background:transparent;filter:grayscale(.5)}
+.tile.placed::after{content:"✓";position:absolute;right:-.3rem;top:-.45rem;font-size:.62rem;color:var(--inkmid)}
+.tile.dragging{opacity:.25}
+body.hideplaced .tile.placed,body.hideplaced .trow.placed,body.hideplaced .grp.done{display:none}
+.addrow{display:grid;grid-template-columns:1fr 4.2rem auto;gap:.35rem;margin-top:.45rem}
+.addrow input{border:1px solid var(--barline);border-radius:6px;padding:.25rem .45rem;background:var(--bg);min-width:0}
+.empty{color:var(--inksoft);padding:.6rem .2rem;font-size:.8rem;line-height:1.45}
+
+/* ---------------- the semester grid ---------------- */
+#grid{display:grid;gap:3px;min-width:min-content;align-items:stretch}
+.gh{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.72rem;font-weight:700;color:var(--inkmid);text-transform:uppercase;letter-spacing:.05em;padding:.2rem .3rem;position:sticky;top:calc(var(--barh) + var(--tabh, 0px));
+  background:var(--bg);z-index:3;border-bottom:1px solid var(--barline)}
+.wkc{display:flex;flex-direction:column;justify-content:center;align-items:center;border-radius:6px;background:var(--band);padding:.2rem}
+.wkc b{font-size:1.05rem}
+.wkc span{font-size:.68rem;color:var(--inksoft)}
+.wkc.study{background:color-mix(in srgb,var(--yellow) 18%,var(--band))}
+.day{border:1px solid var(--barline);border-radius:6px;padding:.2rem .25rem .3rem;display:flex;flex-direction:column;gap:.25rem;min-height:3.4rem;min-width:0}
+/* columns: Wk | one per timetabled lecture/tutorial (weekday and type) | one per lab stream | Assessment | Calendar.
+   The column gap is a left margin, so a tucked-away column (0 wide, then display:none) leaves no gap behind */
+#grid>*{margin-left:3px}
+#grid>.c-wk,#grid>.band{margin-left:0}
+#grid>.gap{margin-left:12px}
+#grid>.gone{display:none}
+#grid.glide{transition:grid-template-columns 320ms ease}
+#grid.glide>.c-c,#grid.glide>.c-l{overflow:hidden}
+#grid.glide>.c-c>*,#grid.glide>.c-l>*{min-width:var(--fw,auto)}
+#grid>.tuck{opacity:0;transition:opacity 320ms ease}
+.gh small{display:block;font-weight:400;text-transform:none;letter-spacing:0;color:var(--inksoft);font-size:.66rem;overflow:hidden;text-overflow:ellipsis}
+/* each lecture, tutorial and lab column is a tinted band in its accent, under a heading in the same colour */
+.a-lec{--acc:var(--acc-lec)} .a-tut{--acc:var(--acc-tut)} .a-lab{--acc:var(--acc-lab)}
+.colbg{border-radius:9px;background:color-mix(in srgb,var(--acc) 8%,transparent);border:1px solid color-mix(in srgb,var(--acc) 22%,transparent);pointer-events:none}
+body.dark .colbg{background:color-mix(in srgb,var(--acc) 7%,transparent)}
+.gh.c-c,.gh.c-l{background:color-mix(in srgb,var(--acc) 15%,var(--bg));border-radius:9px 9px 0 0;border-bottom:0;padding-top:.45rem;
+  box-shadow:inset 0 4px 0 var(--acc);color:var(--ink)}
+.gh.c-c small,.gh.c-l small{color:var(--inkmid)}
+.day.c-c,.day.c-l{border-color:color-mix(in srgb,var(--acc) 30%,var(--barline))}
+#grid>.day.c-c,#grid>.day.c-l{margin-left:7px;margin-right:4px}
+#grid>.day.c-c.gap,#grid>.day.c-l.gap{margin-left:16px}
+.day.c-c .ses .sh b,.day.c-l .ses .sh b{color:color-mix(in srgb,var(--acc) 80%,var(--ink))}
+.day .why{font-size:.7rem;font-style:italic;color:var(--inkmid);text-align:center;margin:auto 0;overflow:hidden;text-overflow:ellipsis}
+.day.moved .dn .lb{color:color-mix(in srgb,var(--focus) 70%,var(--ink))}
+.day.moved{border-color:color-mix(in srgb,var(--focus) 55%,var(--barline))}
+.cal{font-size:.68rem;color:var(--inkmid);line-height:1.35;padding:.2rem .3rem;min-width:0;display:flex;flex-direction:column;gap:.15rem;justify-content:center}
+.cal b{color:var(--ink)}
+.cal .sw{color:var(--inksoft)}
+/* the column tabs: a bar above the grid that stays put under the toolbar; the column heads stick under it */
+.gbar{position:sticky;top:var(--barh);z-index:4;background:var(--bg);padding:.1rem 0 .4rem;display:flex;align-items:center;gap:.6rem}
+.tabs{display:inline-flex;border:1px solid var(--barline);border-radius:6px;overflow:hidden}
+.tabs button{border:0;background:transparent;padding:.28rem .8rem;color:var(--inkmid);font-weight:700;font-size:.8rem;line-height:1.2;letter-spacing:.02em}
+.tabs button+button{border-left:1px solid var(--barline)}
+.tabs button:hover{color:var(--ink)}
+.tabs button[aria-selected="true"],.tabs button[aria-checked="true"]{background:var(--ink);color:var(--bg)}
+.gbar .sp{flex:1}
+.tabs button:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
+.day .dn{display:flex;gap:.35rem;align-items:baseline;font-size:.68rem;color:var(--inksoft);min-width:0}
+.day .dn b{color:var(--inkmid);font-weight:700}
+.day .dn .lb{font-weight:700;color:var(--inkmid);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.day.off{background:var(--off);border-style:dashed}
+.day.off .dn .lb{color:var(--warn)}
+.day.swap{border-color:color-mix(in srgb,var(--focus) 55%,var(--barline));background:color-mix(in srgb,var(--focus) 5%,transparent)}
+.day.swap .dn .lb{color:color-mix(in srgb,var(--focus) 70%,var(--ink))}
+.day.out{opacity:.35;border-style:dotted}
+.tag{font-size:.66rem;border:1px dashed var(--bandline);border-radius:4px;padding:.05rem .3rem;color:var(--inksoft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tag.lost{text-decoration:line-through;text-decoration-color:var(--warn)}
+.band{grid-column:1/-1;border-radius:6px;background:color-mix(in srgb,#E69F00 16%,var(--band));border:1px solid color-mix(in srgb,#E69F00 40%,var(--bandline));
+  padding:.4rem .8rem;font-weight:700;display:flex;gap:.8rem;align-items:baseline}
+.band span{font-weight:400;color:var(--inkmid)}
+/* a session and its pieces, laid out on a 5-minute grid */
+.ses{border:1px solid var(--bandline);border-radius:6px;background:var(--boxbase);padding:.12rem .18rem .2rem;position:relative;transition:outline-color .1s}
+.ses .sh{display:flex;gap:.35rem;font-size:.66rem;color:var(--inkmid);white-space:nowrap;overflow:hidden}
+.ses .sh b{color:var(--ink)}
+.ses .sh .rm{color:var(--inksoft);overflow:hidden;text-overflow:ellipsis}
+.ses.study{border-style:dashed}
+.ses.over{outline:2px solid var(--warn);outline-offset:1px}
+.ses.ok-drop{outline:2px dashed color-mix(in srgb,var(--focus) 70%,transparent);outline-offset:1px}
+.ses.hot{outline:2px solid var(--focus);outline-offset:1px;background:color-mix(in srgb,var(--focus) 7%,var(--boxbase))}
+.track{display:flex;align-items:stretch;height:2.15rem;margin-top:.12rem;position:relative}
+.chip{position:relative;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:4px;
+  border:1.3px solid color-mix(in srgb,var(--c) 65%,#000);background:color-mix(in srgb,var(--c) var(--tint),var(--boxbase));
+  cursor:grab;user-select:none;overflow:hidden;line-height:1.05;padding:0 .1rem}
+body.dark .chip{border-color:var(--c)}
+.chip .l{font-weight:700;font-size:.72rem;white-space:nowrap}
+.chip .m{font-size:.6rem;color:var(--inkmid);white-space:nowrap}
+.chip .m.set{color:var(--ink);font-weight:700}
+.chip.free{border:1px dashed var(--bandline);background:transparent;cursor:default;color:var(--inksoft)}
+.chip.free .l{font-weight:400;font-size:.64rem}
+.chip.dragging{opacity:.25}
+.chip.flash{animation:flash 1.2s var(--ease) 2}
+@keyframes flash{50%{box-shadow:0 0 0 4px var(--focus)}}
+.chip .x{position:absolute;top:0;right:0;border:0;background:none;padding:0 .15rem;font-size:.7rem;line-height:1;color:var(--inkmid);opacity:0}
+.chip:hover .x{opacity:1}
+.bd{flex:none;width:5px;margin:0 -1px;cursor:col-resize;position:relative;z-index:2}
+.bd::after{content:"";position:absolute;left:2px;top:15%;bottom:15%;width:1px;background:transparent}
+.bd:hover::after,.bd.on::after{background:var(--ink);width:2px;left:1.5px}
+.caret{position:absolute;top:-2px;bottom:-2px;width:3px;margin-left:-1.5px;background:var(--focus);border-radius:2px;pointer-events:none;z-index:5}
+.asst{border:1px dashed var(--bandline);border-radius:6px;padding:.25rem;display:flex;flex-wrap:wrap;gap:.25rem;align-content:flex-start;min-height:3.4rem}
+.asst.hot{border-color:var(--focus);border-style:solid;background:color-mix(in srgb,var(--focus) 8%,transparent)}
+.asst.ok-drop{border-color:color-mix(in srgb,var(--focus) 70%,transparent)}
+.asst .tile{cursor:grab}
+
+/* ---------------- welcome / loading ---------------- */
+#welcome{max-width:44rem;margin:3rem auto;display:flex;flex-direction:column;gap:1rem}
+#welcome h2{margin:0;font-size:1.3rem}
+#welcome p{margin:0;color:var(--inkmid);line-height:1.5}
+#welcome code{background:var(--band);border-radius:4px;padding:.05rem .3rem}
+.dropzone{border:2px dashed var(--bandline);border-radius:12px;padding:1.4rem;text-align:center;color:var(--inkmid);line-height:1.5}
+.dropzone.hot{border-color:var(--focus);background:color-mix(in srgb,var(--focus) 8%,transparent)}
+ol.steps{margin:0;padding:0;list-style:none;counter-reset:st;display:flex;flex-direction:column;gap:.7rem}
+ol.steps li{counter-increment:st;display:flex;align-items:center;gap:.8rem;font-size:.95rem;line-height:1.5}
+ol.steps li::before{content:counter(st);flex:none;width:1.8rem;height:1.8rem;border-radius:50%;display:grid;place-items:center;font-weight:800;
+  background:var(--yellow);color:#111}
+kbd{font:inherit;font-weight:700;font-size:.85em;border:1px solid var(--bandline);border-bottom-width:2px;border-radius:5px;padding:.05rem .35rem;background:var(--boxbase)}
+textarea.dropzone{display:block;width:100%;min-height:6.5rem;resize:none;font:inherit;background:transparent;cursor:text}
+textarea.dropzone:focus{outline:none;border-color:var(--focus);border-style:solid}
+textarea.dropzone::placeholder{color:var(--inkmid)}
+.note{border-left:3px solid var(--yellow);background:color-mix(in srgb,var(--yellow) 12%,transparent);border-radius:0 6px 6px 0;padding:.6rem .8rem;line-height:1.5}
+.note.err{border-left-color:var(--warn);background:color-mix(in srgb,var(--warn) 9%,transparent)}
+.recent{display:flex;flex-wrap:wrap;gap:.4rem}
+
+/* ---------------- dialogs ---------------- */
+dialog{border:1px solid var(--barline);border-radius:12px;background:var(--card);color:var(--ink);padding:0;width:min(50rem,95vw);max-height:92vh;
+  box-shadow:0 20px 60px rgba(0,0,0,.28)}
+dialog::backdrop{background:rgba(0,0,0,.35)}
+dialog form{display:flex;flex-direction:column;max-height:92vh}
+.dhead{display:flex;align-items:center;gap:.6rem;padding:.8rem 1.1rem;border-bottom:1px solid var(--barline)}
+.dhead h2{margin:0;font-size:1rem;flex:1}
+.dhead .sub{font-weight:400;color:var(--inksoft);font-size:.82rem;margin-left:.4rem}
+.dbody{padding:.6rem 1.1rem 1rem;overflow:auto}
+.dfoot{display:flex;gap:.5rem;padding:.7rem 1.1rem;border-top:1px solid var(--barline);align-items:center}
+.dfoot .sp{flex:1}
+.help{font-size:.74rem;color:var(--inksoft);line-height:1.4}
+.dsec{border-top:1px solid var(--barline);padding:.7rem 0 .4rem}
+.dsec:first-child{border-top:0}
+.dsec>h3{margin:0 0 .5rem;font-size:.74rem;letter-spacing:.05em;text-transform:uppercase;color:var(--inkmid);display:flex;align-items:center;gap:.8rem}
+.dsec>h3 .sp{flex:1}
+.dsec>h3 .switch,.dsec>h3 .stepper{text-transform:none;letter-spacing:0;font-size:.8rem}
+/* every row of the designer is the same rigid grid: swatch | name | title | count | extra */
+.drow{display:grid;grid-template-columns:1.9rem 7.5rem minmax(0,1fr) 6.6rem 6.4rem;gap:.5rem;align-items:center;padding:.28rem .2rem;border-radius:7px}
+.drow:hover{background:var(--bar)}
+.drow.hdr{font-size:.68rem;color:var(--inksoft);font-weight:700;padding-top:0;padding-bottom:0}
+.drow.hdr:hover{background:none}
+.drow .nm{font-weight:700;white-space:nowrap}
+.drow .nm small{display:block;font-weight:400;color:var(--inksoft);font-size:.7rem;white-space:normal}
+.drow input[type=text],.drow input[type=number],.lt input{border:1px solid var(--barline);border-radius:6px;padding:.25rem .45rem;background:var(--bg);width:100%;min-width:0}
+.drow input[type=number]{width:4.2rem}
+.drow .mins{display:flex;align-items:center;gap:.25rem;color:var(--inksoft);font-size:.74rem}
+.drow .chk{display:inline-flex;gap:.3rem;align-items:center;font-size:.78rem;color:var(--inkmid)}
+.stepper{display:inline-flex;align-items:center;border:1px solid var(--barline);border-radius:6px;overflow:hidden;background:var(--bg)}
+.stepper button{border:0;background:none;width:1.6rem;height:1.6rem;font-weight:700;color:var(--inkmid);padding:0}
+.stepper button:hover{color:var(--ink);background:var(--bar)}
+.stepper b{min-width:1.9rem;text-align:center;font-variant-numeric:tabular-nums}
+.csw{width:1.55rem;height:1.55rem;border-radius:50%;border:0;background:var(--c);box-shadow:inset 0 0 0 1px rgba(0,0,0,.14);padding:0;cursor:pointer;transition:transform .12s var(--ease)}
+.csw:hover{transform:scale(1.12)}
+/* groups and other items in the designer */
+.drow select,.gpr select{border:1px solid var(--barline);border-radius:6px;padding:.22rem .35rem;background:var(--bg);font-size:.78rem}
+.drow .ctl2{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;min-width:0}
+.drow .x,.gpr .x{border:0;background:none;color:var(--inksoft);font-size:1rem;padding:0 .3rem}
+.drow .x:hover,.gpr .x:hover{color:var(--warn)}
+.gpr{border:1px solid var(--barline);border-radius:8px;padding:.45rem .55rem;margin:.35rem 0 .35rem 2.4rem;display:flex;flex-direction:column;gap:.4rem}
+.gpr .gh2{display:flex;align-items:center;gap:.6rem;font-size:.78rem;color:var(--inkmid)}
+.gpr .gh2 b{color:var(--ink)}
+.gpr .gh2 .sp{flex:1}
+.gpr .mems{display:flex;flex-wrap:wrap;gap:.35rem .6rem;align-items:center}
+.gm{display:inline-flex;align-items:center;gap:.3rem;border:1px dashed var(--bandline);border-radius:7px;padding:.15rem .25rem .15rem .2rem;font-size:.74rem;color:var(--inkmid)}
+.gm input[type=number]{width:3.6rem;border:1px solid var(--barline);border-radius:5px;padding:.12rem .3rem;background:var(--bg)}
+.gm label{display:inline-flex;align-items:center;gap:.2rem;cursor:pointer}
+.gm .ar{color:var(--inksoft)}
+.addbtn{margin:.3rem 0 0 2.4rem}
+/* an item that moves with others: a small link mark in the store, a line over its pieces in a session */
+.tile.ingroup{border-style:solid;box-shadow:inset 0 -2px 0 color-mix(in srgb,var(--c) 70%,#000)}
+.chip.gp::before{content:"";position:absolute;left:-3px;right:-3px;top:0;height:3px;background:color-mix(in srgb,var(--ink) 55%,transparent)}
+.drow.u6{grid-template-columns:1.9rem 7.5rem minmax(0,1fr) 6.6rem 6.6rem 6.4rem}
+.lts .tile.sk{cursor:pointer}
+.lts .tile.sk:hover{box-shadow:0 0 0 2px color-mix(in srgb,var(--c) 35%,transparent)}
+.lts .tile.skipped{text-decoration:line-through;opacity:.55;border-style:dashed;background:transparent}
+.lts .skipnote{font-size:.74rem;color:var(--inksoft);font-style:italic}
+.lostdays{margin:.15rem 0 .45rem 2.4rem;font-size:.74rem;color:var(--inkmid);line-height:1.5}
+.lostdays b{color:var(--ink)}
+.lts{display:grid;grid-template-columns:repeat(auto-fill,minmax(14rem,1fr));gap:.3rem .7rem;margin:.1rem 0 .5rem 2.4rem}
+.lt{display:grid;grid-template-columns:auto 1fr;gap:.35rem;align-items:center}
+.lt input{padding:.2rem .4rem;font-size:.78rem}
+.lt input::placeholder{color:var(--inksoft)}
+#dLabs{width:100%;border:1px solid var(--barline);border-radius:6px;padding:.35rem .5rem;background:var(--bg)}
+.chkrow{display:flex;flex-wrap:wrap;gap:.4rem 1.2rem;align-items:center}
+.chkrow label{display:inline-flex;gap:.35rem;align-items:center}
+/* palette */
+#palpop{position:fixed;z-index:60;display:none;background:var(--card);border:1px solid var(--barline);border-radius:10px;
+  box-shadow:0 8px 28px rgba(0,0,0,.2);padding:.6rem .7rem .5rem}
+#palpop.on{display:block}
+.pal{display:grid;grid-template-columns:repeat(8,1.6rem);gap:.4rem}
+.sw{width:1.6rem;height:1.6rem;border-radius:50%;border:2px solid transparent;background:var(--c);padding:0;box-shadow:inset 0 0 0 1px rgba(0,0,0,.14);position:relative}
+.sw:hover{transform:scale(1.15)}
+.sw.on{border-color:var(--ink)}
+.sw.custom{background:conic-gradient(#FF635D,#FFDC00,#1AC987,#2DAAE2,#8A68C8,#FF635D)}
+/* a piece painted with a gradient (Design...: click a lecture's square); the border goes, the label turns white,
+   and the gradient drifts under the pointer like the Design button's */
+.tile.grad,.chip.grad{background:var(--g);background-size:135% 100%;background-position:0% 50%;border-color:transparent;color:#fff;
+  text-shadow:0 1px 1px rgb(0 0 0 / .3);transition:background-position .6s var(--ease),opacity .15s}
+.tile.grad:hover,.chip.grad:hover{background-position:100% 50%}
+body.dark .tile.grad,body.dark .chip.grad{border-color:transparent}
+.chip.grad .m,.chip.grad .m.set,.chip.grad .x{color:rgb(255 255 255 / .88)}
+.tile.grad.placed{background:transparent;color:inherit;text-shadow:none;border-color:var(--c)}
+.lts .tile[data-col]{cursor:pointer}
+.lts .tile.own::after{content:'';position:absolute;top:-3px;right:-3px;width:.42rem;height:.42rem;border-radius:50%;background:var(--ink);box-shadow:0 0 0 1.5px var(--card)}
+.pal h4{grid-column:1/-1;margin:.35rem 0 0;font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--inksoft)}
+.sw.gr{background:var(--g)}
+.pal .reset{grid-column:1/-1;justify-self:start;margin-top:.3rem;font-size:.76rem}
+/* toast */
+#toast{position:fixed;left:50%;bottom:1.4rem;transform:translateX(-50%) translateY(20px);opacity:0;background:var(--ink);color:var(--bg);
+  padding:.5rem .9rem;border-radius:8px;font-size:.8rem;transition:opacity .2s,transform .2s;pointer-events:none;z-index:70;max-width:80vw}
+#toast.on{opacity:1;transform:translateX(-50%)}
+@media print{#bar,#side,#toast,#gbar{display:none!important}#stage{overflow:visible}.gh{position:static}}
+</style>
+</head>
+<body>
+<header id="bar">
+  <div id="titlerow">
+    <span class="menu">
+      <button type="button" class="ttl" id="btnCourse" aria-haspopup="true" aria-expanded="false" aria-controls="coursepop" title="Open another course">
+        <span class="t1" id="t1">Course planner</span><span class="t1b" id="t1b"></span><span class="cv" aria-hidden="true">▼</span></button>
+      <div class="pop left form" id="coursepop" hidden></div>
+    </span>
+    <span class="hdbar" aria-hidden="true"></span>
+    <div id="t2"></div>
+  </div>
+  <div id="tools">
+    <button type="button" class="btn design" id="btnDesign" title="Units, lectures, tests, Gs, Qs, labs and colours" disabled>✦<span class="lg"> Design…</span></button>
+    <button type="button" class="btn" id="btnAuto" title="Put the unplaced lectures, reviews and labs into free sessions, in order" disabled><span class="lg">Auto-place</span><span class="sm">Auto</span></button>
+    <span class="ibs"><button type="button" class="ib" id="btnUndo" title="Undo (Ctrl+Z)" aria-label="Undo" disabled><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button><button type="button" class="ib" id="btnRedo" title="Redo (Ctrl+Shift+Z)" aria-label="Redo" disabled><svg viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button></span>
+    <span class="sp"></span>
+    <button type="button" class="ib" id="btnHelp" data-info="help" aria-label="How the planner works" aria-expanded="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg></button>
+    <span class="menu"><button type="button" class="ib" id="btnFile" title="Export and import" aria-label="Export and import" aria-haspopup="true" aria-expanded="false" aria-controls="filepop"><svg viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19h14"/></svg></button>
+      <span class="pop" id="filepop" hidden>
+        <button type="button" id="mIcs">Export calendar (.ics)<small>Classes as they run, with what each holds; weeks, holidays, compensation days, Orange Book period</small></button>
+        <button type="button" id="mPdf">Export PDF (A4)<small>The whole semester on one A4 landscape page, ready to print or send</small></button>
+        <button type="button" id="mXlsx">Export spreadsheet (.xlsx)<small>The semester grid, each session split by minutes, and a list of every piece</small></button>
+        <button type="button" id="mTex">Export LaTeX (.tex)<small>A week-by-week table of content, labs and assessments</small></button>
+        <button type="button" id="mJson">Export plan (.json)<small>Everything on this page, to keep or share</small></button>
+        <hr>
+        <button type="button" id="mImport">Import plan or timetable page…<small>A .json exported here, or a saved timetable .html</small></button>
+      </span></span>
+    <button type="button" class="ib" id="btnDark" title="Light or dark" aria-label="Switch between light and dark"><svg class="moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg><svg class="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg></button>
+    <span class="menu"><button type="button" class="ib" id="btnCog" title="Settings" aria-label="Settings" aria-haspopup="true" aria-expanded="false" aria-controls="cogpop"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+      <span class="pop" id="cogpop" hidden>
+        <button type="button" id="mRefresh">Bring in the timetable again<small>Fetched by the helper, or copied across again; keeps what you placed where the session still exists</small></button>
+        <button type="button" id="btnClear">Clear the plan<small>Everything back to the store (undo brings it back)</small></button>
+        <hr>
+        <div class="about" id="about"></div>
+      </span></span>
+  </div>
+</header>
+
+<div id="courseform">
+  <div class="frow"><label for="fCourse">Course</label><input type="text" id="fCourse" maxlength="8" placeholder="ZEIT3220" autocomplete="off" spellcheck="false"></div>
+  <div class="frow"><label>Semester</label><span><span class="seg" id="fSem" role="radiogroup" aria-label="Semester"><button type="button" role="radio" data-v="1">S1</button><button type="button" role="radio" data-v="2">S2</button></span></span></div>
+  <div class="frow"><label for="fYear">Year</label><span><select id="fYear"></select></span></div>
+  <div class="go"><button type="button" class="btn strong" id="btnLoad">Open</button></div>
+  <div class="rec" id="recent" hidden></div>
+</div>
+<div id="infopop" role="dialog" aria-live="polite" hidden></div>
+
+<div id="main">
+  <div id="stage">
+    <div id="welcome"></div>
+    <div class="gbar" id="gbar" hidden><div class="tabs" id="viewtabs" role="tablist" aria-label="Columns"><button type="button" role="tab" data-v="all" aria-selected="true" title="Lectures, tutorials and labs side by side">All</button><button type="button" role="tab" data-v="lec" aria-selected="false" id="viewLec" title="Only the lecture and tutorial columns: the labs fold away">LEC+TUT</button><button type="button" role="tab" data-v="lab" aria-selected="false" title="Only the lab columns: the lectures and tutorials fold away">LAB</button></div><span class="sp"></span><div class="tabs" id="ordertabs" role="radiogroup" aria-label="Column order"><button type="button" role="radio" data-o="sep" aria-checked="true" title="Lectures and tutorials together, then the labs">Separate</button><button type="button" role="radio" data-o="seq" aria-checked="false" title="Every class in the order it runs in the week">Sequential</button></div></div>
+    <div id="grid" hidden></div>
+  </div>
+  <aside id="side" hidden>
+    <div class="phead"><h2>Store <span class="n" id="storeN"></span></h2><span class="sp"></span>
+      <span class="seg mini" id="storeSeg" role="radiogroup" aria-label="Show"><button type="button" role="radio" data-v="all" aria-checked="true">All</button><button type="button" role="radio" data-v="left" aria-checked="false">Left</button></span>
+      <button type="button" class="info" data-info="store" aria-label="How the store works" aria-expanded="false"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.6" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M8 7.2v4.1M8 4.7v.1" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button></div>
+    <div class="plist" id="store"></div>
+  </aside>
+</div>
+
+<dialog id="designdlg">
+<form method="dialog" id="dForm">
+  <div class="dhead"><h2>Course design <span class="sub" id="dSub"></span></h2><button type="button" class="btn quiet" data-close aria-label="Close">✕</button></div>
+  <div class="dbody" id="dBody"></div>
+  <div class="dfoot"><span class="help" id="dNote"></span><span class="sp"></span><button type="button" class="btn" data-close>Cancel</button><button type="submit" class="btn primary">Apply</button></div>
+</form>
+</dialog>
+
+<div id="palpop" role="dialog" aria-label="Choose a colour"></div>
+<input type="color" id="customColor" hidden>
+<input type="file" id="fileIn" accept=".json,.html,.htm,application/json,text/html" hidden>
+<div id="toast" role="status"></div>
+
+<script>
+'use strict';
+const APP = __APP_DATA__;
+
+/* =====================================================================
+   Small helpers
+   ===================================================================== */
+const $ = s => document.querySelector(s), $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const clone = o => JSON.parse(JSON.stringify(o));
+let toastT;
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2600); }
+const DOW = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const DOW_FULL = {Mon: 'Monday', Tue: 'Tuesday', Wed: 'Wednesday', Thu: 'Thursday', Fri: 'Friday', Sat: 'Saturday', Sun: 'Sunday'};
+const DAY_LETTER = {Mon: 'M', Tue: 'T', Wed: 'W', Thu: 'R', Fri: 'F', Sat: 'S', Sun: 'U'};   // the owner's code: R for Thursday
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+// dates are ISO strings; arithmetic in UTC so no time zone can move a day
+const D0 = iso => { const [y, m, d] = iso.split('-').map(Number); return Date.UTC(y, m - 1, d); };
+const ISO = t => new Date(t).toISOString().slice(0, 10);
+const addDays = (iso, n) => ISO(D0(iso) + n * 864e5);
+const dowOf = iso => DOW[(new Date(D0(iso)).getUTCDay() + 6) % 7];
+const dshort = iso => { const t = new Date(D0(iso)); return `${dowOf(iso)} ${t.getUTCDate()} ${MON[t.getUTCMonth()]}`; };
+const dm = iso => { const t = new Date(D0(iso)); return `${t.getUTCDate()} ${MON[t.getUTCMonth()]}`; };
+const hm = s => { const [h, m] = s.split(':').map(Number); return h * 60 + m; };
+const fmtT = mins => `${Math.floor(mins / 60)}:${String(Math.round(mins % 60)).padStart(2, '0')}`;
+const typeName = a => a === 'lab' ? 'Lab' : a ? a[0].toUpperCase() + a.slice(1) : 'Class';
+const typeTag = a => ({lecture: 'LEC', tutorial: 'TUT', lab: 'LAB'}[a] || (a || '').slice(0, 3).toUpperCase());
+const INFO_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.6" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M8 7.2v4.1M8 4.7v.1" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
+const PALETTE = ['#0072B2', '#D55E00', '#009E73', '#CC79A7', '#E69F00', '#56B4E9', '#8C564B', '#7F3FBF',
+  '#FF635D', '#FF8200', '#FFDC00', '#1AC987', '#2DAAE2', '#8A68C8', '#C0392B', '#117A65',
+  '#1F618D', '#6C3483', '#F5B041', '#7DCEA0', '#E6007E', '#00A5A5', '#708090', '#6B6B6B'];
+
+/* =====================================================================
+   Timetable page reader (a port of unsw_timetable.parse_meetings)
+   ===================================================================== */
+const TIME_RANGE = /^\s*(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})\s*$/;
+const DAY_LOOKUP = {};
+DOW.forEach(d => { DAY_LOOKUP[d.toLowerCase()] = d; DAY_LOOKUP[DOW_FULL[d].toLowerCase()] = d; });
+function textOf(el) {                       // like BeautifulSoup get_text(" ", strip=True)
+  const out = [], w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  for (let n = w.nextNode(); n; n = w.nextNode()) { const t = n.nodeValue.trim(); if (t) out.push(t); }
+  return out.join(' ').replace(/\s+/g, ' ').trim();
+}
+function rowCells(tr) {
+  let cs = [...tr.children].filter(c => c.tagName === 'TD' || c.tagName === 'TH');
+  if (!cs.length) cs = [...tr.querySelectorAll('td,th')];
+  return cs.map(textOf);
+}
+const valueAfter = (cells, label) => { const i = cells.findIndex(c => c.trim().toLowerCase() === label.toLowerCase()); return i >= 0 && i + 1 < cells.length ? cells[i + 1].trim() : null; };
+function classify(a) { a = (a || '').toLowerCase(); return a.includes('lecture') ? 'lecture' : a.includes('tutorial') ? 'tutorial' : a.includes('lab') ? 'lab' : 'other'; }
+function roomCode(loc) { const m = [...(loc || '').matchAll(/\(([^()]*)\)/g)]; return m.length ? m[m.length - 1][1].trim() : (loc || '').trim(); }
+function parseWeeks(w) {
+  const out = new Set();
+  for (const part of (w || '').split(/[,\s]+/)) { const m = /^(\d+)(?:-(\d+))?$/.exec(part); if (!m) continue; for (let i = +m[1]; i <= +(m[2] || m[1]); i++) out.add(i); }
+  return out.size ? out : null;
+}
+function parseTimetable(html, course) {
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  let act = null, tp = null, cls = null, sec = null;
+  const meetings = [], seen = new Set();
+  for (const tr of doc.querySelectorAll('tr')) {
+    const cells = rowCells(tr);
+    if (!cells.length) continue;
+    if (cells.some(c => c.trim().toLowerCase() === 'class nbr')) {
+      cls = valueAfter(cells, 'Class Nbr'); sec = valueAfter(cells, 'Section'); act = null;
+      const t = valueAfter(cells, 'Teaching Period'); if (t) tp = t;
+    }
+    const a = valueAfter(cells, 'Activity');
+    if (a && a.trim().toLowerCase() !== 'period') act = a;
+    const t2 = valueAfter(cells, 'Teaching Period'); if (t2) tp = t2;
+    if (cells.length >= 2) {
+      const day = DAY_LOOKUP[cells[0].trim().toLowerCase()], m = TIME_RANGE.exec(cells[1]);
+      if (day && m) {
+        const start = +m[1] + m[2] / 60, end = +m[3] + m[4] / 60;
+        if (end <= start) continue;
+        const location = cells[2] || '', weeks = cells[3] || '';
+        const key = JSON.stringify([act, day, start, end, location, weeks, cls]);
+        if (seen.has(key)) continue;
+        seen.add(key);
+        const tc = /^\s*([A-Za-z]{1,2}\d)\b/.exec(tp || '');
+        meetings.push({course, activity_raw: act || 'Unknown', atype: classify(act), day, start, end, location, room: roomCode(location),
+          weeks, class_nbr: cls, section: sec, teaching_period: tp, term_code: tc ? tc[1].toUpperCase() : null});
+      }
+    }
+  }
+  let title = '';
+  const pat = new RegExp('^\\s*' + course + '\\s+(.+?)\\s*$');
+  const w = doc.createTreeWalker(doc.body || doc, NodeFilter.SHOW_TEXT);
+  for (let n = w.nextNode(); n; n = w.nextNode()) { const m = pat.exec(n.nodeValue); if (m && m[1].length < 120) { title = m[1]; break; } }
+  return {meetings, title};
+}
+function termMeetings(meetings, sem) {
+  const tf = ('z' + sem);
+  return meetings.filter(m => (m.term_code || '').toLowerCase() === tf || (m.teaching_period || '').toLowerCase().includes(tf));
+}
+/* A copied page. Ctrl+A, Ctrl+C on the timetable page puts it on the clipboard twice:
+   as HTML (tables kept) and as plain text (a tab between cells, a line per row).
+   The plain text is turned back into table rows, so one reader serves both. */
+function textToHtml(text) {
+  return '<table>' + text.split(/\r?\n/).map(line => '<tr>' + line.split('\t').map(c => `<td>${esc(c)}</td>`).join('') + '</tr>').join('') + '</table>';
+}
+const flatText = html => (html || '').replace(/<(script|style)[\s\S]*?<\/\1>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;|\u00a0/g, ' ').replace(/\s+/g, ' ');
+const courseOfText = t => { const m = /\b([A-Z]{4}\d{4})\s+[A-Z][a-z]/.exec(t || ''); return m ? m[1] : null; };   // "ZEIT2208 Digital Electronics ..."
+const yearOfText = t => { const m = /Offering Period\s*\d{1,2}\/\d{1,2}\/(\d{4})/.exec(t || '') || /timetable\.unsw\.edu\.au\/(\d{4})\//.exec(t || ''); return m ? +m[1] : null; };
+const looksLikeTimetable = t => /Class Nbr/i.test(t || '') && /Meeting Information|Day\s+Time/i.test(t || '');
+function courseOfPage(html) {
+  const m = /timetable\.unsw\.edu\.au\/\d{4}\/([A-Z]{4}\d{4})/.exec(html) || /<title>[^<]*?\b([A-Z]{4}\d{4})\b/.exec(html);
+  return m ? m[1] : null;
+}
+
+/* =====================================================================
+   Which sessions really run (a port of main.build_schedule)
+   ===================================================================== */
+function periodTimes(m) {                   // ADFA periods: morning ends :50, afternoon starts :10
+  let s = m.start * 60, e = m.end * 60;
+  if (m.start < 12) e -= 10; else s += 10;
+  return [Math.round(s), Math.round(e)];
+}
+function buildSchedule(cal, meetings, contentTypes, studyWeekLabs) {
+  const start = cal.teaching_start, end = cal.teaching_end, b0 = cal.break_start, b1 = cal.break_end;
+  const inBreak = d => !!(b0 && b1 && b0 <= d && d <= b1);
+  const noncomp = Object.fromEntries(cal.noncompensated.map(x => [x.date, x.event]));
+  const compSrc = Object.fromEntries(cal.compensated.map(x => [x.date, x]));
+  const compDst = Object.fromEntries(cal.compensated.map(x => [x.comp_date, x]));
+  const ms = meetings.map(m => { const [s, e] = periodTimes(m); return Object.assign({}, m, {weekSet: parseWeeks(m.weeks), s, e, t0: fmtT(s), t1: fmtT(e), minutes: e - s}); })
+    .sort((a, b) => a.s - b.s);
+  const isContent = a => contentTypes.includes(a);
+  const streams = [...new Map(ms.filter(m => m.atype === 'lab').map(m => [`${m.day}-${m.section}`, {key: `${m.day}-${m.section}`, day: m.day, section: m.section}])).values()]
+    .sort((a, b) => DOW.indexOf(a.day) - DOW.indexOf(b.day) || String(a.section).localeCompare(String(b.section)));
+  const weeks = [], sessions = [];
+  let n = 0, monday = addDays(start, -((new Date(D0(start)).getUTCDay() + 6) % 7));
+  const blockFor = (m, d, n, own, extra) => {
+    const blk = Object.assign({type: m.atype, atype: m.atype, section: m.section, start: m.t0, end: m.t1, minutes: m.minutes, room: m.room, location: m.location}, extra || {});
+    if (isContent(m.atype)) {
+      blk.sid = `${m.atype.slice(0, 3)}-${d}-${m.t0.replace(':', '')}`;      // same ids as main.build_schedule
+      sessions.push({sid: blk.sid, kind: 'content', atype: m.atype, date: d, dow: own, runs: m.day, week: n, start: m.t0, end: m.t1, minutes: m.minutes, room: m.room, location: m.location, section: m.section});
+    } else if (m.atype === 'lab') {
+      blk.stream = `${m.day}-${m.section}`;
+      blk.sid = `lab:${blk.stream}:w${String(n).padStart(2, '0')}`;
+      sessions.push({sid: blk.sid, kind: 'lab', atype: 'lab', stream: blk.stream, date: d, dow: own, runs: m.day, week: n, start: m.t0, end: m.t1, minutes: m.minutes, room: m.room, location: m.location, section: m.section, study: !!(extra && extra.study)});
+    }
+    return blk;
+  };
+  while (monday <= end) {
+    const dates = [0, 1, 2, 3, 4].map(i => addDays(monday, i));
+    if (dates.every(inBreak)) { weeks.push({n: null, brk: true, monday}); monday = addDays(monday, 7); continue; }
+    n++;
+    const week = {n, brk: false, monday, days: []};
+    for (const d of dates) {
+      const own = dowOf(d);
+      const day = {date: d, dow: own, status: 'teach', label: '', note: '', runs: own, blocks: []};
+      if (d < start || d > end) Object.assign(day, {status: 'out', runs: null});
+      else if (inBreak(d)) Object.assign(day, {status: 'off', runs: null, label: 'Mid-semester break'});
+      else if (noncomp[d]) Object.assign(day, {status: 'off', runs: null, label: noncomp[d], note: 'No classes (not compensated)'});
+      else if (compSrc[d]) { const c = compSrc[d]; Object.assign(day, {status: 'off', runs: null, label: c.event, note: `Classes move to ${dshort(c.comp_date)}`}); }
+      else if (compDst[d]) { const c = compDst[d], runs = dowOf(c.date); Object.assign(day, {status: 'swap', runs, label: `${runs} timetable`, src: c, note: `Runs the ${dshort(c.date)} classes (${c.event}); ${own} classes are not held`}); }
+      for (const m of ms) {
+        if (m.weekSet && !m.weekSet.has(n)) continue;
+        const runsToday = day.runs === m.day, ownToday = own === m.day && day.status !== 'out';
+        if (runsToday) day.blocks.push(blockFor(m, d, n, own));
+        else if (ownToday && compSrc[d]) day.blocks.push({type: 'moved', atype: m.atype, section: m.section, start: m.t0, end: m.t1, why: day.label, to: compSrc[d].comp_date});
+        else if (ownToday) day.blocks.push({type: 'lost', atype: m.atype, section: m.section, start: m.t0, end: m.t1, why: day.label});
+      }
+      week.days.push(day);
+    }
+    weeks.push(week);
+    monday = addDays(monday, 7);
+  }
+  const teaching = n;
+  const recess = (cal.sessions || []).find(x => /study/i.test(x.session) && x.start && x.end);
+  if (studyWeekLabs && streams.length && recess) {
+    let mon = addDays(recess.start, (7 - (new Date(D0(recess.start)).getUTCDay() + 6) % 7) % 7);
+    if (mon > recess.end) mon = addDays(recess.start, -((new Date(D0(recess.start)).getUTCDay() + 6) % 7));
+    n++;
+    const week = {n, brk: false, study: true, monday: mon, days: []};
+    for (let i = 0; i < 5; i++) {
+      const d = addDays(mon, i), own = dowOf(d);
+      const day = {date: d, dow: own, status: 'study', label: '', note: 'Study recess: no timetabled classes', runs: null, blocks: []};
+      if (noncomp[d]) Object.assign(day, {status: 'off', label: noncomp[d]});
+      else if (d < recess.start || d > recess.end) Object.assign(day, {status: 'out', note: ''});
+      else for (const m of ms) if (m.atype === 'lab' && m.day === own) day.blocks.push(blockFor(m, d, n, own, {study: true}));
+      week.days.push(day);
+    }
+    weeks.push(week);
+  }
+  sessions.sort((a, b) => a.date.localeCompare(b.date) || hm(a.start) - hm(b.start));
+  return {weeks, sessions, streams, teaching};
+}
+
+/* =====================================================================
+   State: the course, its design, and where each item sits
+   ===================================================================== */
+const STORE_KEY = k => `coursePlanner:${k}`;
+const keyOf = (c, y, s) => `${c}:${y}:${s}`;
+let S = null;            // the plan being edited (saved, exported)
+let V = {sched: null, items: [], byId: {}, sesById: {}, ses: {}};   // derived, never saved
+let hist = [], fut = [];
+
+/* vibrant gradients a piece can be painted with; exports (PDF, xlsx) use the middle colour */
+const GRADS = {
+  design: {name: 'Red to blue (the Design button)', stops: ['#FF4D4D', '#E6007E', '#8A3FFC', '#2D7BFF']},
+  sunset: {name: 'Sunset', stops: ['#FF7A18', '#FF3D77', '#C2185B']},
+  ember: {name: 'Ember', stops: ['#F7971E', '#F0541E', '#D7263D']},
+  lagoon: {name: 'Lagoon', stops: ['#00C6FF', '#0072FF']},
+  lime: {name: 'Lime', stops: ['#56AB2F', '#11998E']},
+  aurora: {name: 'Aurora', stops: ['#00B09B', '#2D7BFF', '#8A3FFC']},
+  violet: {name: 'Violet', stops: ['#B24BF3', '#6A11CB']},
+  rose: {name: 'Rose', stops: ['#EE0979', '#FF6A00']},
+};
+const gradCss = k => `linear-gradient(105deg,${GRADS[k].stops.join(',')})`;
+const gradMid = k => { const st = GRADS[k].stops; return st.length % 2 ? st[(st.length - 1) / 2] : hexMix(st[st.length / 2 - 1], st[st.length / 2], .5); };
+// a piece's own colour, if it has one: '#rrggbb' or 'grad:<name>' (design.paint, by item id)
+function paintOf(v) {
+  if (typeof v !== 'string') return null;
+  if (v.startsWith('grad:') && GRADS[v.slice(5)]) return {grad: v.slice(5), colour: gradMid(v.slice(5))};
+  return /^#[0-9a-f]{6}$/i.test(v) ? {colour: v} : null;
+}
+// what a tile or chip needs for its colour: the class and the CSS variables
+const gradCls = it => it && it.grad ? ' grad' : '';
+const colVars = it => `--c:${it.colour}${it.grad ? ';--g:' + gradCss(it.grad) : ''}`;
+function defaultDesign() {
+  return {
+    useUnits: true, unitCount: 4,
+    units: [1, 2, 3, 4].map(n => ({n, title: '', colour: PALETTE[(n - 1) % 8], count: 5, review: true, titles: []})),
+    flat: {count: 12, colour: PALETTE[0], titles: []},
+    perSession: 1, reviewLabel: 'REVIEW {n}',
+    kinds: {ct: {count: 0, min: 50, colour: '#C0392B'}, tht: {count: 0, colour: '#E69F00'}, g: {count: 0, min: 20, colour: '#708090'}, q: {count: 0, min: 10, colour: '#00A5A5'}},
+    labs: [], labColour: '#8C564B', studyWeekLabs: false, labsInStep: true,
+    custom: [], groups: [], contentTypes: null, paint: {},
+  };
+}
+// fills in what an older saved design or a preset lacks; positions: start / end / any of a session
+function normaliseDesign(D) {
+  const d = defaultDesign();
+  for (const k in d) if (D[k] == null) D[k] = clone(d[k]);
+  // tutorials: a number per unit (U1T1 ...) or one list (T1 ...); numbers can be skipped
+  (D.units || []).forEach(u => { if (u.tutCount == null) u.tutCount = 0; u.tutSkip = u.tutSkip || []; u.tutTitles = u.tutTitles || {}; });
+  D.flatTut = Object.assign({count: 0, skip: [], titles: {}, colour: (D.flat && D.flat.colour) || PALETTE[0]}, D.flatTut || {});
+  D.kinds = D.kinds || {};
+  for (const k of ['ct', 'tht', 'g', 'q']) D.kinds[k] = Object.assign({}, d.kinds[k], k === 'g' || k === 'q' ? {pos: 'any', spread: false} : {}, D.kinds[k] || {});
+  D.custom = (D.custom || []).map(c => Object.assign({pos: 'any', auto: 'none'}, c));
+  D.groups = (D.groups || []).map(g => Object.assign({auto: 'none'}, g, {members: (g.members || []).map(m => Object.assign({min: null, rest: false}, m))}));
+  return D;
+}
+function presetDesign(course) {
+  const p = (APP.presets || {})[course];
+  return normaliseDesign(p ? Object.assign(defaultDesign(), clone(p)) : defaultDesign());
+}
+function newState(course, year, sem) {
+  return {v: 1, course, year, sem, tt: null, design: presetDesign(course), place: {}, saved: null};
+}
+function save() {
+  if (!S) return;
+  S.saved = new Date().toISOString();
+  try {
+    localStorage.setItem(STORE_KEY(keyOf(S.course, S.year, S.sem)), JSON.stringify(S));
+    localStorage.setItem(STORE_KEY('last'), keyOf(S.course, S.year, S.sem));
+    const rec = JSON.parse(localStorage.getItem(STORE_KEY('recent')) || '[]').filter(k => k !== keyOf(S.course, S.year, S.sem));
+    rec.unshift(keyOf(S.course, S.year, S.sem));
+    localStorage.setItem(STORE_KEY('recent'), JSON.stringify(rec.slice(0, 12)));
+  } catch (e) { /* private mode, quota: the plan stays on the page */ }
+}
+function loadSaved(k) { try { const t = localStorage.getItem(STORE_KEY(k)); return t ? JSON.parse(t) : null; } catch (e) { return null; } }
+function commit(fn) {
+  hist.push(JSON.stringify(S)); if (hist.length > 300) hist.shift();
+  fut = [];
+  fn(S);
+  derive(); save(); paint();
+}
+function undo() { if (!hist.length) return; fut.push(JSON.stringify(S)); S = JSON.parse(hist.pop()); derive(); save(); paint(); }
+function redo() { if (!fut.length) return; hist.push(JSON.stringify(S)); S = JSON.parse(fut.pop()); derive(); save(); paint(); }
+
+const calOf = st => APP.calendars[`${st.year}-${st.sem}`];
+function contentTypesOf(st) {
+  const present = [...new Set(termMeetings(st.tt.meetings, st.sem).map(m => m.atype))];
+  const want = [...(st.design.contentTypes || ['lecture', 'tutorial'])];
+  if (st.design.flatTut !== undefined && hasTutorials(st.design) && !want.includes('tutorial')) want.push('tutorial');
+  return want.filter(t => present.includes(t));
+}
+
+/* items the design asks for, in their natural order */
+// the numbers a tutorial list uses: the first `count` numbers that are not skipped
+const tutNumbers = (count, skip) => { const out = [], sk = new Set(skip || []); for (let k = 1; out.length < count && k < 400; k++) if (!sk.has(k)) out.push(k); return out; };
+const hasTutorials = D => D.useUnits ? (D.units || []).slice(0, D.unitCount).some(u => u.tutCount > 0) : !!(D.flatTut && D.flatTut.count);
+function buildItems(D, streams) {
+  const out = [];
+  const unitCol = n => (D.units[n - 1] || {}).colour || PALETTE[(n - 1) % 8];
+  if (D.useUnits) {
+    D.units.slice(0, D.unitCount).forEach(u => {
+      for (let l = 1; l <= u.count; l++) out.push({id: `U${u.n}L${l}`, kind: 'lec', label: `U${u.n}L${l}`, title: (u.titles || [])[l - 1] || '', unit: u.n, colour: unitCol(u.n), flex: true});
+      if (u.review) out.push({id: `R${u.n}`, kind: 'rev', label: (D.reviewLabel || 'REVIEW {n}').replace('{n}', u.n), title: u.title ? `Review: ${u.title}` : '', unit: u.n, colour: unitCol(u.n), flex: true});
+      tutNumbers(u.tutCount || 0, u.tutSkip).forEach(k => out.push({id: `U${u.n}T${k}`, kind: 'tut', label: `U${u.n}T${k}`, title: (u.tutTitles || {})[k] || '', unit: u.n, colour: unitCol(u.n), flex: true}));
+    });
+  } else {
+    for (let l = 1; l <= D.flat.count; l++) out.push({id: `L${l}`, kind: 'lec', label: `L${l}`, title: (D.flat.titles || [])[l - 1] || '', colour: D.flat.colour, flex: true});
+    const ft = D.flatTut || {count: 0};
+    tutNumbers(ft.count || 0, ft.skip).forEach(k => out.push({id: `T${k}`, kind: 'tut', label: `T${k}`, title: (ft.titles || {})[k] || '', colour: ft.colour || D.flat.colour, flex: true}));
+  }
+  const K = D.kinds;
+  for (let i = 1; i <= K.ct.count; i++) out.push({id: `CT${i}`, kind: 'ct', label: `CT${i}`, title: `Class test ${i}`, colour: K.ct.colour, fixed: +K.ct.min || null});
+  for (let i = 1; i <= K.g.count; i++) out.push({id: `G${i}`, kind: 'g', label: `G${i}`, title: '', colour: K.g.colour, fixed: +K.g.min || null, pos: K.g.pos || 'any'});
+  for (let i = 1; i <= K.q.count; i++) out.push({id: `Q${i}`, kind: 'q', label: `Q${i}`, title: '', colour: K.q.colour, fixed: +K.q.min || null, pos: K.q.pos || 'any'});
+  for (let i = 1; i <= K.tht.count; i++) out.push({id: `THT${i}`, kind: 'tht', label: `THT${i}`, title: `Take-home test ${i}`, colour: K.tht.colour});
+  (D.custom || []).forEach(c => out.push({id: c.id, kind: 'x', label: c.label, title: c.title || '', colour: c.colour || '#6B6B6B', fixed: +c.min || null, flex: !c.min, pos: c.pos || 'any', auto: c.auto || 'none'}));
+  streams.forEach(s => D.labs.forEach((name, i) => out.push({id: `LB${i + 1}@${s.key}`, kind: 'lab', label: name, title: '', stream: s.key, seq: i, colour: D.labColour, flex: true})));
+  // a piece painted on its own (a lecture, a custom item) keeps that colour or gradient over its unit's
+  Object.entries(D.paint || {}).forEach(([id, v]) => { const it = out.find(x => x.id === id), p = paintOf(v); if (it && p) Object.assign(it, p); });
+  return out;
+}
+
+function derive() {
+  V = {sched: null, items: [], byId: {}, sesById: {}, ses: {}};
+  if (!S || !S.tt) return;
+  const cal = calOf(S);
+  const ms = termMeetings(S.tt.meetings, S.sem);
+  V.contentTypes = contentTypesOf(S);
+  V.sched = buildSchedule(cal, ms, V.contentTypes, S.design.studyWeekLabs);
+  V.sched.sessions.forEach(s => { V.sesById[s.sid] = s; });
+  V.asst = V.sched.weeks.filter(w => !w.brk).map(w => ({sid: `asst:w${String(w.n).padStart(2, '0')}`, week: w.n, kind: 'asst'}));
+  V.asst.forEach(a => { V.sesById[a.sid] = a; });
+  normaliseDesign(S.design);
+  V.items = buildItems(S.design, V.sched.streams);
+  V.items.forEach(it => { V.byId[it.id] = it; });
+  // groups: members that exist, at least two of them; each item in one group at most
+  V.groups = []; V.groupOf = {};
+  for (const g of S.design.groups) {
+    const members = g.members.filter(m => V.byId[m.id] && !V.groupOf[m.id] && V.byId[m.id].kind !== 'lab' && V.byId[m.id].kind !== 'tht');
+    if (members.length < 2) continue;
+    const gg = Object.assign({}, g, {members});
+    V.groups.push(gg);
+    members.forEach(m => { V.groupOf[m.id] = gg; });
+  }
+  // forget placements of items that no longer exist; sessions that no longer run keep them in the store
+  for (const id of Object.keys(S.place)) if (!V.byId[id]) delete S.place[id];
+  for (const [id, p] of Object.entries(S.place)) {
+    if (!V.sesById[p.sid]) continue;
+    (V.ses[p.sid] = V.ses[p.sid] || []).push(id);
+  }
+  for (const sid in V.ses) V.ses[sid] = orderSession(V.ses[sid].sort((a, b) => S.place[a].i - S.place[b].i));
+}
+const posRank = p => p === 'start' ? 0 : p === 'end' ? 2 : 1;
+const memberOf = id => { const g = V.groupOf[id]; return g ? g.members.find(m => m.id === id) : null; };
+function groupPos(g) {
+  const first = V.byId[g.members[0].id], last = V.byId[g.members[g.members.length - 1].id];
+  return first.pos === 'start' ? 'start' : last.pos === 'end' ? 'end' : 'any';
+}
+/* the order of a session's pieces: a group is one block in its own order; blocks that open
+   a session come first, those that close it last; a stream's labs keep their running order */
+function orderSession(ids) {
+  const blocks = [], seen = new Set();
+  ids.forEach((id, idx) => {
+    if (seen.has(id)) return;
+    const g = V.groupOf[id], mem = g ? g.members.map(m => m.id).filter(x => ids.includes(x)) : [id];
+    mem.forEach(x => seen.add(x));
+    blocks.push({mem, rank: posRank(g ? groupPos(g) : V.byId[id].pos), idx});
+  });
+  blocks.sort((a, b) => a.rank - b.rank || a.idx - b.idx);
+  const out = blocks.flatMap(b => b.mem);
+  const labAt = out.map((x, i) => V.byId[x].kind === 'lab' ? i : -1).filter(i => i >= 0);
+  const labs = labAt.map(i => out[i]).sort((a, b) => V.byId[a].stream.localeCompare(V.byId[b].stream) || V.byId[a].seq - V.byId[b].seq);
+  labAt.forEach((i, k) => { out[i] = labs[k]; });
+  return out;
+}
+const unitOf = id => { const g = V.groupOf[id]; return g ? g.members.map(m => m.id) : [id]; };
+const placedIn = id => { const p = S.place[id]; return p && V.sesById[p.sid] ? p.sid : null; };
+const itemsIn = sid => V.ses[sid] || [];
+
+/* where an item may go */
+const tkey = sid => { const s = V.sesById[sid]; return s && s.date ? `${s.date} ${String(hm(s.start)).padStart(4, '0')}` : null; };
+/* a lab of the stream that must come before this one, but is placed after this session */
+function labBlocker(it, sid) {
+  const T = tkey(sid);
+  return V.items.find(o => o.kind === 'lab' && o.stream === it.stream && o.seq < it.seq && placedIn(o.id) && tkey(placedIn(o.id)) > T) || null;
+}
+/* the whole unit (an item, or its group) may go into the session, labs in their order */
+function canPlace(id, sid) {
+  const it = V.byId[id];
+  if (!unitOf(id).every(x => canDrop(V.byId[x], sid))) return false;
+  if (it.kind === 'lab' && V.sesById[sid] && V.sesById[sid].date && labBlocker(it, sid)) return false;
+  return true;
+}
+function canDrop(it, sid) {
+  const s = V.sesById[sid];
+  if (!s) return false;
+  if (it.kind === 'tht') return s.kind === 'asst';
+  if (s.kind === 'asst') return false;
+  if (it.kind === 'lab') return s.kind === 'content' || (s.kind === 'lab' && s.stream === it.stream);
+  return s.kind === 'content';
+}
+const shownLabel = (it, sid) => it.kind === 'lab' && V.sesById[sid] && V.sesById[sid].kind === 'content'
+  ? `${it.label}-${DAY_LETTER[it.stream.split('-')[0]] || '?'}` : it.label;
+
+/* minutes for each piece of a session: set lengths are kept, fixed kinds take
+   their length, everything else shares the rest -- all on a 5-minute grid */
+function alloc(sid) {
+  const s = V.sesById[sid], ids = itemsIn(sid), total = s.minutes;
+  const rows = ids.map(id => {
+    const it = V.byId[id], set = S.place[id].min, gm = memberOf(id);
+    const base = set != null ? +set : gm && gm.rest ? null : gm && gm.min != null ? +gm.min : (it.fixed || null);
+    return {id, it, set: set != null, base};
+  });
+  const fixedSum = rows.reduce((a, r) => a + (r.base || 0), 0), autos = rows.filter(r => r.base == null);
+  let rest = total - fixedSum, over = false;
+  if (autos.length) {
+    if (rest < 5 * autos.length) { over = true; rest = Math.max(rest, 5 * autos.length); }
+    const each = Math.floor(rest / autos.length / 5) * 5;
+    let left = rest - each * autos.length;
+    autos.forEach(r => { r.base = each; });
+    for (let k = 0; left >= 5 && k < autos.length; k++, left -= 5) autos[k].base += 5;   // spare 5-minute steps go to the first pieces
+    autos[autos.length - 1].base += left;                                          // a session not on the grid: the last takes the odd minutes
+    rest = 0;
+  } else if (rest < 0) over = true;
+  const free = autos.length ? 0 : Math.max(0, rest);
+  return {rows, free, over: over || fixedSum > total, total};
+}
+
+/* =====================================================================
+   Painting
+   ===================================================================== */
+function paint() {
+  const loaded = !!(S && S.tt);
+  $('#grid').hidden = !loaded; $('#side').hidden = !loaded; $('#welcome').hidden = loaded;
+  if (!loaded) $('#gbar').hidden = true;
+  $('#btnDesign').disabled = $('#btnAuto').disabled = !loaded;
+  $('#btnUndo').disabled = !hist.length; $('#btnRedo').disabled = !fut.length;
+  ['mIcs', 'mPdf', 'mXlsx', 'mTex', 'mJson', 'mRefresh', 'btnClear'].forEach(id => { $('#' + id).disabled = !loaded; });
+  placeCourseForm(loaded);
+  paintAbout();
+  if (!loaded) {
+    const p = problem;
+    $('#t1').textContent = p ? p.course : 'Course planner';
+    $('#t1b').textContent = p ? `${p.year} Semester ${p.s}` : '';
+    $('#t2').textContent = p ? (p.get ? 'Timetable not brought in yet' : 'Could not open') : 'No course open';
+    document.title = 'Course planner';
+    paintWelcome();
+    return;
+  }
+  document.title = `${S.course} ${S.year} S${S.sem} planner`;
+  $('#t1').textContent = S.course;
+  $('#t1b').textContent = S.tt.title || '';
+  paintGrid(); paintStore(); paintStatus();
+}
+/* the course form lives in the title's pop-over, or on the welcome page while nothing is open */
+function placeCourseForm(loaded) {
+  const form = $('#courseform'), slot = !loaded && !problem ? $('#formslot') : $('#coursepop');
+  if (slot && form.parentElement !== slot) slot.appendChild(form);
+  let recent = [];
+  try { recent = JSON.parse(localStorage.getItem(STORE_KEY('recent')) || '[]'); } catch (e) { /* none */ }
+  const here = S ? keyOf(S.course, S.year, S.sem) : null;
+  recent = recent.filter(k => k !== here);
+  $('#recent').hidden = !recent.length;
+  $('#recent').innerHTML = recent.length ? `<span class="lab">Recent</span><div class="recent">${recent.map(k => { const [c, y, s2] = k.split(':'); return `<button type="button" class="btn" data-recent="${esc(k)}">${esc(c)} ${esc(y)} S${esc(s2)}</button>`; }).join('')}</div>` : '';
+  $$('[data-recent]').forEach(b => b.onclick = () => { const [c, y, s2] = b.dataset.recent.split(':'); $('#fCourse').value = c; $('#fYear').value = y; setSem(s2); closePops(); openCourse(false); });
+}
+function paintAbout() {
+  const tt = S && S.tt;
+  $('#about').innerHTML = `${tt ? `Timetable: ${esc(tt.source || '')}, ${esc((tt.fetched || '').replace('T', ' ').slice(0, 16))}<br>` : ''}`
+    + `Calendar built in (${Object.keys(APP.calendars).map(k => k.replace('-', ' S')).join(', ')}), read ${esc(APP.calendarFetched.replace('T', ' ').slice(0, 16))} from the UNSW academic calendar<br>`
+    + `Page built ${esc(APP.built.replace('T', ' ').slice(0, 16))}`;
+}
+function paintStatus() {
+  const total = V.items.length, placed = V.items.filter(it => placedIn(it.id)).length;
+  const content = V.sched.sessions.filter(s => s.kind === 'content').length, labs = V.sched.sessions.filter(s => s.kind === 'lab' && !s.study).length;
+  const over = V.sched.sessions.filter(s => itemsIn(s.sid).length && alloc(s.sid).over).length;
+  $('#t2').innerHTML = `${S.year} Semester ${S.sem} · <b>${content}</b> ${V.contentTypes.length > 1 ? 'lectures &amp; tutorials' : V.contentTypes[0] === 'tutorial' ? 'tutorials' : 'lectures'}${labs ? ` · <b>${labs}</b> labs` : ''} · <b>${total - placed}</b> of ${total} in the store`
+    + (over ? ` · <a class="warn" id="goOver">${over} over-full</a>` : '')
+    + ` <span title="Timetable ${esc(S.tt.url || '')}">· timetable ${esc((S.tt.fetched || '').replace('T', ' ').slice(0, 16))}</span>`;
+  const go = $('#goOver');
+  if (go) go.onclick = () => { const s = V.sched.sessions.find(x => itemsIn(x.sid).length && alloc(x.sid).over); const el = document.querySelector(`.ses[data-sid="${s.sid}"]`); el && el.scrollIntoView({block: 'center', behavior: 'smooth'}); };
+  $('#storeN').textContent = total - placed ? `${total - placed} left` : 'all placed';
+}
+
+function chipHtml(id, sid, mins, set) {
+  const it = V.byId[id];
+  const g = V.groupOf[id], with_ = g ? ' · moves with ' + g.members.filter(m => m.id !== id).map(m => V.byId[m.id].label).join(', ') : '';
+  const tip = `${shownLabel(it, sid)}${it.title ? ' · ' + it.title : ''} · ${mins} min${set ? ' (set by hand)' : ''}${with_} · double-click to send back to the store`;
+  return `<div class="chip${g ? ' gp' : ''}${gradCls(it)}" draggable="true" data-id="${esc(id)}" style="flex:${Math.max(mins, 1)} 1 0;${colVars(it)}" title="${esc(tip)}">`
+    + `<span class="l">${esc(shownLabel(it, sid))}</span><span class="m${set ? ' set' : ''}">${mins}′</span>`
+    + `<button type="button" class="x" data-out="${esc(id)}" aria-label="Back to the store">×</button></div>`;
+}
+function sesHtml(blk, day) {
+  const s = V.sesById[blk.sid];
+  if (!s) return '';
+  const a = alloc(blk.sid), parts = [];
+  a.rows.forEach((r, k) => {
+    if (k) parts.push(`<i class="bd" data-sid="${blk.sid}" data-l="${esc(a.rows[k - 1].id)}" data-r="${esc(r.id)}" title="Drag: change these two lengths in 5-minute steps · double-click: automatic"></i>`);
+    parts.push(chipHtml(r.id, blk.sid, r.base, r.set));
+  });
+  if (a.free) {
+    if (a.rows.length) parts.push(`<i class="bd" data-sid="${blk.sid}" data-l="${esc(a.rows[a.rows.length - 1].id)}" data-r="" title="Drag into the free time"></i>`);
+    parts.push(`<div class="chip free" style="flex:${a.free} 1 0"><span class="l">${a.rows.length ? a.free + '′ free' : 'free'}</span></div>`);
+  }
+  const head = s.kind === 'lab' ? `<b>LAB</b> ${esc(s.section || '')} ${s.start}–${s.end}` : `<b>${typeTag(s.atype)}</b> ${s.start}–${s.end}`;
+  const tip = `${typeName(s.atype)}${s.section ? ' ' + s.section : ''} · ${DOW_FULL[s.dow]} ${dshort(s.date)} · ${s.start}–${s.end} · ${s.room}${day.status === 'swap' ? ' · ' + day.note : ''}${s.study ? ' · study week: an optional slot, used only if you put something in it' : ''}`;
+  return `<div class="ses${s.study ? ' study' : ''}${a.over ? ' over' : ''}" data-sid="${blk.sid}" title="${esc(tip)}">
+    <div class="sh">${head}<span class="rm">${esc(s.room || '')}</span></div><div class="track">${parts.join('')}</div></div>`;
+}
+/* the grid's columns: what each shows, and how wide it is in each view (a tucked-away column is 0 wide) */
+function gridCols() {
+  const sch = V.sched, content = sch.sessions.filter(q => q.kind === 'content'), keys = [];
+  DOW.forEach(d => V.contentTypes.forEach(a => { if (content.some(q => q.runs === d && q.atype === a)) keys.push({d, a}); }));
+  const t0 = list => Math.min(...list.map(q => { const [h, m] = q.start.split(':').map(Number); return h * 60 + m; }));
+  const mid = [];
+  keys.forEach(x => mid.push({k: 'c', g: 'c', d: x.d, a: x.a, dw: x.d, ck: `c:${x.d}|${x.a}`, acc: x.a === 'tutorial' ? 'tut' : 'lec',
+    t0: t0(content.filter(q => q.runs === x.d && q.atype === x.a)), w: 'minmax(10rem,1fr)'}));
+  sch.streams.forEach(st => mid.push({k: 'l', g: 'l', st, dw: st.day, ck: `l:${st.key}`, acc: 'lab',
+    t0: t0(sch.sessions.filter(q => q.kind === 'lab' && q.stream === st.key)), w: 'minmax(8.5rem,.8fr)'}));
+  // Sequential: every class in the order it runs in the week (weekday, then start time); Separate: lectures
+  // and tutorials, then the labs.  A gap marks where the labs start, or where a new weekday starts
+  if (orderOf() === 'seq') mid.sort((x, y) => DOW.indexOf(x.dw) - DOW.indexOf(y.dw) || x.t0 - y.t0 || (x.k > y.k ? 1 : -1));
+  mid.forEach((c, i) => { c.gap = i > 0 && (orderOf() === 'seq' ? c.dw !== mid[i - 1].dw : c.k !== mid[i - 1].k); });
+  return [{k: 'wk', g: '', w: '3.2rem'}, ...mid, {k: 'asst', g: '', w: 'minmax(4.8rem,.45fr)'}, {k: 'cal', g: '', w: 'minmax(7rem,.55fr)'}];
+}
+const orderOf = () => UI.order === 'seq' ? 'seq' : 'sep';
+const colCls = c => ` c-${c.k}${c.g ? ' a-' + c.acc : ''}${c.gap ? ' gap' : ''}`;
+const VIEWS = {all: {c: 1, l: 1}, lec: {c: 1, l: 0}, lab: {c: 0, l: 1}};
+function viewOf(cols) {
+  // a view with nothing in it (no labs, say) shows everything
+  const v = VIEWS[UI.view] ? UI.view : 'all', on = VIEWS[v];
+  return cols.some(c => c.g && on[c.g]) ? v : 'all';
+}
+const shown = (c, v) => !c.g || VIEWS[v][c.g];
+const template = (cols, v) => cols.map(c => shown(c, v) ? c.w : 'minmax(0rem,0fr)').join(' ');
+// why a column has no class in a week: the holiday, the other timetable that runs that day, the study week
+function whyNot(w, dw) {
+  const day = w.days.find(x => x.dow === dw);
+  if (w.study) return 'Study week';
+  if (!day) return 'No class';
+  if (day.status === 'swap') return `${day.label}: ${dw} classes not held`;
+  if (day.status === 'out') return 'Outside teaching dates';
+  return day.label || 'No class';
+}
+const dayOn = iso => { for (const w of V.sched.weeks) { const d = (w.days || []).find(x => x.date === iso); if (d) return d; } return {status: '', note: '', label: ''}; };
+function cellHtml(c, w, col, row) {
+  const pos = `grid-column:${col};grid-row:${row}`;
+  const sess = c.k === 'c' ? V.sched.sessions.filter(q => q.kind === 'content' && q.week === w.n && q.runs === c.d && q.atype === c.a)
+    : V.sched.sessions.filter(q => q.kind === 'lab' && q.stream === c.st.key && q.week === w.n);
+  const dw = c.k === 'c' ? c.d : c.st.day;
+  const cls = colCls(c).trim();
+  if (!sess.length) {
+    const own = w.days.find(x => x.dow === dw);
+    const tags = (own ? own.blocks : []).filter(b => (c.k === 'c' ? b.atype === c.a : b.atype === 'lab' && b.section === c.st.section) && (b.type === 'lost' || b.type === 'moved')).map(b =>
+      b.type === 'lost' ? `<span class="tag lost" title="${esc(typeName(b.atype))} ${esc(b.section || '')} ${b.start}–${b.end}: not held (${esc(b.why)})">${typeTag(b.atype)} ${b.start}</span>`
+        : `<span class="tag" title="Held on ${dshort(b.to)} instead (${esc(b.why)})">${typeTag(b.atype)} → ${dshort(b.to)}</span>`).join('');
+    const why = c.k === 'l' && w.study ? '' : whyNot(w, dw), t = own ? new Date(D0(own.date)) : null;
+    return `<div class="day off ${cls}" style="${pos}" data-ck="${c.ck}" title="${esc(own && own.note || why)}">${t ? `<div class="dn"><b>${t.getUTCDate()}</b>${MON[t.getUTCMonth()]}</div>` : ''}${why ? `<div class="why">${esc(why)}</div>` : ''}${tags}</div>`;
+  }
+  const inner = sess.map(q => {
+    const day = dayOn(q.date), t = new Date(D0(q.date)), moved = q.dow !== q.runs;
+    const lb = moved ? `held ${DOW_FULL[q.dow]} (${day.label || q.runs + ' timetable'})` : (day.label || '');
+    return `<div class="dn"><b>${t.getUTCDate()}</b>${MON[t.getUTCMonth()]}${lb ? `<span class="lb">${esc(lb)}</span>` : ''}</div>${sesHtml({sid: q.sid}, day)}`;
+  }).join('');
+  const moved = sess.some(q => q.dow !== q.runs);
+  return `<div class="day ${cls}${moved ? ' moved' : ''}" style="${pos}" data-ck="${c.ck}" title="${esc(moved ? dayOn(sess.find(q => q.dow !== q.runs).date).note || '' : '')}">${inner}</div>`;
+}
+function paintGrid() {
+  const sch = V.sched, cols = gridCols(), v = viewOf(cols), g = $('#grid');
+  if (!G_GLIDE) g.style.gridTemplateColumns = template(cols, v);
+  paintViewSeg(cols, v);
+  const hid = c => (shown(c, v) ? '' : ' gone');
+  const h = [], cal = calOf(S);
+  cols.forEach((c, i) => {
+    const pos = `style="grid-column:${i + 1};grid-row:1"${c.ck ? ` data-ck="${c.ck}"` : ''}`, k = `${colCls(c)}${hid(c)}`;
+    if (c.k === 'wk') h.push(`<div class="gh${k}" ${pos}>Wk</div>`);
+    else if (c.k === 'c') {
+      const q = sch.sessions.find(z => z.kind === 'content' && z.runs === c.d && z.atype === c.a);
+      h.push(`<div class="gh${k}" ${pos} title="${esc(DOW_FULL[c.d] + ' ' + typeName(c.a))}">${DOW_FULL[c.d]} · ${typeTag(c.a)}<small>${q ? `${q.start}–${q.end}${q.room ? ' · ' + esc(q.room) : ''}` : ''}</small></div>`);
+    } else if (c.k === 'l') {
+      const q = sch.sessions.find(z => z.kind === 'lab' && z.stream === c.st.key);
+      h.push(`<div class="gh${k}" ${pos} title="Lab stream ${esc(c.st.section)}">Lab ${esc(c.st.section)}<small>${DOW_FULL[c.st.day] || c.st.day}${q ? ' ' + q.start + '–' + q.end : ''}</small></div>`);
+    } else if (c.k === 'asst') h.push(`<div class="gh${k}" ${pos} title="Take-home tests and other week markers">Assessment</div>`);
+    else h.push(`<div class="gh${k}" ${pos} title="Holidays, compensation days and the study week">Calendar</div>`);
+  });
+  let row = 2;
+  sch.weeks.forEach((w, wi) => {
+    if (w.brk) {
+      // one band for the whole break, at its first week
+      if (sch.weeks[wi - 1] && sch.weeks[wi - 1].brk) return;
+      h.push(`<div class="band" style="grid-row:${row++}">Orange Book period (mid-semester break)<span>${dshort(cal.break_start)} – ${dshort(cal.break_end)} · no classes</span></div>`);
+      return;
+    }
+    cols.forEach((c, i) => {
+      const pos = `grid-column:${i + 1};grid-row:${row}`;
+      if (c.k === 'wk') h.push(`<div class="wkc c-wk${w.study ? ' study' : ''}" style="${pos}" data-wk="${w.n}" title="${w.study ? 'Study recess: optional lab slots' : 'Teaching week ' + w.n}"><b>${w.study ? 'SW' : w.n}</b><span>${dm(w.monday)}</span></div>`);
+      else if (c.k === 'c' || c.k === 'l') h.push(cellHtml(c, w, i + 1, row).replace('class="day ', `class="day${hid(c)} `));
+      else if (c.k === 'asst') {
+        const asid = `asst:w${String(w.n).padStart(2, '0')}`;
+        h.push(`<div class="asst c-asst" style="${pos}" data-sid="${asid}">${itemsIn(asid).map(id => { const it = V.byId[id]; return `<span class="tile${gradCls(it)}" draggable="true" data-id="${esc(id)}" style="${colVars(it)}" title="${esc(it.title || it.label)} · week ${w.n}">${esc(it.label)}</span>`; }).join('')}</div>`);
+      } else {
+        const notes = w.days.filter(d => d.status === 'off' || d.status === 'swap').map(d =>
+          `<span title="${esc(d.note)}"><b>${dshort(d.date)}</b> ${d.status === 'swap' ? 'runs the ' : ''}${esc(d.label)}</span>`);
+        if (w.study) notes.unshift('<span class="sw">Study recess: no timetabled classes</span>');
+        h.push(`<div class="cal c-cal" style="${pos}">${notes.join('')}</div>`);
+      }
+    });
+    row++;
+  });
+  const bands = cols.map((c, i) => c.g ? `<div class="colbg${colCls(c)}${hid(c)}" style="grid-column:${i + 1};grid-row:1/${row}" data-ck="${c.ck}" aria-hidden="true"></div>` : '');
+  g.innerHTML = bands.join('') + h.join('');
+}
+function paintViewSeg(cols, v) {
+  const has = {c: cols.some(c => c.g === 'c'), l: cols.some(c => c.g === 'l')};
+  const two = cols.filter(c => c.g).length > 1;
+  $('#viewtabs').hidden = !(has.c && has.l); $('#ordertabs').hidden = !(has.c && has.l && two);
+  $('#gbar').hidden = $('#viewtabs').hidden && $('#ordertabs').hidden;
+  $$('#ordertabs button').forEach(b => b.setAttribute('aria-checked', String(b.dataset.o === orderOf())));
+  const tags = V.contentTypes.filter(a => cols.some(c => c.a === a)).map(typeTag);
+  $('#viewLec').textContent = tags.length ? tags.join('+') : 'LEC+TUT';
+  $$('#viewtabs button').forEach(b => { b.setAttribute('aria-selected', String(b.dataset.v === v)); b.tabIndex = b.dataset.v === v ? 0 : -1; });
+}
+/* switching tabs: the columns that go shrink to nothing and the ones that come grow, in one glide (as the
+   F1 sliders page's Qpos and Rpos tabs fold Rpace and Qpace); while it glides each column's content keeps its width and is clipped, not squeezed */
+let G_GLIDE = 0;
+function setView(v) {
+  if (!VIEWS[v] || !S || !S.tt) return;
+  const g = $('#grid'), cols = gridCols(), from = viewOf(cols);
+  UI.view = v; saveUi();
+  const to = viewOf(cols);
+  paintViewSeg(cols, to);
+  if (to === from && !G_GLIDE) return;
+  const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  clearTimeout(G_GLIDE); G_GLIDE = 0;
+  g.classList.remove('glide');
+  const cells = c => $$(`#grid>.c-${c}`);
+  const coming = [], going = [];
+  ['c', 'l'].forEach(k => { const on = VIEWS[to][k]; (on ? coming : going).push(...cells(k)); });
+  // the width each column will have, measured once with the new widths, then back to the old ones
+  const old = g.style.gridTemplateColumns;
+  coming.forEach(el => el.classList.remove('gone', 'tuck'));
+  g.style.gridTemplateColumns = template(cols, to);
+  const fw = el => { const cs = getComputedStyle(el); return Math.max(0, el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)); };
+  coming.forEach(el => el.style.setProperty('--fw', fw(el) + 'px'));
+  if (reduce) { going.forEach(el => el.classList.add('gone')); coming.forEach(el => el.style.removeProperty('--fw')); return; }
+  g.style.gridTemplateColumns = old;
+  going.forEach(el => { if (!el.classList.contains('gone')) el.style.setProperty('--fw', fw(el) + 'px'); });
+  void g.offsetWidth;
+  g.classList.add('glide');
+  going.forEach(el => el.classList.add('tuck'));
+  g.style.gridTemplateColumns = template(cols, to);
+  G_GLIDE = setTimeout(() => {
+    G_GLIDE = 0;
+    g.classList.remove('glide');
+    going.forEach(el => { el.classList.add('gone'); el.classList.remove('tuck'); });
+    $$('#grid>[style*="--fw"]').forEach(el => el.style.removeProperty('--fw'));
+  }, 360);
+}
+$$('#viewtabs button').forEach(b => b.onclick = () => setView(b.dataset.v));
+/* Separate / Sequential: the columns trade places, each sliding from where it was to where it goes */
+function setOrder(o) {
+  if (!S || !S.tt || (o === 'seq') === (orderOf() === 'seq')) return;
+  const g = $('#grid'), before = new Map();
+  clearTimeout(G_GLIDE); G_GLIDE = 0; g.classList.remove('glide');
+  $$('#grid>[data-ck]').forEach(el => { if (el.offsetWidth) before.set(el.dataset.ck + '|' + el.style.gridRowStart, el.getBoundingClientRect().left); });
+  UI.order = o; saveUi();
+  paintGrid();
+  const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reduce || !Element.prototype.animate) return;
+  $$('#grid>[data-ck]').forEach(el => {
+    const x = before.get(el.dataset.ck + '|' + el.style.gridRowStart);
+    if (x === undefined || !el.offsetWidth) return;
+    const dx = x - el.getBoundingClientRect().left;
+    if (Math.abs(dx) > .5) el.animate([{transform: `translateX(${dx}px)`}, {transform: 'none'}], {duration: 320, easing: 'ease'});
+  });
+}
+$$('#ordertabs button').forEach(b => b.onclick = () => setOrder(b.dataset.o));
+// arrow keys move along the tabs, as a tab list should
+$('#viewtabs').addEventListener('keydown', e => {
+  const bs = $$('#viewtabs button'), i = bs.indexOf(document.activeElement);
+  const j = e.key === 'ArrowRight' ? i + 1 : e.key === 'ArrowLeft' ? i - 1 : e.key === 'Home' ? 0 : e.key === 'End' ? bs.length - 1 : null;
+  if (j === null || i < 0) return;
+  e.preventDefault(); const b = bs[(j + bs.length) % bs.length]; b.focus(); setView(b.dataset.v);
+});
+
+function tile(it) {
+  const where = placedIn(it.id), s = where && V.sesById[where];
+  const g = V.groupOf[it.id];
+  const tip = `${it.label}${it.title ? ' · ' + it.title : ''}${g ? ' · moves with ' + g.members.filter(m => m.id !== it.id).map(m => V.byId[m.id].label).join(', ') : ''}${s ? ' · placed: ' + (s.kind === 'asst' ? 'week ' + s.week : dshort(s.date) + ' ' + s.start) + ' (click to show)' : ' · in the store'}`;
+  return `<span class="tile${where ? ' placed' : ''}${g ? ' ingroup' : ''}${gradCls(it)}" draggable="true" data-id="${esc(it.id)}" style="${colVars(it)}" title="${esc(tip)}">${esc(it.label)}</span>`;
+}
+function group(title, list, colour, sub) {
+  if (!list.length) return '';
+  const left = list.filter(it => !placedIn(it.id)).length, withTitles = list.some(it => it.title && it.kind === 'lec');
+  const body = withTitles
+    ? `<div class="rows">${list.map(it => `<div class="trow${placedIn(it.id) ? ' placed' : ''}">${tile(it)}<span class="tt">${esc(it.title)}</span></div>`).join('')}</div>`
+    : `<div class="tiles">${list.map(tile).join('')}</div>`;
+  return `<div class="grp${left ? '' : ' done'}"><div class="grp-h">${colour ? `<i style="--c:${colour}"></i>` : ''}${esc(title)}${sub ? `<span class="t">${esc(sub)}</span>` : ''}<span class="n">${left ? left + ' left' : 'all placed'}</span></div>${body}</div>`;
+}
+/* a folding section of the store; which ones are folded is remembered */
+const UI = (() => { try { return JSON.parse(localStorage.getItem(STORE_KEY('ui')) || '{}'); } catch (e) { return {}; } })();
+function saveUi() { try { localStorage.setItem(STORE_KEY('ui'), JSON.stringify(UI)); } catch (e) { /* */ } }
+function sect(key, title, list, body, info) {
+  const left = list.filter(it => !placedIn(it.id)).length;
+  return `<details class="sect" data-sect="${key}"${(UI.closed || []).includes(key) ? '' : ' open'}><summary>${title}${info ? `<button type="button" class="info" data-info="${info}" aria-label="About ${esc(title)}" aria-expanded="false">${INFO_SVG}</button>` : ''}<span class="n">${list.length ? (left ? `<b>${left}</b> of ${list.length} left` : `all ${list.length} placed`) : ''}</span></summary>${body}</details>`;
+}
+function paintStore() {
+  const D = S.design, by = k => V.items.filter(it => it.kind === k), h = [];
+  const lec = by('lec'), rev = by('rev');
+  let body = '';
+  if (D.useUnits) D.units.slice(0, D.unitCount).forEach(u => { body += group(`Unit ${u.n}`, V.items.filter(it => it.unit === u.n), u.colour, u.title); });
+  else body += group('Lectures', lec, D.flat.colour) + group('Tutorials', by('tut'), (D.flatTut || {}).colour || D.flat.colour);
+  if (!lec.length && !rev.length) body += `<div class="empty">No lectures yet: open Design… to set the units and lectures.</div>`;
+  const tut = by('tut');
+  h.push(sect('lec', tut.length ? 'Lectures &amp; tutorials' : 'Lectures', [...lec, ...rev, ...tut], body));
+  const kinds = [['ct', 'Class tests'], ['g', 'Gs'], ['q', 'Qs'], ['tht', 'Take-home tests']].filter(([k]) => by(k).length);
+  if (kinds.length) h.push(sect('tests', 'Tests &amp; pieces', kinds.flatMap(([k]) => by(k)),
+    kinds.map(([k, name]) => group(name, by(k), D.kinds[k].colour, k === 'tht' ? 'Assessment column' : `${D.kinds[k].min} min each`)).join(''), 'tests'));
+  if (V.sched.streams.length && D.labs.length) h.push(sect('labs', 'Labs', by('lab'),
+    V.sched.streams.map(s => group(`${DOW_FULL[s.day]} ${s.section}`, V.items.filter(it => it.stream === s.key), D.labColour)).join(''), 'labs'));
+  else if (V.sched.streams.length) h.push(sect('labs', 'Labs', [], `<div class="empty">${V.sched.streams.length} lab stream(s) in the timetable. List the labs in Design… to plan them.</div>`));
+  h.push(sect('other', 'Other', by('x'), `${group('Added here', by('x'), null)}
+    <div class="addrow"><input type="text" id="addLabel" maxlength="16" placeholder="New item, e.g. INTRO, GUEST"><input type="number" id="addMin" min="5" step="5" placeholder="min" title="Length in minutes; blank shares the session"><button type="button" class="btn" id="btnAdd">Add</button></div>`, 'other'));
+  $('#store').innerHTML = h.join('');
+  $('#btnAdd').onclick = addCustom;
+  $('#addLabel').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); addCustom(); } };
+  $$('#store details.sect').forEach(d => d.addEventListener('toggle', () => {
+    const k = d.dataset.sect, c = new Set(UI.closed || []);
+    d.open ? c.delete(k) : c.add(k);
+    UI.closed = [...c]; saveUi();
+  }));
+}
+function addCustom() {
+  const label = $('#addLabel').value.trim().toUpperCase(), min = parseInt($('#addMin').value, 10);
+  if (!label) { $('#addLabel').focus(); return; }
+  commit(st => {
+    const n = (st.design.custom || []).reduce((a, c) => Math.max(a, +c.id.slice(1) || 0), 0) + 1;
+    (st.design.custom = st.design.custom || []).push({id: `X${n}`, label, min: min > 0 ? Math.round(min / 5) * 5 : null, colour: '#6B6B6B'});
+  });
+  toast(`${label} is in the store, under Other.`);
+}
+
+/* =====================================================================
+   Drag and drop
+   ===================================================================== */
+let drag = null;     // {id}
+function sesTarget(el) { return el && el.closest('.ses[data-sid], .asst[data-sid]'); }
+function insertIndex(sesEl, x) {
+  const unit = unitOf(drag.id), chips = $$('.track > .chip:not(.free)', sesEl).filter(c => !unit.includes(c.dataset.id));
+  let k = 0;
+  for (const c of chips) { const r = c.getBoundingClientRect(); if (x > r.left + r.width / 2) k++; }
+  return {k, chips};
+}
+function showCaret(sesEl, x) {
+  clearCaret();
+  if (!sesEl.classList.contains('ses')) return;
+  const {k, chips} = insertIndex(sesEl, x), track = $('.track', sesEl), tr = track.getBoundingClientRect();
+  let px;
+  if (!chips.length) px = 2;
+  else if (k < chips.length) px = chips[k].getBoundingClientRect().left - tr.left - 1;
+  else px = chips[chips.length - 1].getBoundingClientRect().right - tr.left + 1;
+  const c = document.createElement('i'); c.className = 'caret'; c.style.left = px + 'px'; track.appendChild(c);
+}
+function clearCaret() { $$('.caret').forEach(c => c.remove()); }
+function markTargets(on) {
+  $$('.ses[data-sid], .asst[data-sid]').forEach(el => el.classList.toggle('ok-drop', !!(on && canPlace(drag.id, el.dataset.sid))));
+  if (!on) $$('.hot').forEach(el => el.classList.remove('hot'));
+}
+document.addEventListener('dragstart', e => {
+  const el = e.target.closest && e.target.closest('[data-id][draggable]');
+  if (!el) return;
+  drag = {id: el.dataset.id};
+  e.dataTransfer.setData('text/x-item', el.dataset.id);
+  e.dataTransfer.effectAllowed = 'move';
+  requestAnimationFrame(() => { if (!drag) return; el.classList.add('dragging'); markTargets(true); });
+});
+document.addEventListener('dragend', () => { $$('.dragging').forEach(el => el.classList.remove('dragging')); clearCaret(); markTargets(false); $('#side').classList.remove('drop'); drag = null; });
+document.addEventListener('dragover', e => {
+  if (!drag) { if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) { e.preventDefault(); const dz = $('.dropzone'); dz && dz.classList.add('hot'); } return; }
+  const t = sesTarget(e.target), side = e.target.closest && e.target.closest('#side');
+  $$('.hot').forEach(el => { if (el !== t) el.classList.remove('hot'); });
+  $('#side').classList.toggle('drop', !!side);
+  if (side) { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; clearCaret(); return; }
+  if (!t || !canPlace(drag.id, t.dataset.sid)) {          // nowhere to go: the drop does nothing
+    clearCaret();
+    const it = V.byId[drag.id], b = t && it.kind === 'lab' && canDrop(it, t.dataset.sid) && labBlocker(it, t.dataset.sid);
+    if (b && drag.warned !== t.dataset.sid) { drag.warned = t.dataset.sid; toast(`${it.label} cannot come before ${b.label}: a stream's labs keep their order.`); }
+    return;
+  }
+  e.preventDefault(); e.dataTransfer.dropEffect = 'move';
+  t.classList.add('hot'); showCaret(t, e.clientX);
+});
+document.addEventListener('drop', e => {
+  if (!drag) {
+    const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    if (f) { e.preventDefault(); openFile(f); }
+    return;
+  }
+  const t = sesTarget(e.target), side = e.target.closest && e.target.closest('#side'), id = drag.id;
+  e.preventDefault();
+  if (side) { if (S.place[id]) commit(st => unplace(st, id)); return; }
+  if (!t) return;
+  if (!canPlace(id, t.dataset.sid)) {
+    const it = V.byId[id], b = it.kind === 'lab' && labBlocker(it, t.dataset.sid);
+    if (b) toast(`${it.label} cannot come before ${b.label}: a stream's labs keep their order.`);
+    return;
+  }
+  const sid = t.dataset.sid, unit = unitOf(id), k = t.classList.contains('ses') ? insertIndex(t, e.clientX).k : itemsIn(sid).filter(x => !unit.includes(x)).length;
+  let pushed = null, pulled = 0;
+  const from = placedIn(id);
+  commit(st => {
+    placeAt(st, id, sid, k);
+    if (V.byId[id].kind !== 'lab') return;
+    if (from && tkey(sid) < tkey(from)) pulled = pullLabs(st, V.byId[id], from, sid);
+    pushed = pushLabs(st, V.byId[id], sid);
+  });
+  if (pushed && pushed.moved) toast(`Later labs moved along to keep their order${pushed.out ? `; ${pushed.out} had no session left and went back to the store` : ''}.`);
+  else if (pulled) toast(`The ${pulled} lab${pulled === 1 ? '' : 's'} after it moved up with it.`);
+});
+/* put an item -- with its group -- into a session at position k (counted without the unit) */
+function placeAt(st, id, sid, k) {
+  const unit = unitOf(id);
+  const list = itemsIn(sid).filter(x => !unit.includes(x));
+  k = Math.max(0, Math.min(k, list.length));
+  while (k > 0 && k < list.length && V.groupOf[list[k]] && V.groupOf[list[k]] === V.groupOf[list[k - 1]]) k++;   // never inside another group
+  list.splice(k, 0, ...unit);
+  unit.forEach(x => {
+    const from = st.place[x] && st.place[x].sid;
+    if (from && from !== sid && V.ses[from]) V.ses[from] = V.ses[from].filter(y => y !== x);
+    st.place[x] = Object.assign(st.place[x] || {}, {sid});
+    if (from !== sid) delete st.place[x].min;          // a hand-set length belongs to its old session
+  });
+  list.forEach((x, i) => { st.place[x].i = i; });
+  V.ses[sid] = orderSession(list);                     // V follows, so several placements can run in one commit
+}
+function unplace(st, id) {
+  unitOf(id).forEach(x => { const p = st.place[x]; if (p && V.ses[p.sid]) V.ses[p.sid] = V.ses[p.sid].filter(y => y !== x); delete st.place[x]; });
+}
+/* after a lab is placed: later labs of its stream that would now come before it move along, in order,
+   to the stream's next empty lab sessions; those that find none go back to the store */
+function pushLabs(st, it, sid) {
+  let prev = tkey(sid), moved = 0, out = 0;
+  const later = V.items.filter(o => o.kind === 'lab' && o.stream === it.stream && o.seq > it.seq).sort((a, b) => a.seq - b.seq);
+  const slots = labSlots(st.design, it.stream);
+  // the chain shifts: a lab takes the next slot, empty or held by a later lab of its stream (which moves on in turn)
+  const takes = (x, o) => itemsIn(x.sid).every(y => y === o.id || (V.byId[y].kind === 'lab' && V.byId[y].stream === it.stream && V.byId[y].seq > o.seq));
+  for (const o of later) {
+    const p = placedIn(o.id);
+    if (!p) continue;
+    if (tkey(p) > prev) { prev = tkey(p); continue; }
+    const next = slots.find(x => tkey(x.sid) > prev && takes(x, o));
+    if (next) { placeAt(st, o.id, next.sid, 0); prev = tkey(next.sid); moved++; }
+    else { unplace(st, o.id); out++; moved++; }
+  }
+  return {moved, out};
+}
+/* a lab dragged to an earlier slot of its stream pulls the labs after it up by as many slots */
+function pullLabs(st, it, from, to) {
+  const slots = labSlots(st.design, it.stream), i0 = slots.findIndex(x => x.sid === from), i1 = slots.findIndex(x => x.sid === to);
+  if (i0 < 0 || i1 < 0 || i1 >= i0) return 0;
+  const d = i0 - i1, later = V.items.filter(o => o.kind === 'lab' && o.stream === it.stream && o.seq > it.seq).sort((a, b) => a.seq - b.seq);
+  let prev = tkey(to), n = 0;
+  for (const o of later) {
+    const p = placedIn(o.id);
+    if (!p) continue;
+    const k = slots.findIndex(x => x.sid === p), target = k >= 0 ? slots[k - d] : null;
+    if (!target || tkey(target.sid) <= prev || !itemsIn(target.sid).every(y => y === o.id || (V.byId[y].kind === 'lab' && V.byId[y].stream === it.stream && V.byId[y].seq > o.seq))) break;
+    placeAt(st, o.id, target.sid, 0); prev = tkey(target.sid); n++;
+  }
+  return n;
+}
+/* a stream's lab sessions for Auto-place and for the chain to move into: not the optional study
+   week, and with "in step", only the weeks in which every stream has a lab */
+function labSlots(D, key) {
+  const streams = V.sched.streams, weeks = {};
+  streams.forEach(s => { weeks[s.key] = new Set(V.sched.sessions.filter(x => x.kind === 'lab' && x.stream === s.key && !x.study).map(x => x.week)); });
+  const ok = w => !(streams.length > 1 && D.labsInStep !== false) || streams.every(s => weeks[s.key].has(w));
+  return V.sched.sessions.filter(x => x.kind === 'lab' && x.stream === key && !x.study && ok(x.week));
+}
+document.addEventListener('dblclick', e => {
+  const chip = e.target.closest('.chip[data-id], .asst .tile[data-id]');
+  if (chip) { const id = chip.dataset.id; commit(st => unplace(st, id)); return; }
+  const bd = e.target.closest('.bd');
+  if (bd) commit(st => { [bd.dataset.l, bd.dataset.r].forEach(id => { if (id && st.place[id]) delete st.place[id].min; }); });
+});
+document.addEventListener('click', e => {
+  const x = e.target.closest('[data-out]');
+  if (x) { const id = x.dataset.out; commit(st => unplace(st, id)); return; }
+  const t = e.target.closest('#store .tile.placed');
+  if (t) {
+    const chip = document.querySelector(`#grid [data-id="${CSS.escape(t.dataset.id)}"]`);
+    if (chip) { chip.scrollIntoView({block: 'center', behavior: 'smooth'}); chip.classList.remove('flash'); void chip.offsetWidth; chip.classList.add('flash'); }
+  }
+});
+
+/* the border between two pieces: drag to trade minutes in 5-minute steps */
+document.addEventListener('pointerdown', e => {
+  const bd = e.target.closest('.bd');
+  if (!bd) return;
+  e.preventDefault();
+  const sid = bd.dataset.sid, a = alloc(sid), L = a.rows.find(r => r.id === bd.dataset.l), R = bd.dataset.r ? a.rows.find(r => r.id === bd.dataset.r) : null;
+  const track = bd.parentElement, pxPerMin = track.getBoundingClientRect().width / Math.max(a.total, a.rows.reduce((s, r) => s + r.base, 0) + a.free);
+  const l0 = L.base, r0 = R ? R.base : a.free, x0 = e.clientX;
+  let last = 0;
+  bd.classList.add('on'); bd.setPointerCapture(e.pointerId);
+  const snap = hist.length;
+  hist.push(JSON.stringify(S));
+  const move = ev => {
+    let d = Math.round((ev.clientX - x0) / pxPerMin / 5) * 5;
+    d = Math.max(5 - l0, Math.min(r0 - (R ? 5 : 0), d));
+    if (d === last) return;
+    last = d;
+    S.place[L.id].min = l0 + d;
+    if (R) S.place[R.id].min = r0 - d;
+    derive(); paintGrid(); paintStatus();
+    const nb = document.querySelector(`.bd[data-sid="${sid}"][data-l="${CSS.escape(L.id)}"]`); nb && nb.classList.add('on');
+  };
+  const up = () => {
+    document.removeEventListener('pointermove', move); document.removeEventListener('pointerup', up);
+    if (!last) hist.length = snap; else { fut = []; save(); }
+    paint();
+  };
+  document.addEventListener('pointermove', move); document.addEventListener('pointerup', up);
+});
+
+/* =====================================================================
+   Auto-place and clear
+   ===================================================================== */
+function autoPlace() {
+  let placed = 0, left = 0;
+  commit(st => {
+    const D = st.design, per = Math.max(1, +D.perSession || 1);
+    const content = V.sched.sessions.filter(s => s.kind === 'content');
+    if (!content.length) return;
+    const isPlaced = id => unitOf(id).every(x => placedIn(x));
+    const put = (id, sid) => { placeAt(st, id, sid, 1e9); placed += unitOf(id).length; };
+    const lect = id => unitOf(id).some(x => ['lec', 'rev'].includes(V.byId[x].kind));
+    const reserved = new Set();
+    // 1. groups and items sent to the first or last session; a group without lectures keeps its session to itself
+    const anchored = [...V.groups.filter(g => g.auto === 'first' || g.auto === 'last').map(g => ({id: g.members[0].id, auto: g.auto})),
+      ...V.items.filter(it => it.kind === 'x' && !V.groupOf[it.id] && (it.auto === 'first' || it.auto === 'last')).map(it => ({id: it.id, auto: it.auto}))];
+    for (const a of anchored) {
+      const target = (a.auto === 'first' ? content[0] : content[content.length - 1]).sid;
+      if (!isPlaced(a.id)) put(a.id, target);
+      if (V.groupOf[a.id] && !lect(a.id)) reserved.add(placedIn(a.id) || target);
+    }
+    // 2. lectures and reviews in course order (a group of them as one unit that fills a session),
+    //    then items sent after the lectures; from the last one already placed onwards
+    const seq = [], seenG = new Set();
+    for (const it of V.items) {
+      if (it.kind !== 'lec' && it.kind !== 'rev') continue;
+      const g = V.groupOf[it.id];
+      if (!g) { seq.push({id: it.id, w: 1}); continue; }
+      if (seenG.has(g.id)) continue;
+      seenG.add(g.id);
+      if (g.auto !== 'first' && g.auto !== 'last') seq.push({id: it.id, w: per});
+    }
+    V.items.filter(it => it.kind === 'x' && !V.groupOf[it.id] && it.auto === 'after').forEach(it => seq.push({id: it.id, w: 1}));
+    const load = sid => {
+      let n = 0;
+      const seen = new Set();
+      itemsIn(sid).forEach(x => {
+        const g = V.groupOf[x], it = V.byId[x];
+        if (g) { if (!seen.has(g.id) && lect(x)) { seen.add(g.id); n += per; } }
+        else if (it.kind === 'lec' || it.kind === 'rev' || (it.kind === 'x' && it.auto === 'after')) n += 1;
+      });
+      return n;
+    };
+    // with tutorials declared, lectures go to lecture sessions and tutorials to tutorial sessions
+    const tuts = V.items.filter(it => it.kind === 'tut' && !V.groupOf[it.id]);
+    const withTut = tuts.length > 0 && content.some(s => s.atype === 'tutorial');
+    const lecSes = withTut ? content.filter(s => s.atype !== 'tutorial') : content;
+    let ci = 0;
+    seq.forEach(u => { const p = placedIn(u.id); if (p) { const i = lecSes.findIndex(s => s.sid === p); if (i >= 0) ci = Math.max(ci, i); } });
+    for (const u of seq) {
+      if (isPlaced(u.id)) continue;
+      while (ci < lecSes.length && (reserved.has(lecSes[ci].sid) || load(lecSes[ci].sid) >= per || (load(lecSes[ci].sid) > 0 && load(lecSes[ci].sid) + u.w > per))) ci++;
+      if (ci >= lecSes.length) { left += unitOf(u.id).length; continue; }
+      put(u.id, lecSes[ci].sid);
+    }
+    // tutorials, in order, one per tutorial session, after the last one already placed
+    if (withTut) {
+      const tses = content.filter(s => s.atype === 'tutorial' && !reserved.has(s.sid));
+      let ti = 0;
+      tuts.forEach(it => { const p = placedIn(it.id); if (p) { const i = tses.findIndex(s => s.sid === p); if (i >= 0) ti = Math.max(ti, i + 1); } });
+      for (const it of tuts) {
+        if (placedIn(it.id)) continue;
+        while (ti < tses.length && itemsIn(tses[ti].sid).some(x => V.byId[x].kind === 'tut')) ti++;
+        if (ti >= tses.length) { left++; continue; }
+        put(it.id, tses[ti].sid); ti++;
+      }
+    } else left += tuts.filter(it => !placedIn(it.id)).length;    // no tutorial sessions: they wait in the store
+    // 3. Gs and Qs that are spread: evenly over the sessions, one each, in order
+    for (const k of ['g', 'q']) {
+      if (!D.kinds[k].spread) continue;
+      const todo = V.items.filter(it => it.kind === k && !V.groupOf[it.id] && !placedIn(it.id));
+      const avail = content.filter(s => !reserved.has(s.sid) && !itemsIn(s.sid).some(x => V.byId[x].kind === k));
+      todo.forEach((it, j) => {
+        if (j >= avail.length) { left++; return; }
+        const idx = todo.length >= avail.length ? j : Math.floor((j + 0.5) * avail.length / todo.length);
+        put(it.id, avail[idx].sid);
+      });
+    }
+    // 4. labs: each stream in its order, through empty lab sessions (not the optional study week);
+    //    with "in step", only weeks in which every stream has a lab
+    for (const s of V.sched.streams) {
+      const labs = V.items.filter(x => x.kind === 'lab' && x.stream === s.key);
+      const slots = labSlots(D, s.key);
+      labs.forEach((it, i) => {
+        if (placedIn(it.id)) return;
+        const before = labs.slice(0, i).map(o => placedIn(o.id)).filter(Boolean).map(tkey).sort().pop() || '';
+        const after = labs.slice(i + 1).map(o => placedIn(o.id)).filter(Boolean).map(tkey).sort()[0] || '~';
+        const slot = slots.find(x => tkey(x.sid) > before && tkey(x.sid) < after && !itemsIn(x.sid).length);
+        if (slot) put(it.id, slot.sid); else left++;
+      });
+    }
+  });
+  toast(placed ? `Placed ${placed} item${placed === 1 ? '' : 's'}${left ? `; ${left} did not fit and stay in the store` : ''}.` : left ? `No free session left for ${left} item(s).` : 'Nothing left to place automatically.');
+}
+
+/* =====================================================================
+   Designer dialog
+   ===================================================================== */
+let DR = null;   // the design being edited
+const dlg = $('#designdlg');
+function stepper(key, val, min, max) {
+  return `<span class="stepper" data-step="${key}" data-min="${min}" data-max="${max}"><button type="button" data-d="-1" aria-label="Fewer">−</button><b>${val}</b><button type="button" data-d="1" aria-label="More">+</button></span>`;
+}
+const csw = (key, colour, grad) => `<button type="button" class="csw" data-col="${key}" style="--c:${colour}${grad ? ';background:' + gradCss(grad) : ''}" title="Colour" aria-label="Choose a colour"></button>`;
+function lectureTitles(prefix, count, titles, colour, key) {
+  let h = '';
+  for (let l = 1; l <= count; l++) {
+    const id = prefix + l, p = paintOf((DR.paint || {})[id]), it = Object.assign({colour}, p || {});
+    h += `<label class="lt"><span class="tile${gradCls(it)}${p ? ' own' : ''}" style="${colVars(it)}" data-col="it:${id}" title="${p ? `${id} has its own ${p.grad ? 'gradient' : 'colour'}: click to change or go back to the ${key === 'flat' ? 'lecture' : 'unit'} colour` : `Click to give ${id} its own colour or a gradient`}">${id}</span><input type="text" data-title="${key}:${l - 1}" value="${esc((titles || [])[l - 1] || '')}" placeholder="title (optional)"></label>`;
+  }
+  return `<div class="lts">${h}</div>`;
+}
+const POS_OPT = (v, attr) => `<select ${attr} title="Where in a session it goes">${[['start', 'opens the session'], ['any', 'anywhere'], ['end', 'closes the session']].map(([k, t]) => `<option value="${k}"${v === k ? ' selected' : ''}>${t}</option>`).join('')}</select>`;
+const AUTO_OPT = (v, attr, kinds) => `<select ${attr} title="Where Auto-place puts it">${kinds.map(([k, t]) => `<option value="${k}"${v === k ? ' selected' : ''}>${t}</option>`).join('')}</select>`;
+/* tutorials in the designer: one tile per number up to the last one used; click a tile to skip
+   its number (the tutorial count stays, the numbers after it move up by one) */
+function tutorialTitles(prefix, count, skip, titles, colour, key) {
+  const nums = tutNumbers(count, skip), last = Math.max(0, ...nums, ...(skip || []).filter(k => k <= (nums[nums.length - 1] || 0)));
+  let h = '';
+  for (let k = 1; k <= last; k++) {
+    const sk = (skip || []).includes(k);
+    h += `<label class="lt"><span class="tile sk${sk ? ' skipped' : ''}" style="--c:${colour}" data-tskip="${key}:${k}" title="${sk ? `${prefix}${k} is skipped: click to use the number again` : `Click to skip the number ${prefix}${k} (the tutorials after it are renumbered)`}">${prefix}${k}</span>`
+      + (sk ? `<span class="skipnote">number skipped</span>` : `<input type="text" data-ttitle="${key}:${k}" value="${esc((titles || {})[k] || '')}" placeholder="title (optional)">`) + `</label>`;
+  }
+  return h ? `<div class="lts">${h}</div>` : '';
+}
+/* which lecture and tutorial days the calendar takes away, to help line the numbers up */
+function lostDays() {
+  const out = {lecture: [], tutorial: []};
+  V.sched.weeks.forEach(w => !w.brk && w.days.forEach(d => d.blocks.forEach(b => {
+    if (b.type === 'lost' && out[b.atype]) out[b.atype].push(`wk ${w.n} (${dshort(d.date)}, ${b.why})`);
+  })));
+  return out;
+}
+function openDesign() {
+  DR = normaliseDesign(clone(S.design));
+  if (!DR.contentTypes) DR.contentTypes = ['lecture', 'tutorial'];
+  $('#dSub').textContent = `${S.course} ${S.year} S${S.sem}`;
+  renderDesign();
+  dlg.showModal();
+}
+function renderDesign() {
+  const D = DR, h = [];
+  while (D.units.length < D.unitCount) { const n = D.units.length + 1; D.units.push({n, title: '', colour: PALETTE[(n - 1) % 8], count: 5, review: true, titles: []}); }
+  h.push(`<div class="dsec"><h3>Lectures<span class="sp"></span><label class="switch"><input type="checkbox" id="dUseUnits"${D.useUnits ? ' checked' : ''}><span class="knob"></span>Organise in units</label>
+    ${D.useUnits ? `<span>Units ${stepper('unitCount', D.unitCount, 1, 12)}</span>` : ''}</h3>`);
+  const hasTutSes = termMeetings(S.tt.meetings, S.sem).some(m => m.atype === 'tutorial');
+  if (D.useUnits) {
+    h.push(`<div class="drow u6 hdr"><span></span><span>Unit</span><span>Title (optional)</span><span>Lectures</span><span>Tutorials</span><span>Review</span></div>`);
+    D.units.slice(0, D.unitCount).forEach((u, i) => {
+      const tn = tutNumbers(u.tutCount, u.tutSkip);
+      h.push(`<div class="drow u6">${csw('unit:' + i, u.colour)}<span class="nm">Unit ${u.n}<small>U${u.n}L1–U${u.n}L${u.count}${tn.length ? ` · U${u.n}T${tn[0]}–T${tn[tn.length - 1]}` : ''}</small></span><input type="text" data-utitle="${i}" value="${esc(u.title)}" placeholder="e.g. Electrostatics">
+        ${stepper('unit:' + i, u.count, 0, 40)}${stepper('ut:' + i, u.tutCount || 0, 0, 40)}<label class="chk"><input type="checkbox" data-review="${i}"${u.review ? ' checked' : ''}>${esc((D.reviewLabel || 'REVIEW {n}').replace('{n}', u.n))}</label></div>`);
+      h.push(lectureTitles(`U${u.n}L`, u.count, u.titles, u.colour, 'unit:' + i));
+      h.push(tutorialTitles(`U${u.n}T`, u.tutCount || 0, u.tutSkip, u.tutTitles, u.colour, 'ut:' + i));
+    });
+  } else {
+    const ft = D.flatTut, tn = tutNumbers(ft.count, ft.skip);
+    h.push(`<div class="drow">${csw('flat', D.flat.colour)}<span class="nm">Lectures<small>L1–L${D.flat.count}</small></span><span class="help">Numbered L1, L2 … in teaching order.</span>${stepper('flat', D.flat.count, 0, 80)}<span></span></div>`);
+    h.push(lectureTitles('L', D.flat.count, D.flat.titles, D.flat.colour, 'flat'));
+    h.push(`<div class="drow">${csw('flatTut', ft.colour)}<span class="nm">Tutorials<small>${tn.length ? `T${tn[0]}–T${tn[tn.length - 1]}` : 'none'}</small></span><span class="help">Numbered T1, T2 …; click a number below to skip it.</span>${stepper('ft', ft.count, 0, 80)}<span></span></div>`);
+    h.push(tutorialTitles('T', ft.count, ft.skip, ft.titles, ft.colour, 'ft'));
+  }
+  if (hasTutorials(D) || hasTutSes) {
+    const lost = lostDays();
+    h.push(`<div class="lostdays">${hasTutSes ? '' : '<b>No tutorial sessions</b> in this timetable: declared tutorials stay in the store. '}`
+      + `Lost this semester: <b>lectures</b> ${lost.lecture.length ? lost.lecture.join(', ') : 'none'}; <b>tutorials</b> ${lost.tutorial.length ? lost.tutorial.join(', ') : 'none'}. `
+      + `To keep T and L numbers in step, click the tutorial number of a lost day to skip it. With tutorials declared, Auto-place puts lectures in lecture sessions and tutorials in tutorial sessions.</div>`);
+  }
+  h.push(`<div class="help" style="margin:.2rem 0 0 2.4rem">Lectures and reviews share a session's time equally (on a 5-minute grid) unless you drag the border between them. Auto-place puts ${stepper('perSession', D.perSession || 1, 1, 6)} per session.</div></div>`);
+  const K = D.kinds;
+  h.push(`<div class="dsec"><h3>Assessments &amp; short pieces</h3>
+    <div class="drow hdr"><span></span><span>Kind</span><span>Where it goes</span><span>Number</span><span>Length</span></div>
+    <div class="drow">${csw('ct', K.ct.colour)}<span class="nm">Class tests<small>CT1, CT2 …</small></span><span class="help">Into a lecture or tutorial session</span>${stepper('ct', K.ct.count, 0, 20)}<span class="mins"><input type="number" data-min="ct" min="5" step="5" value="${K.ct.min}"> min</span></div>
+    <div class="drow">${csw('tht', K.tht.colour)}<span class="nm">Take-home tests<small>THT1, THT2 …</small></span><span class="help">Into a week's Assessment cell</span>${stepper('tht', K.tht.count, 0, 20)}<span></span></div>
+    <div class="drow">${csw('g', K.g.colour)}<span class="nm">Gs<small>G1, G2 …</small></span><span class="ctl2">${POS_OPT(K.g.pos, 'data-pos="g"')}<label class="chk" title="Auto-place spreads them over the sessions, one each"><input type="checkbox" data-spread="g"${K.g.spread ? ' checked' : ''}>spread</label></span>${stepper('g', K.g.count, 0, 60)}<span class="mins"><input type="number" data-min="g" min="5" step="5" value="${K.g.min}"> min</span></div>
+    <div class="drow">${csw('q', K.q.colour)}<span class="nm">Qs<small>Q1, Q2 …</small></span><span class="ctl2">${POS_OPT(K.q.pos, 'data-pos="q"')}<label class="chk" title="Auto-place spreads them over the sessions, one each"><input type="checkbox" data-spread="q"${K.q.spread ? ' checked' : ''}>spread</label></span>${stepper('q', K.q.count, 0, 60)}<span class="mins"><input type="number" data-min="q" min="5" step="5" value="${K.q.min}"> min</span></div>
+    <div class="help" style="margin:.3rem 0 0 2.4rem">Each one is its own numbered item in the store. "Opens the session": wherever it is dropped, it goes first in its session (after anything else that opens it); "closes": last. "Spread": Auto-place gives them one session each, evenly from first to last.</div></div>`);
+  // other items: made here or in the store
+  const AUTO_X = [['none', 'Auto-place: leaves it'], ['first', 'first session'], ['last', 'last session'], ['after', 'after the lectures']];
+  h.push(`<div class="dsec"><h3>Other items<span class="sp"></span><button type="button" class="btn" data-xadd>+ Item</button></h3>
+    ${(D.custom || []).length ? `<div class="drow hdr"><span></span><span>Label</span><span>In a session · Auto-place</span><span>Length</span><span></span></div>` : '<div class="help" style="margin-left:2.4rem">None yet: INTRO, CLOSE, a guest talk… They go into lecture and tutorial sessions.</div>'}
+    ${(D.custom || []).map((c, i) => `<div class="drow">${csw('x:' + i, c.colour || '#6B6B6B', (paintOf((D.paint || {})[c.id]) || {}).grad)}<input type="text" data-xlabel="${i}" value="${esc(c.label)}" maxlength="16">
+      <span class="ctl2">${POS_OPT(c.pos, `data-xpos="${i}"`)}${AUTO_OPT(c.auto, `data-xauto="${i}"`, AUTO_X)}</span>
+      <span class="mins"><input type="number" data-xmin="${i}" min="5" step="5" value="${c.min || ''}" placeholder="share"> min</span><button type="button" class="x" data-xdel="${i}" title="Remove ${esc(c.label)}">×</button></div>`).join('')}</div>`);
+  // groups: pieces that always share one session, in this order, and move together
+  const all = buildItems(D, V.sched.streams).filter(it => it.kind !== 'lab' && it.kind !== 'tht'), lab = id => (all.find(it => it.id === id) || {label: id}).label;
+  const used = new Set(D.groups.flatMap(g => g.members.map(m => m.id)));
+  const AUTO_G = [['none', 'Auto-place: with the lectures'], ['first', 'first session'], ['last', 'last session']];
+  h.push(`<div class="dsec"><h3>Groups<span class="sp"></span><button type="button" class="btn" data-gnew>+ Group</button></h3>
+    <div class="help" style="margin-left:2.4rem">Pieces made above that always share one session, in this order, and move together (e.g. U5L7 + U5L8 + REVIEW 5, or G11 + G12 + CLOSE on the last day). A length left blank is the piece's usual one; "rest" takes what is left of the session.</div>
+    ${D.groups.map((g, gi) => `<div class="gpr"><div class="gh2"><b>Group ${gi + 1}</b>${AUTO_OPT(g.auto, `data-gauto="${gi}"`, AUTO_G)}<span class="sp"></span><button type="button" class="x" data-gdel="${gi}" title="Remove this group">×</button></div>
+      <div class="mems">${g.members.map((m, mi) => { const it = all.find(x => x.id === m.id); return `${mi ? '<span class="ar">+</span>' : ''}<span class="gm"><span class="tile${gradCls(it)}" style="${it ? colVars(it) : '--c:#999'};cursor:default">${esc(lab(m.id))}</span><input type="number" min="5" step="5" data-gmin="${gi}:${mi}" value="${m.min ?? ''}" placeholder="usual"${m.rest ? ' disabled' : ''}>min<label><input type="checkbox" data-grest="${gi}:${mi}"${m.rest ? ' checked' : ''}>rest</label><button type="button" class="x" data-gmdel="${gi}:${mi}" title="Take ${esc(lab(m.id))} out">×</button></span>`; }).join('')}
+        <select data-gadd="${gi}"><option value="">+ piece…</option>${all.filter(it => !used.has(it.id)).map(it => `<option value="${esc(it.id)}">${esc(it.label)}</option>`).join('')}</select></div>
+      ${g.members.length < 2 ? '<div class="help">A group needs at least two pieces.</div>' : ''}</div>`).join('')}</div>`);
+  const streams = V.sched.streams;
+  h.push(`<div class="dsec"><h3>Labs</h3>
+    <div class="drow" style="grid-template-columns:1.9rem 7.5rem minmax(0,1fr)">${csw('lab', D.labColour)}<span class="nm">In running order<small>${streams.length ? streams.length + ' stream' + (streams.length > 1 ? 's' : '') + ': ' + streams.map(s => s.day + ' ' + s.section).join(', ') : 'no labs in the timetable'}</small></span>
+      <input type="text" id="dLabs" value="${esc(D.labs.join(' '))}" placeholder="e.g. QUCS 1A 1B 1C 2A 2B 2C"></div>
+    <div class="chkrow" style="margin:.35rem 0 0 2.4rem"><label class="switch"><input type="checkbox" id="dStudy"${D.studyWeekLabs ? ' checked' : ''}><span class="knob"></span>Study-week lab slots</label><label class="switch" title="Auto-place uses only the weeks in which every stream has a lab, so the streams do the same lab in the same week"><input type="checkbox" id="dInStep"${D.labsInStep !== false ? ' checked' : ''}><span class="knob"></span>Keep streams in step</label>
+      <span class="help">Each stream does every lab, always in this order: a lab cannot be dropped before an earlier one, and later ones move along. Separate names with spaces or commas; a name may repeat.</span></div></div>`);
+  const present = [...new Set(termMeetings(S.tt.meetings, S.sem).map(m => m.atype))].filter(t => t !== 'lab');
+  h.push(`<div class="dsec"><h3>Sessions that carry content</h3><div class="chkrow">${present.map(t => `<label><input type="checkbox" data-ctype="${t}"${D.contentTypes.includes(t) ? ' checked' : ''}> ${typeName(t)}s</label>`).join('') || '<span class="help">None in the timetable.</span>'}
+    <span class="help">Activities in this course's timetable for Semester ${S.sem}.</span></div></div>`);
+  $('#dBody').innerHTML = h.join('');
+  const n = buildItems(D, streams).length;
+  $('#dNote').textContent = `${n} items in the store with this design.`;
+}
+function readDesignInputs() {   // text fields are read as they are typed; this catches the rest
+  const D = DR;
+  $$('[data-utitle]').forEach(i => { D.units[+i.dataset.utitle].title = i.value.trim(); });
+  $$('[data-title]').forEach(i => { const [k, l] = i.dataset.title.split(/:(?=\d+$)/), tgt = k === 'flat' ? D.flat : D.units[+k.split(':')[1]]; (tgt.titles = tgt.titles || [])[+l] = i.value.trim(); });
+  $$('[data-review]').forEach(i => { D.units[+i.dataset.review].review = i.checked; });
+  $$('[data-ttitle]').forEach(i => { const [key, num] = i.dataset.ttitle.split(/:(?=\d+$)/), tgt = key === 'ft' ? D.flatTut.titles : (D.units[+key.slice(3)].tutTitles = D.units[+key.slice(3)].tutTitles || {}); if (i.value.trim()) tgt[num] = i.value.trim(); else delete tgt[num]; });
+  $$('[data-min]').forEach(i => { const v = parseInt(i.value, 10); if (v > 0) D.kinds[i.dataset.min].min = Math.round(v / 5) * 5; });
+  const labs = $('#dLabs'); if (labs) D.labs = labs.value.split(/[\s,;]+/).map(x => x.trim()).filter(Boolean);
+  const st = $('#dStudy'); if (st) D.studyWeekLabs = st.checked;
+  const ins = $('#dInStep'); if (ins) D.labsInStep = ins.checked;
+  $$('[data-pos]').forEach(i => { D.kinds[i.dataset.pos].pos = i.value; });
+  $$('[data-spread]').forEach(i => { D.kinds[i.dataset.spread].spread = i.checked; });
+  $$('[data-xlabel]').forEach(i => { const v = i.value.trim().toUpperCase(); if (v) D.custom[+i.dataset.xlabel].label = v; });
+  $$('[data-xpos]').forEach(i => { D.custom[+i.dataset.xpos].pos = i.value; });
+  $$('[data-xauto]').forEach(i => { D.custom[+i.dataset.xauto].auto = i.value; });
+  $$('[data-xmin]').forEach(i => { const v = parseInt(i.value, 10); D.custom[+i.dataset.xmin].min = v > 0 ? Math.round(v / 5) * 5 : null; });
+  $$('[data-gauto]').forEach(i => { D.groups[+i.dataset.gauto].auto = i.value; });
+  $$('[data-gmin]').forEach(i => { const [g, m] = i.dataset.gmin.split(':').map(Number), v = parseInt(i.value, 10); D.groups[g].members[m].min = v > 0 ? Math.round(v / 5) * 5 : null; });
+  $$('[data-grest]').forEach(i => { const [g, m] = i.dataset.grest.split(':').map(Number); D.groups[g].members[m].rest = i.checked; });
+  const ct = $$('[data-ctype]'); if (ct.length) D.contentTypes = ct.filter(i => i.checked).map(i => i.dataset.ctype);
+  const uu = $('#dUseUnits'); if (uu) D.useUnits = uu.checked;
+}
+$('#dBody').addEventListener('click', e => {
+  const b = e.target.closest('.stepper button');
+  if (b) {
+    readDesignInputs();
+    const st = b.closest('.stepper'), k = st.dataset.step, d = +b.dataset.d, lo = +st.dataset.min, hi = +st.dataset.max;
+    const get = () => k === 'unitCount' ? DR.unitCount : k === 'perSession' ? (DR.perSession || 1) : k === 'flat' ? DR.flat.count : k === 'ft' ? DR.flatTut.count
+      : k.startsWith('ut:') ? DR.units[+k.slice(3)].tutCount || 0 : k.startsWith('unit:') ? DR.units[+k.slice(5)].count : DR.kinds[k].count;
+    const v = Math.max(lo, Math.min(hi, get() + d));
+    if (k === 'unitCount') DR.unitCount = v; else if (k === 'perSession') DR.perSession = v; else if (k === 'flat') DR.flat.count = v;
+    else if (k === 'ft') DR.flatTut.count = v; else if (k.startsWith('ut:')) DR.units[+k.slice(3)].tutCount = v;
+    else if (k.startsWith('unit:')) DR.units[+k.slice(5)].count = v; else DR.kinds[k].count = v;
+    renderDesign();
+    return;
+  }
+  const c = e.target.closest('[data-col]');
+  if (c) { e.preventDefault(); readDesignInputs(); openPalette(c, c.dataset.col); return; }
+  const sk = e.target.closest('[data-tskip]');
+  if (sk) {                                   // skip a tutorial number, or use it again
+    e.preventDefault();
+    readDesignInputs();
+    const [key, num] = sk.dataset.tskip.split(/:(?=\d+$)/), k = +num;
+    const tgt = key === 'ft' ? DR.flatTut : DR.units[+key.slice(3)], field = key === 'ft' ? 'skip' : 'tutSkip';
+    const list = new Set(tgt[field] || []);
+    list.has(k) ? list.delete(k) : list.add(k);
+    tgt[field] = [...list].sort((a, b) => a - b);
+    renderDesign(); return;
+  }
+  const a = e.target.closest('[data-xadd],[data-xdel],[data-gnew],[data-gdel],[data-gmdel]');
+  if (!a) return;
+  readDesignInputs();
+  const D = DR;
+  if (a.matches('[data-xadd]')) {
+    const n = D.custom.reduce((m, x) => Math.max(m, +x.id.slice(1) || 0), 0) + 1;
+    D.custom.push({id: `X${n}`, label: `ITEM${n}`, min: null, colour: '#6B6B6B', pos: 'any', auto: 'none'});
+  } else if (a.matches('[data-xdel]')) D.custom.splice(+a.dataset.xdel, 1);
+  else if (a.matches('[data-gnew]')) { const n = D.groups.reduce((m, g) => Math.max(m, +String(g.id).replace(/\D/g, '') || 0), 0) + 1; D.groups.push({id: `GR${n}`, members: [], auto: 'none'}); }
+  else if (a.matches('[data-gdel]')) D.groups.splice(+a.dataset.gdel, 1);
+  else { const [g, m] = a.dataset.gmdel.split(':').map(Number); D.groups[g].members.splice(m, 1); }
+  renderDesign();
+});
+$('#dBody').addEventListener('change', e => {
+  if (e.target.matches('[data-gadd]')) {
+    readDesignInputs();
+    if (e.target.value) DR.groups[+e.target.dataset.gadd].members.push({id: e.target.value, min: null, rest: false});
+    renderDesign(); return;
+  }
+  if (e.target.matches('[data-grest]') && e.target.checked) {       // one piece per group takes the rest
+    const [g] = e.target.dataset.grest.split(':');
+    $$(`[data-grest^="${g}:"]`).forEach(i => { if (i !== e.target) i.checked = false; });
+  }
+  if (e.target.id === 'dUseUnits' || e.target.matches('[data-review],[data-grest]')) { readDesignInputs(); renderDesign(); }
+});
+$('#dForm').addEventListener('submit', e => {
+  e.preventDefault();
+  readDesignInputs();
+  const nd = DR;
+  nd.groups = nd.groups.filter(g => g.members.length >= 2);           // a group of one is no group
+  commit(st => { st.design = nd; });
+  dlg.close();
+  toast('Design applied. Items that no longer exist left the plan; everything else stayed where it was.');
+});
+$$('[data-close]', dlg).forEach(b => b.onclick = () => dlg.close());
+
+/* palette */
+// the colour a lecture has when it has none of its own: its unit's, or the flat list's
+const baseOf = id => { const m = /^U(\d+)L/.exec(id); return m ? (DR.units[+m[1] - 1] || {}).colour || PALETTE[0] : DR.flat.colour; };
+const colourOf = key => key.startsWith('it:') ? ((paintOf((DR.paint || {})[key.slice(3)]) || {}).colour || baseOf(key.slice(3))) : key === 'flatTut' ? DR.flatTut.colour : key === 'flat' ? DR.flat.colour : key === 'lab' ? DR.labColour : key.startsWith('unit:') ? DR.units[+key.slice(5)].colour : key.startsWith('x:') ? DR.custom[+key.slice(2)].colour || '#6B6B6B' : DR.kinds[key].colour;
+function setColour(key, hex) {
+  DR.paint = DR.paint || {};
+  if (key.startsWith('it:')) { if (hex) DR.paint[key.slice(3)] = hex; else delete DR.paint[key.slice(3)]; renderDesign(); return; }
+  // a custom item: a gradient is kept in design.paint, a plain colour in the item (and clears the gradient)
+  if (key.startsWith('x:') && hex && hex.startsWith('grad:')) { DR.paint[DR.custom[+key.slice(2)].id] = hex; renderDesign(); return; }
+  if (key.startsWith('x:')) delete DR.paint[DR.custom[+key.slice(2)].id];
+  if (key === 'flat') DR.flat.colour = hex; else if (key === 'flatTut') DR.flatTut.colour = hex; else if (key === 'lab') DR.labColour = hex;
+  else if (key.startsWith('x:')) DR.custom[+key.slice(2)].colour = hex;
+  else if (key.startsWith('unit:')) DR.units[+key.slice(5)].colour = hex; else DR.kinds[key].colour = hex;
+  renderDesign();
+}
+function openPalette(anchor, key) {
+  const pp = $('#palpop'), cur = colourOf(key).toLowerCase();
+  // a single piece (a lecture, a custom item) can also take a gradient, and a lecture can go back to its unit's colour
+  const one = key.startsWith('it:') || key.startsWith('x:');
+  const id = key.startsWith('it:') ? key.slice(3) : key.startsWith('x:') ? DR.custom[+key.slice(2)].id : null;
+  const own = id ? (DR.paint || {})[id] : null, curGrad = own && own.startsWith('grad:') ? own.slice(5) : null;
+  pp.innerHTML = `<div class="pal">${one ? `<h4>${esc(key.startsWith('it:') ? id : DR.custom[+key.slice(2)].label)}: colour</h4>` : ''}${PALETTE.map(x => `<button type="button" class="sw${!curGrad && x.toLowerCase() === cur ? ' on' : ''}" style="--c:${x}" data-hex="${x}" title="${x}"></button>`).join('')}<button type="button" class="sw custom" data-hex="custom" title="Custom colour…"></button>`
+    + (one ? `<h4>Gradient</h4>${Object.keys(GRADS).map(k => `<button type="button" class="sw gr${curGrad === k ? ' on' : ''}" style="--g:${gradCss(k)}" data-hex="grad:${k}" title="${esc(GRADS[k].name)}"></button>`).join('')}` : '')
+    + (key.startsWith('it:') && own ? `<button type="button" class="btn quiet reset" data-hex="">Back to the ${id.startsWith('U') ? 'unit' : 'lecture'} colour</button>` : '') + `</div>`;
+  const r = anchor.getBoundingClientRect();
+  pp.style.left = Math.min(r.left, innerWidth - 330) + 'px'; pp.style.top = (r.bottom + 6) + 'px';
+  pp.classList.add('on');
+  dlg.appendChild(pp);         // inside the modal, so it sits above it and takes clicks
+  pp.onclick = ev => {
+    const sw = ev.target.closest('.sw, .reset'); if (!sw) return;
+    ev.stopPropagation();
+    if (sw.dataset.hex === 'custom') { const ci = $('#customColor'); ci.value = cur; ci.oninput = () => setColour(key, ci.value); ci.click(); }
+    else setColour(key, sw.dataset.hex);
+    pp.classList.remove('on');
+  };
+}
+dlg.addEventListener('click', e => { if (!e.target.closest('#palpop') && !e.target.closest('[data-col]')) $('#palpop').classList.remove('on'); });
+
+/* =====================================================================
+   Calendar export (.ics) -- the same events and UIDs as ics_export.py
+   ===================================================================== */
+const TZID = 'Australia/Sydney', UID_HOST = 'zeit-course-scheduler';
+const VTIMEZONE = ['BEGIN:VTIMEZONE', `TZID:${TZID}`, `X-LIC-LOCATION:${TZID}`, 'BEGIN:STANDARD', 'DTSTART:19700405T030000', 'RRULE:FREQ=YEARLY;BYMONTH=4;BYDAY=1SU',
+  'TZOFFSETFROM:+1100', 'TZOFFSETTO:+1000', 'TZNAME:AEST', 'END:STANDARD', 'BEGIN:DAYLIGHT', 'DTSTART:19701004T020000', 'RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=1SU',
+  'TZOFFSETFROM:+1000', 'TZOFFSETTO:+1100', 'TZNAME:AEDT', 'END:DAYLIGHT', 'END:VTIMEZONE'];
+const icsEsc = s => String(s).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+function fold(line) {
+  const out = []; let cur = '', size = 0;
+  for (const ch of line) { const n = new TextEncoder().encode(ch).length; if (size + n > 75) { out.push(cur); cur = ' '; size = 1; } cur += ch; size += n; }
+  out.push(cur); return out;
+}
+const ymd = iso => iso.replace(/-/g, '');
+const local = (iso, t) => `${ymd(iso)}T${String(Math.floor(hm(t) / 60)).padStart(2, '0')}${String(hm(t) % 60).padStart(2, '0')}00`;
+function calendarEvents(cal, weeks) {
+  const sem = `S${cal.semester}`, t0 = cal.teaching_start, t1 = cal.teaching_end, b0 = cal.break_start, b1 = cal.break_end;
+  const later = (cal.sessions || []).filter(s => s.end && /study|exam/i.test(s.session)).map(s => s.end).filter(d => d >= t1);
+  const last = [t1, ...later].sort().pop(), ev = [];
+  const add = (key, first, final, summary, description) => ev.push({uid: `unsw-canberra-${key}-${first}`, summary, allDay: true, start: first, end: addDays(final, 1), description: description || '', categories: ['UNSW Canberra calendar']});
+  const taught = weeks.filter(w => !w.brk && !w.study);
+  taught.forEach(w => add('week', w.monday, addDays(w.monday, 4), `${sem} Week ${w.n}`, `Teaching week ${w.n} of ${taught.length}, Semester ${cal.semester} ${cal.year}`));
+  if (b0 && b1) {
+    const before = taught.filter(w => w.monday < b0).map(w => w.n), after = taught.filter(w => w.monday > b1).map(w => w.n);
+    const between = before.length && after.length ? `Between teaching weeks ${before[before.length - 1]} and ${after[0]}. ` : '';
+    add('orange-book', b0, b1, 'Orange Book period (mid-semester break)', `${between}No classes. On the UNSW academic calendar as the mid-semester break, ${dshort(b0)} - ${dshort(b1)}.`);
+  }
+  for (const x of cal.compensated) {
+    const src = x.date, dst = x.comp_date;
+    if (!((t0 <= src && src <= t1) || (t0 <= dst && dst <= t1))) continue;
+    const sdow = DOW_FULL[dowOf(src)], ddow = DOW_FULL[dowOf(dst)];
+    add('compensated', src, src, `${x.event} (classes move to ${dshort(dst)})`, `Compensated: the ${sdow} classes are held on ${dshort(dst)} instead, at their usual times.`);
+    add('compensation', dst, dst, `${sdow} timetable (for ${x.event} ${dshort(src)})`, `Compensation day: the ${sdow} classes of ${dshort(src)} (${x.event}) are held today. The usual ${ddow} classes are not held.`);
+  }
+  for (const x of cal.noncompensated) {
+    const d = x.date;
+    if (!(t0 <= d && d <= last)) continue;
+    const wd = (new Date(D0(d)).getUTCDay() + 6) % 7 < 5, teaching = d <= t1 && wd && !(b0 && b1 && b0 <= d && d <= b1);
+    add('holiday', d, d, x.event + (teaching ? ' (no classes)' : ''), teaching ? 'Not compensated: classes on this day are not held.' : '');
+  }
+  for (const s of cal.sessions || []) if (s.start && s.end && /study|exam/i.test(s.session)) add('session', s.start, s.end, s.session);
+  return ev;
+}
+function classEvents() {
+  const tag = `${S.course}-${S.year}-Z${S.sem}`, ev = [];
+  const dayOf = {};
+  V.sched.weeks.forEach(w => !w.brk && w.days.forEach(d => { dayOf[d.date] = d; }));
+  for (const s of V.sched.sessions) {
+    const ids = itemsIn(s.sid);
+    if (s.study && !ids.length) continue;       // an optional slot nobody used
+    const day = dayOf[s.date], desc = [`Week ${s.week}${s.study ? ' (study week)' : ''} - ${typeName(s.atype)} ${s.section || ''}`.trim()];
+    if (day && day.status === 'swap') desc.push(`Compensation day: the ${DOW_FULL[day.runs]} timetable runs today, for ${day.src.event} ${dshort(day.src.date)}. The usual ${DOW_FULL[day.dow]} classes are not held.`);
+    let summary, uid;
+    const labels = ids.map(id => shownLabel(V.byId[id], s.sid));
+    if (s.kind === 'lab') {
+      const [sd, sec] = [s.stream.split('-')[0], s.stream.split('-').slice(1).join('-')];
+      uid = `${tag}-lab-${s.stream}-w${String(s.week).padStart(2, '0')}`;
+      summary = labels.length ? `${S.course} Lab ${labels.join(' + ')} (${sd} ${sec})` : `${S.course} Lab (${sd} ${sec}) - no lab planned`;
+    } else {
+      uid = `${tag}-${s.sid}`;
+      summary = `${S.course} ${typeName(s.atype)}: ${labels.length ? labels.join(', ') : 'free'}`;
+    }
+    if (ids.length) {
+      const a = alloc(s.sid); let t = hm(s.start);
+      desc.push('Planned:');
+      a.rows.forEach(r => { const it = V.byId[r.id]; desc.push(`  ${fmtT(t)}-${fmtT(t + r.base)}  ${shownLabel(it, s.sid)}${it.title ? ' - ' + it.title : ''}`); t += r.base; });
+    } else if (s.kind === 'lab') desc.push('Planned: nothing in this session');
+    if (s.room) desc.push(`Room: ${s.room}`);
+    ev.push({uid, summary, start: local(s.date, s.start), end: local(s.date, s.end), location: s.location || s.room || '', description: desc.join('\n'), categories: [S.course, typeName(s.atype)]});
+  }
+  // take-home tests: an all-day marker over their week
+  for (const a of V.asst) for (const id of itemsIn(a.sid)) {
+    const w = V.sched.weeks.find(x => x.n === a.week), it = V.byId[id];
+    ev.push({uid: `${tag}-asst-${id}`, summary: `${S.course} ${it.label}${it.title && it.title !== it.label ? ' (' + it.title + ')' : ''} - week ${a.week}`, allDay: true, start: w.monday, end: addDays(w.monday, 5),
+      description: `${it.title || it.label}, set in teaching week ${a.week}.`, categories: [S.course, 'Assessment']});
+  }
+  return ev;
+}
+function buildIcs() {
+  const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z');
+  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//zeit_course_scheduler//course planner ICS//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
+    `X-WR-CALNAME:${icsEsc(`${S.course} ${S.year} Z${S.sem}`)}`, `X-WR-TIMEZONE:${TZID}`];
+  if (S.tt.title) lines.push(`X-WR-CALDESC:${icsEsc(S.course + ' ' + S.tt.title)}`);
+  lines.push(...VTIMEZONE);
+  const cmp = (a, b) => (a.start < b.start ? -1 : a.start > b.start ? 1 : a.uid < b.uid ? -1 : 1);
+  const general = calendarEvents(calOf(S), V.sched.weeks).sort(cmp), classes = classEvents().sort(cmp);
+  for (const e of [...general, ...classes]) {
+    lines.push('BEGIN:VEVENT', `UID:${e.uid}@${UID_HOST}`, `DTSTAMP:${stamp}`);
+    if (e.allDay) lines.push(`DTSTART;VALUE=DATE:${ymd(e.start)}`, `DTEND;VALUE=DATE:${ymd(e.end)}`, 'TRANSP:TRANSPARENT');
+    else lines.push(`DTSTART;TZID=${TZID}:${e.start}`, `DTEND;TZID=${TZID}:${e.end}`, 'TRANSP:OPAQUE');
+    lines.push(`SUMMARY:${icsEsc(e.summary)}`);
+    if (e.location) lines.push(`LOCATION:${icsEsc(e.location)}`);
+    if (e.description) lines.push(`DESCRIPTION:${icsEsc(e.description)}`);
+    lines.push('CATEGORIES:' + e.categories.map(icsEsc).join(','), 'END:VEVENT');
+  }
+  lines.push('END:VCALENDAR');
+  return {text: lines.flatMap(fold).join('\r\n') + '\r\n', classes: classes.length, general: general.length};
+}
+
+
+/* ---- spreadsheet and LaTeX (the writer is the classic planner's, unchanged) ---- */
+const XL = (() => {
+  const x = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c])).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '');
+  const colName = n => { let s = ''; n += 1; while (n > 0) { const r = (n - 1) % 26; s = String.fromCharCode(65 + r) + s; n = Math.floor((n - 1) / 26); } return s; };
+  const ref = (r, c) => colName(c) + (r + 1);
+  const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+  const crc32 = u8 => { let c = 0xFFFFFFFF; for (let i = 0; i < u8.length; i++) c = CRC[(c ^ u8[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+  function zip(files) {
+    const enc = new TextEncoder(), parts = [], central = [];
+    const now = new Date(), dtime = (now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1),
+      ddate = ((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate();
+    let off = 0;
+    for (const [name, text] of files) {
+      const nm = enc.encode(name), data = enc.encode(text), crc = crc32(data);
+      const h = new DataView(new ArrayBuffer(30));
+      h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(8, 0, true);
+      h.setUint16(10, dtime, true); h.setUint16(12, ddate, true); h.setUint32(14, crc, true);
+      h.setUint32(18, data.length, true); h.setUint32(22, data.length, true); h.setUint16(26, nm.length, true); h.setUint16(28, 0, true);
+      parts.push(new Uint8Array(h.buffer), nm, data);
+      const c = new DataView(new ArrayBuffer(46));
+      c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true); c.setUint16(10, 0, true);
+      c.setUint16(12, dtime, true); c.setUint16(14, ddate, true); c.setUint32(16, crc, true);
+      c.setUint32(20, data.length, true); c.setUint32(24, data.length, true); c.setUint16(28, nm.length, true);
+      c.setUint32(42, off, true);
+      central.push(new Uint8Array(c.buffer), nm);
+      off += 30 + nm.length + data.length;
+    }
+    const csize = central.reduce((a, p) => a + p.length, 0);
+    const e = new DataView(new ArrayBuffer(22));
+    e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true);
+    e.setUint32(12, csize, true); e.setUint32(16, off, true);
+    return new Blob([...parts, ...central, new Uint8Array(e.buffer)], {type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+  }
+  class Book {
+    constructor() { this.sheets = []; this.fonts = []; this.fills = []; this.xfs = []; this.k = {font: new Map(), fill: new Map(), xf: new Map()}; this.style({}); }
+    style(s) {
+      const key = JSON.stringify([s.fill || '', !!s.bold, !!s.italic, !!s.strike, s.color || '', s.size || 10, s.align || '', !!s.border, !!s.wrap]);
+      if (this.k.xf.has(key)) return this.k.xf.get(key);
+      const fk = JSON.stringify([!!s.bold, !!s.italic, !!s.strike, s.color || '', s.size || 10]);
+      if (!this.k.font.has(fk)) { this.k.font.set(fk, this.fonts.length); this.fonts.push(s); }
+      let fill = 0;
+      if (s.fill) { if (!this.k.fill.has(s.fill)) { this.k.fill.set(s.fill, this.fills.length + 2); this.fills.push(s.fill); } fill = this.k.fill.get(s.fill); }
+      this.xfs.push({font: this.k.font.get(fk), fill, border: s.border ? 1 : 0, align: s.align, wrap: s.wrap});
+      this.k.xf.set(key, this.xfs.length - 1);
+      return this.xfs.length - 1;
+    }
+    sheet(name) {
+      const book = this, sh = {name, rows: new Map(), merges: [], widths: [], heights: new Map(), freeze: null,
+        set(r, c, v, style) { if (!sh.rows.has(r)) sh.rows.set(r, new Map()); sh.rows.get(r).set(c, {v, s: book.style(style || {})}); return sh; },
+        merge(r1, c1, r2, c2, v, style) { for (let r = r1; r <= r2; r++) for (let c = c1; c <= c2; c++) sh.set(r, c, r === r1 && c === c1 ? v : null, style); if (r1 !== r2 || c1 !== c2) sh.merges.push(ref(r1, c1) + ':' + ref(r2, c2)); return sh; },
+        width(c1, c2, w) { sh.widths.push([c1, c2, w]); return sh; },
+        height(r, h) { sh.heights.set(r, h); return sh; }};
+      this.sheets.push(sh); return sh;
+    }
+    sheetXml(sh) {
+      let o = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">';
+      o += '<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>';
+      const fz = sh.freeze;
+      o += '<sheetViews><sheetView workbookViewId="0">' + (fz ? `<pane${fz[1] ? ` xSplit="${fz[1]}"` : ''}${fz[0] ? ` ySplit="${fz[0]}"` : ''} topLeftCell="${ref(fz[0], fz[1])}" activePane="${fz[1] && fz[0] ? 'bottomRight' : fz[0] ? 'bottomLeft' : 'topRight'}" state="frozen"/>` : '') + '</sheetView></sheetViews>';
+      o += '<sheetFormatPr defaultRowHeight="15"/>';
+      if (sh.widths.length) o += '<cols>' + sh.widths.map(([a, b, w]) => `<col min="${a + 1}" max="${b + 1}" width="${w}" customWidth="1"/>`).join('') + '</cols>';
+      o += '<sheetData>';
+      [...sh.rows.keys()].sort((a, b) => a - b).forEach(r => {
+        const h = sh.heights.get(r);
+        o += `<row r="${r + 1}"${h ? ` ht="${h}" customHeight="1"` : ''}>`;
+        const row = sh.rows.get(r);
+        [...row.keys()].sort((a, b) => a - b).forEach(c => {
+          const {v, s} = row.get(c);
+          if (v == null || v === '') o += `<c r="${ref(r, c)}" s="${s}"/>`;
+          else if (typeof v === 'number') o += `<c r="${ref(r, c)}" s="${s}"><v>${v}</v></c>`;
+          else o += `<c r="${ref(r, c)}" s="${s}" t="inlineStr"><is><t xml:space="preserve">${x(v)}</t></is></c>`;
+        });
+        o += '</row>';
+      });
+      o += '</sheetData>';
+      if (sh.merges.length) o += `<mergeCells count="${sh.merges.length}">` + sh.merges.map(m => `<mergeCell ref="${m}"/>`).join('') + '</mergeCells>';
+      return o + '<pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>';
+    }
+    stylesXml() {
+      const rgb = h => 'FF' + h.replace('#', '').toUpperCase();
+      let o = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">';
+      o += `<fonts count="${this.fonts.length}">` + this.fonts.map(f => `<font>${f.bold ? '<b/>' : ''}${f.italic ? '<i/>' : ''}${f.strike ? '<strike/>' : ''}<sz val="${f.size || 10}"/><color rgb="${rgb(f.color || '#1d2126')}"/><name val="Calibri"/><family val="2"/></font>`).join('') + '</fonts>';
+      o += `<fills count="${this.fills.length + 2}"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>` +
+        this.fills.map(f => `<fill><patternFill patternType="solid"><fgColor rgb="${rgb(f)}"/><bgColor indexed="64"/></patternFill></fill>`).join('') + '</fills>';
+      const side = n => `<${n} style="thin"><color rgb="FF9A9484"/></${n}>`;
+      o += `<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border>${side('left')}${side('right')}${side('top')}${side('bottom')}<diagonal/></border></borders>`;
+      o += '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>';
+      o += `<cellXfs count="${this.xfs.length}">` + this.xfs.map(f => `<xf numFmtId="0" fontId="${f.font}" fillId="${f.fill}" borderId="${f.border}" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="${f.align || 'left'}" vertical="center"${f.wrap ? ' wrapText="1"' : ''}/></xf>`).join('') + '</cellXfs>';
+      return o + '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+    }
+    blob() {
+      const n = this.sheets.length, files = [];
+      files.push(['[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>' +
+        this.sheets.map((s, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('') +
+        '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>']);
+      files.push(['_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>']);
+      files.push(['xl/workbook.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>' +
+        this.sheets.map((s, i) => `<sheet name="${x(s.name)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('') + '</sheets></workbook>']);
+      files.push(['xl/_rels/workbook.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+        this.sheets.map((s, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('') +
+        `<Relationship Id="rId${n + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`]);
+      files.push(['xl/styles.xml', this.stylesXml()]);
+      this.sheets.forEach((s, i) => files.push([`xl/worksheets/sheet${i + 1}.xml`, this.sheetXml(s)]));
+      return zip(files);
+    }
+  }
+  return {Book};
+})();
+
+const hexMix = (a, b, t) => { const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); const x = p(a), y = p(b); return '#' + x.map((v, i) => Math.round(v * (1 - t) + y[i] * t).toString(16).padStart(2, '0')).join(''); };
+const cellColours = c => ({bg: hexMix(c, '#ffffff', .72), fg: hexMix(c, '#000000', .45)});
+function piecesOf(sid) {        // a session's pieces with their times
+  const s = V.sesById[sid], a = alloc(sid);
+  let t = hm(s.start);
+  return a.rows.map(r => { const it = V.byId[r.id], q = {it, label: shownLabel(it, sid), min: r.base, from: fmtT(t), to: fmtT(t + r.base)}; t += r.base; return q; }).concat(a.free ? [{free: true, min: a.free}] : []);
+}
+function buildXlsx() {
+  const book = new XL.Book(), sh = book.sheet('Planner'), sched = V.sched, cal = calOf(S);
+  const HD = {bold: true, fill: '#27313f', color: '#ffffff', align: 'center', border: true};
+  const OFF = {fill: '#e9e5d9', color: '#5d574a', align: 'center', border: true, italic: true};
+  const PLAIN = {align: 'center', border: true}, STEP = 5;
+  const content = sched.sessions.filter(s => s.kind === 'content');
+  // one block of narrow columns (5 minutes each) per timetabled lecture / tutorial weekday
+  const keys = [];
+  DOW.forEach(d => V.contentTypes.forEach(a => { if (content.some(s => s.runs === d && s.atype === a)) keys.push(d + '|' + a); }));
+  const inKey = k => { const [d, a] = k.split('|'); return s => s.runs === d && s.atype === a; };
+  const ncol = {}, startCol = {};
+  keys.forEach(k => { ncol[k] = Math.max(...content.filter(inKey(k)).map(s => Math.max(2, Math.round(s.minutes / STEP)))); });
+  let c = 2;
+  keys.forEach(k => { startCol[k] = c; c += ncol[k]; });
+  const labCol = c; c += sched.streams.length;
+  const asstCol = c++, noteCol = c++;
+  sh.merge(0, 0, 0, noteCol, `${S.course} ${S.tt.title || ''} – ${S.year} Semester ${S.sem} schedule`, {bold: true, size: 13});
+  sh.height(0, 22);
+  sh.set(1, 0, 'Wk', HD).set(1, 1, 'Week of', HD);
+  keys.forEach(k => { const s = content.find(inKey(k)); sh.merge(1, startCol[k], 1, startCol[k] + ncol[k] - 1, `${DOW_FULL[s.runs]}  ${typeName(s.atype).toUpperCase()}  ${s.start}–${s.end}  ${s.room}`, HD); });
+  sched.streams.forEach((x, i) => sh.set(1, labCol + i, `LAB ${x.section} ${x.day}`, HD));
+  sh.set(1, asstCol, 'Assessment', HD).set(1, noteCol, 'Calendar notes', HD);
+  sh.height(1, 18);
+  sh.width(0, 0, 4.5).width(1, 1, 9);
+  keys.forEach(k => sh.width(startCol[k], startCol[k] + ncol[k] - 1, 2.6));
+  if (sched.streams.length) sh.width(labCol, labCol + sched.streams.length - 1, 15);
+  sh.width(asstCol, asstCol, 12).width(noteCol, noteCol, 52);
+  sh.freeze = [2, 2];
+  let r = 2, inBreak = false;
+  for (const w of sched.weeks) {
+    if (w.brk) {
+      if (!inBreak) { sh.set(r, 0, '', OFF).set(r, 1, dshort(w.monday), OFF); sh.merge(r, 2, r, noteCol, `Orange Book period (mid-semester break), ${dshort(cal.break_start)} – ${dshort(cal.break_end)}`, OFF); r++; }
+      inBreak = true; continue;
+    }
+    inBreak = false;
+    sh.height(r, 26);
+    sh.set(r, 0, w.study ? 'SW' : w.n, Object.assign({bold: true}, PLAIN)).set(r, 1, dshort(w.monday), PLAIN);
+    keys.forEach(k => {
+      const c0 = startCol[k], n = ncol[k], dw = k.split('|')[0];
+      const s = content.find(q => q.week === w.n && inKey(k)(q));
+      if (!s) {
+        const day = w.days.find(x => x.dow === dw);
+        const why = w.study ? 'Study week' : day ? (day.status === 'swap' ? `${day.label} – ${dw} classes not held` : day.label || 'no class') : 'no class';
+        sh.merge(r, c0, r, c0 + n - 1, why, OFF); return;
+      }
+      const ps = piecesOf(s.sid), total = ps.reduce((a, q) => a + q.min, 0) || 1;
+      const exact = ps.map(q => q.min / total * n), cols = exact.map(v => Math.max(1, Math.floor(v)));
+      let left = n - cols.reduce((a, b) => a + b, 0);
+      const order = exact.map((v, i) => [v - Math.floor(v), i]).sort((a, b) => b[0] - a[0]);
+      for (let i = 0; left > 0; i = (i + 1) % order.length, left--) cols[order[i][1]]++;
+      for (let i = 0; left < 0 && i < 400; i++) { const j = cols.indexOf(Math.max(...cols)); cols[j]--; left++; }
+      let cc = c0;
+      ps.forEach((q, i) => {
+        if (cols[i] <= 0) return;
+        const col = q.free ? null : cellColours(q.it.colour);
+        const short = q.it && ['g', 'q', 'x'].includes(q.it.kind);
+        const stl = q.free ? {align: 'center', border: true, color: '#a39c8a', italic: true, size: 8} : {fill: col.bg, color: col.fg, bold: !short, align: 'center', border: true, size: short ? 8 : 10};
+        sh.merge(r, cc, r, cc + cols[i] - 1, q.free ? '' : q.label, stl);
+        cc += cols[i];
+      });
+    });
+    sched.streams.forEach((x, i) => {
+      const ses = sched.sessions.find(q => q.kind === 'lab' && q.stream === x.key && q.week === w.n);
+      if (!ses) { sh.set(r, labCol + i, w.study ? '' : 'no class', OFF); return; }
+      const labs = itemsIn(ses.sid).map(id => V.byId[id]);
+      if (labs.length) { const col = cellColours(labs[0].colour); sh.set(r, labCol + i, labs.map(l => l.label).join(' + '), {fill: col.bg, color: col.fg, bold: true, align: 'center', border: true}); }
+      else sh.set(r, labCol + i, '', PLAIN);
+    });
+    const as = itemsIn(`asst:w${String(w.n).padStart(2, '0')}`).map(id => V.byId[id].label).join(', ');
+    sh.set(r, asstCol, as, as ? {fill: '#fff3c4', color: '#5f4a00', bold: true, align: 'center', border: true} : PLAIN);
+    const notes = w.days.filter(d => d.status === 'off' || d.status === 'swap').map(d => `${d.dow} ${dshort(d.date)}: ${d.label}${d.status === 'swap' ? ' (' + d.dow + ' classes not held)' : ''}`);
+    if (w.study) notes.unshift('Study week: no timetabled classes');
+    sh.set(r, noteCol, notes.join('; '), {border: true, size: 9, wrap: true});
+    r++;
+  }
+  const unplaced = V.items.filter(it => !placedIn(it.id)).map(it => it.kind === 'lab' && sched.streams.length > 1 ? `${it.label} (${it.stream.replace('-', ' ')})` : it.label);
+  if (unplaced.length) { r++; sh.merge(r, 0, r, noteCol, 'In the store (not placed): ' + unplaced.join(', '), {color: '#b42318', bold: true}); }
+  // every piece, one row each
+  const ls = book.sheet('Schedule'), H = ['Week', 'Date', 'Day', 'Session', 'Room', 'From', 'To', 'Item', 'Title', 'Kind', 'Unit', 'Minutes'];
+  H.forEach((t, i) => ls.set(0, i, t, HD));
+  [6, 12, 6, 16, 12, 7, 7, 14, 28, 10, 6, 8].forEach((wd, i) => ls.width(i, i, wd));
+  ls.freeze = [1, 0];
+  const KIND = {lec: 'lecture', tut: 'tutorial', rev: 'review', ct: 'class test', g: 'G', q: 'Q', x: 'item', lab: 'lab'};
+  let rr = 1;
+  for (const s of sched.sessions) {
+    piecesOf(s.sid).filter(q => !q.free).forEach(q => {
+      [s.week, s.date, s.dow, `${typeName(s.atype)} ${s.section || ''}`.trim(), s.room, q.from, q.to, q.label, q.it.title || '', KIND[q.it.kind] || q.it.kind, q.it.unit || '', q.min]
+        .forEach((v, i) => ls.set(rr, i, v, {border: true, align: i === 7 || i === 8 ? 'left' : 'center', bold: i === 7}));
+      rr++;
+    });
+  }
+  V.asst.forEach(a => itemsIn(a.sid).forEach(id => {
+    [a.week, '', '', 'Assessment', '', '', '', V.byId[id].label, V.byId[id].title || '', 'take-home test', '', ''].forEach((v, i) => ls.set(rr, i, v, {border: true, align: i === 7 || i === 8 ? 'left' : 'center', bold: i === 7, fill: '#fff3c4'}));
+    rr++;
+  }));
+  return book.blob();
+}
+/* ---- PDF: the semester on one A4 landscape page. A small hand-written PDF (like the spreadsheet writer):
+   one page, the standard Helvetica fonts (nothing embedded), rectangles and text; widths from the font
+   metrics, so labels are fitted, not guessed ---- */
+const PDF_W = {r: [278, 278, 355, 556, 556, 889, 667, 191, 333, 333, 389, 584, 278, 333, 278, 278, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 278, 278, 584, 584, 584, 556, 1015, 667, 667, 722, 722, 667, 611, 778, 722, 278, 500, 667, 556, 833, 722, 778, 667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 278, 278, 278, 469, 556, 333, 556, 556, 500, 556, 556, 278, 556, 556, 222, 222, 500, 222, 833, 556, 556, 556, 556, 333, 500, 278, 556, 500, 722, 500, 500, 500, 334, 260, 334, 584, 761, 556, 556, 222, 556, 333, 1000, 556, 556, 333, 1000, 667, 333, 1000, 556, 611, 556, 556, 222, 222, 333, 333, 350, 556, 1000, 333, 1000, 500, 333, 944, 556, 500, 667, 278, 333, 556, 556, 556, 556, 260, 556, 333, 737, 370, 556, 584, 333, 737, 333, 400, 584, 333, 333, 333, 556, 537, 278, 333, 333, 365, 556, 834, 834, 834, 611, 667, 667, 667, 667, 667, 667, 1000, 722, 667, 667, 667, 667, 278, 278, 278, 278, 722, 722, 778, 778, 778, 778, 778, 584, 778, 722, 722, 722, 722, 667, 667, 611, 556, 556, 556, 556, 556, 556, 889, 500, 556, 556, 556, 556, 278, 278, 278, 278, 556, 556, 556, 556, 556, 556, 556, 584, 611, 556, 556, 556, 556, 500, 556, 500], b: [278, 333, 474, 556, 556, 889, 722, 238, 333, 333, 389, 584, 278, 333, 278, 278, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 333, 333, 584, 584, 584, 611, 975, 722, 722, 722, 722, 667, 611, 778, 722, 278, 556, 722, 611, 833, 722, 778, 667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 333, 278, 333, 584, 556, 333, 556, 611, 556, 611, 556, 333, 611, 611, 278, 278, 556, 278, 889, 611, 611, 611, 611, 389, 556, 333, 611, 556, 778, 556, 556, 500, 389, 280, 389, 584, 761, 556, 556, 278, 556, 500, 1000, 556, 556, 333, 1000, 667, 333, 1000, 556, 611, 556, 556, 278, 278, 500, 500, 350, 556, 1000, 333, 1000, 556, 333, 944, 556, 500, 667, 278, 333, 556, 556, 556, 556, 280, 556, 333, 737, 370, 556, 584, 333, 737, 333, 400, 584, 333, 333, 333, 611, 556, 278, 333, 333, 365, 556, 834, 834, 834, 611, 722, 722, 722, 722, 722, 722, 1000, 722, 667, 667, 667, 667, 278, 278, 278, 278, 722, 722, 778, 778, 778, 778, 778, 584, 778, 722, 722, 722, 722, 667, 667, 611, 556, 556, 556, 556, 556, 556, 889, 556, 556, 556, 556, 556, 278, 278, 278, 278, 611, 611, 611, 611, 611, 611, 611, 584, 611, 611, 611, 611, 611, 556, 611, 556]};      // Helvetica / Helvetica-Bold, WinAnsi 32..255, 1/1000 em
+const CP_HI = {0x20AC: 128, 0x201A: 130, 0x0192: 131, 0x201E: 132, 0x2026: 133, 0x2020: 134, 0x2021: 135, 0x02C6: 136, 0x2030: 137, 0x0160: 138,
+  0x2039: 139, 0x0152: 140, 0x017D: 142, 0x2018: 145, 0x2019: 146, 0x201C: 147, 0x201D: 148, 0x2022: 149, 0x2013: 150, 0x2014: 151,
+  0x02DC: 152, 0x2122: 153, 0x0161: 154, 0x203A: 155, 0x0153: 156, 0x017E: 158, 0x0178: 159, 0x2032: 39, 0x2192: 62};
+const winCode = ch => { const c = ch.codePointAt(0); return (c >= 32 && c < 127) || (c >= 160 && c <= 255) ? c : CP_HI[c] || 63; };
+const textW = (str, size, font) => { let w = 0; for (const ch of str) w += (font === 'b' ? PDF_W.b : PDF_W.r)[winCode(ch) - 32] || 556; return w * size / 1000; };
+function fitText(str, size, font, max) {
+  if (textW(str, size, font) <= max) return str;
+  let t = str;
+  while (t.length > 1 && textW(t + '…', size, font) > max) t = t.slice(0, -1);
+  return t.length > 1 ? t + '…' : '';
+}
+function wrapText(str, size, font, max, lines) {
+  const out = [];
+  let cur = '';
+  for (const word of String(str).split(/\s+/).filter(Boolean)) {
+    const next = cur ? cur + ' ' + word : word;
+    if (textW(next, size, font) <= max || !cur) cur = next; else { out.push(cur); cur = word; }
+  }
+  if (cur) out.push(cur);
+  if (out.length > lines) { out.length = lines; out[lines - 1] = fitText(out[lines - 1] + ' …', size, font, max); }
+  return out.map(l => fitText(l, size, font, max));
+}
+class PdfPage {        // coordinates from the top left, in points
+  constructor(w, h) { this.w = w; this.h = h; this.ops = []; }
+  c(hex) { return [1, 3, 5].map(i => (parseInt(hex.slice(i, i + 2), 16) / 255).toFixed(3)).join(' '); }
+  rect(x, y, w, h, o = {}) {
+    const op = [];
+    if (o.fill) op.push(this.c(o.fill) + ' rg');
+    if (o.stroke) op.push(this.c(o.stroke) + ' RG', (o.lw || .5) + ' w', o.dash ? `[${o.dash}] 0 d` : '[] 0 d');
+    op.push(`${x.toFixed(2)} ${(this.h - y - h).toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)} re`, o.fill && o.stroke ? 'B' : o.fill ? 'f' : 'S');
+    this.ops.push(op.join(' '));
+  }
+  line(x1, y1, x2, y2, o = {}) { this.ops.push(`${this.c(o.stroke || '#cccccc')} RG ${o.lw || .5} w [] 0 d ${x1.toFixed(2)} ${(this.h - y1).toFixed(2)} m ${x2.toFixed(2)} ${(this.h - y2).toFixed(2)} l S`); }
+  text(x, y, str, o = {}) {           // y: the baseline
+    const size = o.size || 8, font = o.font || 'r';
+    const t = o.max != null ? fitText(String(str), size, font, o.max) : String(str);
+    if (!t) return 0;
+    const w = textW(t, size, font), X = o.align === 'center' ? x - w / 2 : o.align === 'right' ? x - w : x;
+    const hex = [...t].map(ch => winCode(ch).toString(16).padStart(2, '0')).join('');
+    this.ops.push(`BT /${{r: 'F1', b: 'F2', i: 'F3'}[font]} ${size} Tf ${this.c(o.color || '#1d2126')} rg ${X.toFixed(2)} ${(this.h - y).toFixed(2)} Td <${hex}> Tj ET`);
+    return w;
+  }
+}
+function pdfBlob(page, title) {
+  const utf16 = str => 'FEFF' + [...str].map(ch => { const c = ch.codePointAt(0); return c > 0xFFFF ? '' : c.toString(16).padStart(4, '0'); }).join('').toUpperCase();
+  const stream = page.ops.join('\n');
+  const objs = ['<< /Type /Catalog /Pages 2 0 R >>', '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${page.w} ${page.h}] /Resources << /Font << /F1 4 0 R /F2 5 0 R /F3 6 0 R >> >> /Contents 7 0 R >>`,
+    ...['Helvetica', 'Helvetica-Bold', 'Helvetica-Oblique'].map(f => `<< /Type /Font /Subtype /Type1 /BaseFont /${f} /Encoding /WinAnsiEncoding >>`),
+    `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`,
+    `<< /Title <${utf16(title)}> /Creator <${utf16('zeit_course_scheduler course planner')}> >>`];
+  let out = '%PDF-1.4\n';                // everything below is ASCII: one character, one byte
+  const offs = [];
+  objs.forEach((o, i) => { offs.push(out.length); out += `${i + 1} 0 obj\n${o}\nendobj\n`; });
+  const xref = out.length;
+  out += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n` + offs.map(o => String(o).padStart(10, '0') + ' 00000 n \n').join('');
+  out += `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R /Info ${objs.length} 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+  return new Blob([out], {type: 'application/pdf'});
+}
+function buildPdf() {
+  const P = new PdfPage(842, 595), M = 22, sched = V.sched, cal = calOf(S), D = S.design;
+  const INK = '#1d2126', MID = '#5f6368', SOFT = '#9a9a9a', LINE = '#d9d6ce', BAND = '#f3f3f0', OFF = '#efede6';
+  const today = new Date(), iso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+  // the title, as on the page: course and title, the yellow bar, the semester on the right
+  P.text(M, M + 12, S.course, {size: 15, font: 'b'});
+  const cw0 = textW(S.course, 15, 'b');
+  P.text(M + cw0 + 8, M + 12, S.tt.title || '', {size: 11, color: MID, max: 520 - cw0});
+  P.rect(M, M + 17, 108, 3.2, {fill: '#FFDC00'});
+  P.text(842 - M, M + 9, `${S.year} Semester ${S.sem}`, {size: 10.5, font: 'b', align: 'right'});
+  P.text(842 - M, M + 19, `Teaching ${dshort(cal.teaching_start)} – ${dshort(cal.teaching_end)} · printed ${dshort(iso)}`, {size: 6.8, color: MID, align: 'right'});
+  // columns: week, date, one per timetabled lecture/tutorial weekday, one per lab stream, assessment, calendar notes
+  const content = sched.sessions.filter(q => q.kind === 'content');
+  const keys = [];
+  DOW.forEach(d => V.contentTypes.forEach(a => { if (content.some(q => q.runs === d && q.atype === a)) keys.push(d + '|' + a); }));
+  const inKey = k => { const [d, a] = k.split('|'); return q => q.runs === d && q.atype === a; };
+  const streams = sched.streams, full = 842 - 2 * M;
+  const fixed = 20 + 32 + 56 * streams.length + 50 + 118;
+  const cw = (full - fixed) / Math.max(1, keys.length);
+  const cols = [];
+  let x = M;
+  const col = (kind, w, extra) => { cols.push(Object.assign({kind, x, w}, extra || {})); x += w; };
+  col('wk', 20); col('date', 32);
+  // in the order the page shows them (Separate or Sequential)
+  gridCols().forEach(c => { if (c.k === 'c') col('content', cw, {key: c.d + '|' + c.a}); else if (c.k === 'l') col('lab', 56, {stream: c.st}); });
+  col('asst', 50); col('notes', 118);
+  // rows: the teaching weeks (and study week), the break as one thin band
+  const rows = [];
+  sched.weeks.forEach((w, i) => { if (w.brk) { if (!sched.weeks[i - 1] || !sched.weeks[i - 1].brk) rows.push({brk: true}); } else rows.push({w}); });
+  const headTop = M + 30, headH = 21, footH = 34;
+  const nWeek = rows.filter(r => !r.brk).length, nBrk = rows.length - nWeek, brkH = 13;
+  const rowH = Math.min(38, (595 - M - footH - (headTop + headH) - nBrk * brkH) / Math.max(1, nWeek));
+  // column heads
+  P.rect(M, headTop, full, headH, {fill: '#27313f'});
+  cols.forEach(c => {
+    const cx = c.x + 4, mw = c.w - 8;
+    if (c.kind === 'wk') P.text(c.x + c.w / 2, headTop + 13.5, 'Wk', {size: 7, font: 'b', color: '#ffffff', align: 'center'});
+    else if (c.kind === 'date') P.text(cx, headTop + 13.5, 'Week', {size: 7, font: 'b', color: '#ffffff', max: mw});
+    else if (c.kind === 'content') {
+      const q = content.find(inKey(c.key));
+      P.text(cx, headTop + 9, `${DOW_FULL[q.runs]} · ${typeName(q.atype)}`, {size: 7.2, font: 'b', color: '#ffffff', max: mw});
+      P.text(cx, headTop + 17.5, `${q.start}–${q.end} · ${q.room}`, {size: 6, color: '#c9cfd8', max: mw});
+    } else if (c.kind === 'lab') {
+      P.text(cx, headTop + 9, `Lab ${c.stream.section}`, {size: 7.2, font: 'b', color: '#ffffff', max: mw});
+      const q = sched.sessions.find(z => z.kind === 'lab' && z.stream === c.stream.key);
+      P.text(cx, headTop + 17.5, `${c.stream.day}${q ? ' ' + q.start : ''}`, {size: 6, color: '#c9cfd8', max: mw});
+    } else P.text(cx, headTop + 13.5, c.kind === 'asst' ? 'Assessment' : 'Calendar notes', {size: 7, font: 'b', color: '#ffffff', max: mw});
+  });
+  // a run of pieces in a box: widths by minutes, the label fitted, the minutes under it when there is room
+  const pieces = (sid, bx, by, bw, bh) => {
+    const ps = piecesOf(sid), total = ps.reduce((a, q) => a + q.min, 0) || 1;
+    let px = bx;
+    ps.forEach(q => {
+      const w = bw * q.min / total;
+      if (q.free) { if (w > 14) P.text(px + w / 2, by + bh / 2 + 2, ps.length > 1 ? `${q.min}' free` : 'free', {size: 5.5, font: 'i', color: SOFT, align: 'center', max: w - 2}); px += w; return; }
+      const col = cellColours(q.it.colour);
+      P.rect(px + .4, by, w - .8, bh, {fill: col.bg, stroke: hexMix(q.it.colour, '#000000', .2), lw: .6});
+      if (V.groupOf[q.it.id]) P.rect(px + .4, by, w - .8, 1.8, {fill: hexMix(q.it.colour, '#000000', .5)});
+      const big = bh >= 15, size = Math.min(7, Math.max(5, (w - 2) / Math.max(1, textW(q.label, 1, 'b'))));
+      P.text(px + w / 2, by + (big ? bh / 2 : bh / 2 + 2.3), q.label, {size, font: 'b', color: col.fg, align: 'center', max: w - 1.5});
+      if (big && w > 12) P.text(px + w / 2, by + bh / 2 + 6.5, `${q.min}'`, {size: 5.2, color: hexMix(col.fg, '#ffffff', .25), align: 'center', max: w - 1.5});
+      px += w;
+    });
+  };
+  let y = headTop + headH;
+  for (const r of rows) {
+    if (r.brk) {
+      P.rect(M, y + 1.5, full, brkH - 3, {fill: '#f6e9cf', stroke: '#e3c98e', lw: .5});
+      const t = 'Orange Book period (mid-semester break)';
+      P.text(M + 8, y + brkH / 2 + 2.4, t, {size: 7, font: 'b', color: '#6b4e12'});
+      P.text(M + 12 + textW(t, 7, 'b'), y + brkH / 2 + 2.4, `${dshort(cal.break_start)} – ${dshort(cal.break_end)} · no classes`, {size: 6.5, color: '#6b4e12'});
+      y += brkH; continue;
+    }
+    const w = r.w, cap = 6.6, by = y + cap + 1.5, bh = rowH - cap - 4.5;
+    for (const c of cols) {
+      const cx = c.x;
+      if (c.kind === 'wk') { P.rect(cx + 1, y + 1.5, c.w - 2, rowH - 3, {fill: w.study ? '#fbf3c8' : BAND}); P.text(cx + c.w / 2, y + rowH / 2 + 3.5, w.study ? 'SW' : String(w.n), {size: w.study ? 7.5 : 10, font: 'b', align: 'center'}); continue; }
+      if (c.kind === 'date') { P.text(cx + 3, y + rowH / 2 + 2.4, dm(w.monday), {size: 6.8, color: MID, max: c.w - 4}); continue; }
+      P.rect(cx + 1, y + 1.5, c.w - 2, rowH - 3, {stroke: LINE, lw: .45});
+      if (c.kind === 'content') {
+        const q = content.find(z => z.week === w.n && inKey(c.key)(z));
+        if (!q) {
+          const dw = c.key.split('|')[0], day = w.days.find(d => d.dow === dw);
+          const why = w.study ? 'study week' : day ? (day.status === 'swap' ? `${day.label}: ${dw} classes not held` : day.label || 'no class') : 'no class';
+          P.rect(cx + 1, y + 1.5, c.w - 2, rowH - 3, {fill: OFF, stroke: LINE, lw: .45});
+          P.text(cx + c.w / 2, y + rowH / 2 + 2.2, why, {size: 6.3, font: 'i', color: MID, align: 'center', max: c.w - 8});
+          continue;
+        }
+        const moved = q.dow !== q.runs;
+        P.text(cx + 4, y + cap + .6, moved ? `${dshort(q.date)} · ${q.runs} timetable` : dshort(q.date), {size: 5.4, font: moved ? 'b' : 'r', color: moved ? '#1f6fa3' : SOFT, max: c.w - 8});
+        pieces(q.sid, cx + 3, by, c.w - 6, bh);
+      } else if (c.kind === 'lab') {
+        const q = sched.sessions.find(z => z.kind === 'lab' && z.stream === c.stream.key && z.week === w.n);
+        if (!q) { P.rect(cx + 1, y + 1.5, c.w - 2, rowH - 3, {fill: OFF, stroke: LINE, lw: .45}); P.text(cx + c.w / 2, y + rowH / 2 + 2.2, w.study ? '' : 'no class', {size: 6, font: 'i', color: MID, align: 'center'}); continue; }
+        const moved = q.dow !== q.runs;
+        P.text(cx + 4, y + cap + .6, moved ? `${dshort(q.date)} · ${q.runs} timetable` : dshort(q.date), {size: 5.4, font: moved ? 'b' : 'r', color: moved ? '#1f6fa3' : SOFT, max: c.w - 8});
+        if (itemsIn(q.sid).length) pieces(q.sid, cx + 3, by, c.w - 6, bh);
+        else P.text(cx + c.w / 2, by + bh / 2 + 2, q.study ? 'optional slot' : 'free', {size: 6, font: 'i', color: SOFT, align: 'center'});
+      } else if (c.kind === 'asst') {
+        const ids = itemsIn(`asst:w${String(w.n).padStart(2, '0')}`);
+        let ax = cx + 4;
+        ids.forEach(id => {
+          const it = V.byId[id], tw = textW(it.label, 6.6, 'b') + 6, colr = cellColours(it.colour);
+          if (ax + tw > cx + c.w - 3) return;
+          P.rect(ax, by + bh / 2 - 6, tw, 12, {fill: colr.bg, stroke: hexMix(it.colour, '#000000', .2), lw: .6});
+          P.text(ax + tw / 2, by + bh / 2 + 2.3, it.label, {size: 6.6, font: 'b', color: colr.fg, align: 'center'});
+          ax += tw + 3;
+        });
+      } else if (c.kind === 'notes') {
+        const notes = w.days.filter(d => d.status === 'off' || d.status === 'swap').map(d => `${dshort(d.date)}: ${d.label}${d.status === 'swap' ? ' (' + d.dow + ' classes not held)' : ''}`);
+        if (w.study) notes.unshift('Study recess: no timetabled classes');
+        const lines = wrapText(notes.join('; '), 5.8, 'r', c.w - 8, Math.max(1, Math.floor((rowH - 5) / 7)));
+        lines.forEach((l, i) => P.text(cx + 4, y + 8 + i * 7, l, {size: 5.8, color: MID}));
+      }
+    }
+    y += rowH;
+  }
+  // the key and what is still in the store
+  let fy = y + 10, fx = M;
+  const key = [];
+  if (D.useUnits) D.units.slice(0, D.unitCount).forEach(u => key.push([u.colour, `Unit ${u.n}${u.title ? ' ' + u.title : ''}`]));
+  else key.push([D.flat.colour, 'Lectures']);
+  const kinds = {ct: 'Class tests', g: 'Gs', q: 'Qs', tht: 'Take-home tests'};
+  Object.keys(kinds).forEach(k => { if (V.items.some(it => it.kind === k)) key.push([D.kinds[k].colour, kinds[k]]); });
+  if (V.items.some(it => it.kind === 'lab')) key.push([D.labColour, 'Labs']);
+  for (const [c, t] of key) {
+    const tw = textW(t, 6.5, 'r');
+    if (fx + tw + 16 > 842 - M) break;
+    P.rect(fx, fy - 6, 7, 7, {fill: cellColours(c).bg, stroke: hexMix(c, '#000000', .2), lw: .6});
+    P.text(fx + 10, fy, t, {size: 6.5, color: INK});
+    fx += tw + 22;
+  }
+  if (V.groups.length) P.text(fx, fy, 'A dark line along the top: pieces that move together.', {size: 6.2, font: 'i', color: MID, max: 842 - M - fx});
+  const unplaced = V.items.filter(it => !placedIn(it.id)).map(it => it.kind === 'lab' && streams.length > 1 ? `${it.label} (${it.stream.split('-').slice(1).join('-')})` : it.label);
+  fy += 11;
+  P.text(M, fy, unplaced.length ? `In the store, not placed: ${unplaced.join(', ')}` : 'Every item is placed.', {size: 6.5, font: unplaced.length ? 'b' : 'r', color: unplaced.length ? '#b42318' : MID, max: 560});
+  P.text(842 - M, fy, `UNSW Canberra academic calendar, read ${(APP.calendarFetched || '').slice(0, 10)} · timetable ${(S.tt.fetched || '').slice(0, 10)}`, {size: 5.8, color: SOFT, align: 'right'});
+  return pdfBlob(P, `${S.course} ${S.year} Semester ${S.sem}`);
+}
+function buildTex() {
+  const t = s => String(s).replace(/\\/g, '\\textbackslash{}').replace(/([&%$#_{}])/g, '\\$1').replace(/~/g, '\\textasciitilde{}').replace(/\^/g, '\\textasciicircum{}');
+  const sched = V.sched, multi = V.contentTypes.length > 1;
+  const labsOf = n => {
+    const per = sched.streams.map(x => { const ses = sched.sessions.find(q => q.kind === 'lab' && q.stream === x.key && q.week === n); return [x, ses ? itemsIn(ses.sid).map(id => V.byId[id].label).join(' + ') : null]; }).filter(([, l]) => l != null);
+    const same = new Set(per.map(([, l]) => l)).size <= 1;
+    return same ? (per[0] ? per[0][1] : '') : per.map(([x, l]) => `${x.day}: ${l || '--'}`).join(', ');
+  };
+  const due = n => itemsIn(`asst:w${String(n).padStart(2, '0')}`).map(id => V.byId[id].label).join(', ');
+  const o = [`% Generated by the course planner on ${new Date().toISOString().slice(0, 10)}`,
+    '\\documentclass[10pt,a4paper]{article}', '\\usepackage[margin=18mm]{geometry}', '\\usepackage{booktabs,longtable,array}', '\\renewcommand{\\arraystretch}{1.15}',
+    '\\begin{document}', `\\section*{${t(S.course)} ${t(S.tt.title || '')} --- ${S.year} Semester ${S.sem}}`,
+    '\\begin{longtable}{@{}r l l >{\\raggedright\\arraybackslash}p{0.44\\textwidth} l l@{}}', '\\toprule',
+    'Wk & Date & Time & Content & Lab & Due \\\\', '\\midrule', '\\endhead', '\\bottomrule', '\\endfoot'];
+  let first = true, inBreak = false;
+  for (const w of sched.weeks) {
+    if (w.brk) { if (!inBreak) o.push('\\addlinespace', `\\multicolumn{6}{@{}l}{\\emph{Orange Book period (mid-semester break)}} \\\\`); inBreak = true; continue; }
+    inBreak = false;
+    const rows = sched.sessions.filter(s => s.kind === 'content' && s.week === w.n), lab = labsOf(w.n), dd = due(w.n);
+    if (!rows.length && !lab && !dd) continue;
+    if (!first) o.push('\\addlinespace');
+    first = false;
+    if (!rows.length) o.push(`${w.study ? 'SW' : w.n} & ${w.study ? 'Study week' : t(dshort(w.monday))} &  &  & ${t(lab)} & ${t(dd)} \\\\`);
+    rows.forEach((s, k) => {
+      const items = piecesOf(s.sid).filter(q => !q.free).map(q => q.it.kind === 'rev' || q.it.kind === 'ct' ? `\\textbf{${t(q.label)}}` : t(q.label)).join(', ');
+      o.push(`${k ? '' : s.week} & ${t(dshort(s.date))} & ${s.start}--${s.end}${multi ? ' ' + typeTag(s.atype) : ''} & ${items} & ${k ? '' : t(lab)} & ${k ? '' : t(dd)} \\\\`);
+    });
+  }
+  o.push('\\end{longtable}');
+  const unplaced = V.items.filter(it => !placedIn(it.id));
+  if (unplaced.length) o.push('\\noindent\\textbf{In the store (not placed):} ' + unplaced.map(it => t(it.label)).join(', '));
+  o.push('\\end{document}', '');
+  return o.join('\n');
+}
+
+/* =====================================================================
+   Files: export, import, timetable pages
+   ===================================================================== */
+const fileBase = () => `${S.course}_${S.year}_Z${S.sem}`;
+function download(name, blob) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+function exportIcs() { const r = buildIcs(); download(fileBase() + '.ics', new Blob([r.text], {type: 'text/calendar'})); toast(`Calendar saved: ${r.classes} classes and ${r.general} calendar events.`); }
+function exportJson() {
+  const out = Object.assign({generator: 'zeit_course_scheduler course planner', exported: new Date().toISOString()}, clone(S));
+  download(fileBase() + '_plan.json', new Blob([JSON.stringify(out, null, 2)], {type: 'application/json'}));
+}
+async function openFile(f) {
+  const text = await f.text();
+  if (/\.json$/i.test(f.name) || /^\s*\{/.test(text)) {
+    try {
+      const st = JSON.parse(text);
+      if (!st.course || !st.year || !st.sem || !st.design || !st.place) throw new Error('not a plan exported from this page');
+      if (!APP.calendars[`${st.year}-${st.sem}`]) throw new Error(`no ${st.year} Semester ${st.sem} calendar is built into this page`);
+      delete st.generator; delete st.exported;
+      hist = []; fut = [];
+      S = st; setFields(); derive(); save(); paint();
+      toast(`Opened ${f.name}.`);
+    } catch (err) { toast('Could not read that file: ' + err.message); }
+    return;
+  }
+  await takePage(text, null, 'file ' + f.name, new Date(f.lastModified || Date.now()));
+}
+/* a timetable page that arrived by paste or file: the page itself says which course and year */
+async function takePage(html, text, source, when) {
+  const flat = (text || '') + ' ' + flatText(html);
+  if (!looksLikeTimetable(flat)) { toast('That does not look like a timetable page: copy the whole page (Ctrl+A, Ctrl+C) and paste again.'); return; }
+  const typed = $('#fCourse').value.trim().toUpperCase(), found = courseOfText(flat) || courseOfPage(html || '');
+  const course = found || typed;
+  if (!/^[A-Z]{4}\d{4}$/.test(course || '')) { toast('Type the course code first, then paste again.'); $('#fCourse').focus(); return; }
+  let year = +$('#fYear').value;
+  const py = yearOfText(flat);
+  if (py && py !== year) {
+    if (!years.includes(py)) { showProblem(course, py, sem(), `That is the ${py} timetable, and no ${py} calendar is built into this page.`); return; }
+    year = py;
+  }
+  const notes = [];
+  if (typed && found && typed !== found) notes.push(`that was the ${found} page`);
+  if (py && py !== +$('#fYear').value) notes.push(`it is the ${py} timetable`);
+  $('#fCourse').value = course; $('#fYear').value = String(year);
+  let src = html;
+  if (!src || !parseTimetable(src, course).meetings.length) src = textToHtml(text || flatText(html));
+  const d = when || new Date(), pad = n => String(n).padStart(2, '0');
+  await useTimetable(course, year, sem(), src, {url: APP.timetableUrl.replace('{year}', year).replace('{course}', course),
+    fetched: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:00`, source});
+  if (notes.length && S && S.tt) toast(`Opened ${course} ${year}: ${notes.join(' and ')}.`);
+}
+document.addEventListener('paste', e => {
+  if (e.target.matches && e.target.matches('input, textarea:not(#pasteBox), [contenteditable]')) return;   // ordinary typing
+  const cd = e.clipboardData;
+  if (!cd) return;
+  const html = cd.getData('text/html'), text = cd.getData('text/plain');
+  if (!looksLikeTimetable(text + ' ' + flatText(html))) {
+    if (e.target.id === 'pasteBox') { e.preventDefault(); toast('That does not look like a timetable page: copy the whole page (Ctrl+A, Ctrl+C) and paste again.'); }
+    return;
+  }
+  e.preventDefault();
+  takePage(html, text, 'pasted');
+});
+$('#fileIn').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) openFile(f); };
+
+/* =====================================================================
+   Opening a course
+   ===================================================================== */
+const sem = () => +($('#fSem [aria-checked="true"]') || {dataset: {v: 1}}).dataset.v;
+function setSem(v) { $$('#fSem button').forEach(b => b.setAttribute('aria-checked', String(+b.dataset.v === +v))); }
+$$('#fSem button').forEach(b => b.onclick = () => setSem(b.dataset.v));
+function setFields() { if (!S) return; $('#fCourse').value = S.course; $('#fYear').value = String(S.year); setSem(S.sem); }
+const years = [...new Set(Object.keys(APP.calendars).map(k => +k.split('-')[0]))].sort();
+$('#fYear').innerHTML = years.map(y => `<option>${y}</option>`).join('');
+$('#fYear').value = String(years.includes(new Date().getFullYear() + 1) ? new Date().getFullYear() + 1 : years[years.length - 1]);
+
+// The helper is used only when it is the one serving this page (python main.py --serve).
+// A page opened from disk or sent to someone does not probe localhost: browsers may ask the
+// user about "local network access", and the timetable site itself refuses (no CORS header).
+const onHelper = () => /^(127\.0\.0\.1|localhost)$/.test(location.hostname) && location.port === String(APP.helperPort);
+const withTimeout = (url, ms) => { const c = new AbortController(); setTimeout(() => c.abort(), ms); return fetch(url, {signal: c.signal}); };
+async function fetchPage(course, year, force) {
+  if (!onHelper()) return null;
+  try {
+    const r = await withTimeout(`/timetable?course=${encodeURIComponent(course)}&year=${year}${force ? '&force=1' : ''}`, 20000);
+    const j = await r.json();
+    if (j.ok) return j;
+    toast(`The helper could not get the page (${j.error}). Copy it across instead.`);
+  } catch (e) { toast('The helper did not answer. Copy the timetable across instead.'); }
+  return null;
+}
+async function openCourse(force) {
+  const course = $('#fCourse').value.trim().toUpperCase(), year = +$('#fYear').value, s = sem();
+  if (!/^[A-Z]{4}\d{4}$/.test(course)) { toast('A course code looks like ZEIT3220.'); $('#fCourse').focus(); return; }
+  if (!APP.calendars[`${year}-${s}`]) { showProblem(course, year, s, `No ${year} Semester ${s} calendar is built into this page.`); return; }
+  const saved = loadSaved(keyOf(course, year, s));
+  if (saved && saved.tt && !force) { S = saved; hist = []; fut = []; derive(); paint(); save(); return; }
+  $('#t2').textContent = `Looking for the ${course} ${year} timetable…`;
+  const j = await fetchPage(course, year, force);
+  if (!j) { showGet(course, year, s); return; }
+  await useTimetable(course, year, s, j.html, {url: j.url, fetched: j.fetched, source: j.source});
+  if (j.source === 'stale') toast(`Could not refresh (${j.error}); using the copy from ${j.fetched.replace('T', ' ').slice(0, 16)}.`);
+}
+async function useTimetable(course, year, s, html, info) {
+  const {meetings, title} = parseTimetable(html, course);
+  const ms = termMeetings(meetings, s);
+  if (!meetings.length) { showProblem(course, year, s, `That page has no class times for ${course}. Is it the right page?`); return; }
+  if (!ms.length) { showProblem(course, year, s, `${course} has no Semester ${s} (Z${s}) classes in the ${year} timetable. It has: ${[...new Set(meetings.map(m => m.term_code))].join(', ')}.`); return; }
+  const k = keyOf(course, year, s), same = S && keyOf(S.course, S.year, S.sem) === k, prev = same ? S : loadSaved(k);
+  if (same) hist.push(JSON.stringify(S)); else hist = [];
+  fut = [];
+  S = prev || newState(course, year, s);
+  S.tt = {title, url: info.url, fetched: info.fetched, source: info.source, meetings};
+  derive(); save(); paint();
+  const n = V.sched.sessions.filter(x => x.kind === 'content').length;
+  toast(`${course} ${year} S${s}: ${n} content sessions${V.sched.streams.length ? `, ${V.sched.streams.length} lab stream(s)` : ''}.${prev ? ' Your plan was kept.' : ' Open Design… to set up the store.'}`);
+}
+let problem = null;
+function showProblem(course, year, s, msg) { problem = {course, year, s, msg}; S = null; hist = []; fut = []; paint(); }
+function showGet(course, year, s) { problem = {course, year, s, get: true}; S = null; hist = []; fut = []; paint(); }
+const MOD = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl';
+const keys = k => `<kbd>${MOD}</kbd>+<kbd>${k}</kbd>`;
+function paintWelcome() {
+  const p = problem, url = p ? APP.timetableUrl.replace('{year}', p.year).replace('{course}', p.course) : null;
+  const cals = Object.keys(APP.calendars).map(k => k.replace('-', ' S')).join(', ');
+  const box = `<textarea class="dropzone" id="pasteBox" spellcheck="false" placeholder="${p && p.get ? 'Paste here' : 'Paste a copied timetable page here'} (${MOD}+V) · or drop a saved timetable page (.html) or an exported plan (.json)"></textarea>
+    <div style="text-align:center"><button type="button" class="btn quiet" id="btnPick">Choose a file…</button></div>`;
+  let body;
+  if (p && p.get) body = `
+    <h2>${esc(p.course)} · ${p.year} Semester ${p.s}</h2>
+    <p>Bring the timetable across in three steps:</p>
+    <ol class="steps">
+      <li><a class="btn primary" id="openTT" href="${esc(url)}" target="_blank" rel="noopener">Open the ${esc(p.course)} ${p.year} timetable ↗</a></li>
+      <li><span>On that page press ${keys('A')}, then ${keys('C')}.</span></li>
+      <li><span>Come back to this tab and press ${keys('V')}.</span></li>
+    </ol>${box}
+    <p class="help">You do this once per course; after that the page remembers it. <button type="button" class="info" data-info="why" aria-label="Why the detour" aria-expanded="false">${INFO_SVG}</button></p>`;
+  else if (p) body = `<h2>${esc(p.course)} · ${p.year} Semester ${p.s}</h2><div class="note err">${esc(p.msg)}</div><p>Pick another course with the title above, or bring the page in here.</p>${box}`;
+  else body = `<h2>Plan a semester</h2>
+    <p>Pick a course, semester and year. The UNSW Canberra calendar for ${cals} is built in; the class times come from the course's page on timetable.unsw.edu.au. Everything stays in this browser; the export button (⤓) keeps or shares it.</p>
+    <div id="formslot"></div>${box}`;
+  // the form is lifted out before the page is rewritten, and put back by placeCourseForm
+  const form = $('#courseform');
+  if (form && $('#welcome').contains(form)) document.body.appendChild(form);
+  $('#welcome').innerHTML = body;
+  placeCourseForm(false);
+  $('#btnPick').onclick = () => $('#fileIn').click();
+  const dz = $('#pasteBox');
+  dz.ondragleave = () => dz.classList.remove('hot');
+  dz.oninput = () => { dz.value = ''; };          // typing does nothing: it is a place to paste or drop
+  if (p && p.get) setTimeout(() => dz.focus({preventScroll: true}), 0);
+}
+// back from the timetable tab: be ready for the paste
+window.addEventListener('focus', () => { if (problem && problem.get && !(S && S.tt)) { const dz = $('#pasteBox'); dz && dz.focus({preventScroll: true}); } });
+
+/* ---- toolbar ---- */
+const INFO = {
+  help: `<b>How it works</b><ul>
+    <li>Drag an item from the store onto a session. Drop it between two pieces to put it there. Pieces in a group (a line over them) move together.</li>
+    <li>Drag the line between two pieces to trade minutes, in 5-minute steps. Double-click the line: automatic again.</li>
+    <li>Double-click a piece, press its ×, or drag it back to the store to take it out.</li>
+    <li>Click a placed item in the store to find it on the page.</li>
+    <li>A lab goes into its own stream's lab sessions or any lecture or tutorial (shown with its day: M T W R F). A take-home test goes into a week's Assessment cell.</li>
+    <li>${MOD}+Z undoes, ${MOD}+Shift+Z redoes. Everything is kept in this browser.</li></ul>`,
+  store: `Every item the design makes. Drag one onto a session; drag it back here to take it out. A greyed item is placed: click it to find it. <b>Left</b> shows only what is still to place.`,
+  tests: `Class tests, Gs and Qs go into lecture or tutorial sessions and keep their length (set in Design…). A G or Q that opens (or closes) a session goes first (or last) wherever it is dropped. Take-home tests go into a week's Assessment cell.`,
+  labs: `Each lab stream has its own copy of every lab, always in the order set in Design…: a lab cannot be dropped before an earlier one, and later ones move along to keep the order. Auto-place keeps the streams in step if Design… says so. You can also drop a lab into a lecture or tutorial.`,
+  other: `Items made on the spot, for lecture and tutorial sessions. Give a length for a fixed piece; leave it blank to share the session's time like a lecture.`,
+  why: `timetable.unsw.edu.au does not let other web pages read it, so this page cannot fetch it by itself. With the project's helper running (<code>python main.py --serve</code>) it is fetched for you.`,
+};
+let infoBtn = null;
+function showInfo(btn, pin) {
+  const pop = $('#infopop');
+  if (infoBtn && infoBtn !== btn) infoBtn.setAttribute('aria-expanded', 'false');
+  infoBtn = btn; btn.setAttribute('aria-expanded', 'true');
+  pop.innerHTML = INFO[btn.dataset.info] || '';
+  pop.hidden = false; pop.dataset.pin = pin ? '1' : '';
+  const r = btn.getBoundingClientRect(), w = pop.offsetWidth, hgt = pop.offsetHeight;
+  let x = Math.min(Math.max(8, r.left + r.width / 2 - w / 2), innerWidth - w - 8), y = r.bottom + 6;
+  if (y + hgt > innerHeight - 8) y = Math.max(8, r.top - hgt - 6);
+  pop.style.left = x + 'px'; pop.style.top = y + 'px';
+}
+function hideInfo() { $('#infopop').hidden = true; if (infoBtn) infoBtn.setAttribute('aria-expanded', 'false'); infoBtn = null; }
+document.addEventListener('mouseover', e => { const b = e.target.closest('[data-info]'); if (b && !(infoBtn && $('#infopop').dataset.pin)) showInfo(b, false); });
+document.addEventListener('mouseout', e => { const b = e.target.closest('[data-info]'); if (b && !b.contains(e.relatedTarget) && !$('#infopop').dataset.pin) hideInfo(); });
+
+/* the pop-overs: one open at a time; a click elsewhere or Esc closes them */
+function closePops(except) {
+  $$('.pop').forEach(p => { if (p !== except) p.hidden = true; });
+  $$('[aria-controls]').forEach(b => { if (!except || b.getAttribute('aria-controls') !== except.id) b.setAttribute('aria-expanded', 'false'); });
+}
+function togglePop(btn, pop) {
+  const open = pop.hidden;
+  closePops(open ? pop : null); hideInfo();
+  pop.hidden = !open; btn.setAttribute('aria-expanded', String(open));
+  if (!open) return;
+  if (!pop.classList.contains('left')) {   // right-aligned under the button, unless that would run off the left edge
+    pop.style.left = pop.style.right = '';
+    if (pop.getBoundingClientRect().left < 8) { pop.style.left = '0'; pop.style.right = 'auto'; }
+  }
+}
+$('#btnCourse').onclick = e => { e.stopPropagation(); if (!(S && S.tt) && !problem) { $('#fCourse').focus(); return; } togglePop(e.currentTarget, $('#coursepop')); if (!$('#coursepop').hidden) { setFields(); $('#fCourse').select(); } };
+$('#btnFile').onclick = e => { e.stopPropagation(); togglePop(e.currentTarget, $('#filepop')); };
+$('#btnCog').onclick = e => { e.stopPropagation(); togglePop(e.currentTarget, $('#cogpop')); };
+document.addEventListener('click', e => {
+  const info = e.target.closest('[data-info]');
+  if (info) { e.preventDefault(); e.stopPropagation(); if (infoBtn === info && $('#infopop').dataset.pin) hideInfo(); else showInfo(info, true); return; }
+  if (!e.target.closest('#infopop')) hideInfo();
+  if (!e.target.closest('.pop') && !e.target.closest('[aria-controls]')) closePops();
+}, true);
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { closePops(); hideInfo(); } });
+
+$('#btnLoad').onclick = () => { closePops(); openCourse(false); };
+$('#fCourse').onkeydown = e => { if (e.key === 'Enter') { closePops(); openCourse(false); } };
+$('#btnUndo').onclick = undo; $('#btnRedo').onclick = redo;
+$('#btnDesign').onclick = openDesign;
+$('#btnAuto').onclick = autoPlace;
+$('#btnClear').onclick = () => { closePops(); const n = Object.keys(S.place).length; if (!n) { toast('The plan is already empty.'); return; } commit(st => { st.place = {}; }); toast(`${n} items back in the store. Undo brings them back.`); };
+$('#mIcs').onclick = () => { closePops(); if (S && S.tt) exportIcs(); else toast('Open a course first.'); };
+$('#mJson').onclick = () => { closePops(); if (S && S.tt) exportJson(); else toast('Open a course first.'); };
+$('#mPdf').onclick = () => { closePops(); if (S && S.tt) { download(fileBase() + '_A4.pdf', buildPdf()); toast('PDF saved: one A4 page.'); } else toast('Open a course first.'); };
+$('#mXlsx').onclick = () => { closePops(); if (S && S.tt) download(fileBase() + '_schedule.xlsx', buildXlsx()); else toast('Open a course first.'); };
+$('#mTex').onclick = () => { closePops(); if (S && S.tt) download(fileBase() + '_schedule.tex', new Blob([buildTex()], {type: 'application/x-tex'})); else toast('Open a course first.'); };
+$('#mImport').onclick = () => { closePops(); $('#fileIn').click(); };
+$('#mRefresh').onclick = () => { closePops(); if (S && S.tt) { setFields(); openCourse(true); } };
+function setLeftOnly(on) {
+  document.body.classList.toggle('hideplaced', on);
+  $$('#storeSeg button').forEach(b => b.setAttribute('aria-checked', String((b.dataset.v === 'left') === on)));
+  UI.left = on; saveUi();
+}
+$$('#storeSeg button').forEach(b => b.onclick = () => setLeftOnly(b.dataset.v === 'left'));
+function setDark(on) {
+  document.body.classList.toggle('dark', on);
+  $('#btnDark').title = on ? 'Light' : 'Dark';
+  try { localStorage.setItem(STORE_KEY('dark'), on ? '1' : ''); } catch (er) { /* */ }
+}
+$('#btnDark').onclick = () => setDark(!document.body.classList.contains('dark'));
+document.addEventListener('keydown', e => {
+  if (e.target.matches('input,textarea,select') || $('#designdlg').open) return;
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); }
+});
+new ResizeObserver(() => document.documentElement.style.setProperty('--barh', $('#bar').offsetHeight + 'px')).observe($('#bar'));
+new ResizeObserver(() => document.documentElement.style.setProperty('--tabh', $('#gbar').offsetHeight + 'px')).observe($('#gbar'));
+
+/* ---- start ---- */
+try { if (localStorage.getItem(STORE_KEY('dark'))) setDark(true); } catch (e) { /* */ }
+setLeftOnly(!!UI.left);
+(function start() {
+  setSem(1);
+  // a page built for a course (python main.py --zeit 3220) opens that course: the plan saved in this
+  // browser if there is one, else a plan built in with --plan, else the course's starting design;
+  // the timetable is always the one built in (it is the newer)
+  const I = APP.initial;
+  if (I && APP.calendars[`${I.year}-${I.sem}`]) {
+    const k = keyOf(I.course, I.year, I.sem);
+    let st = loadSaved(k);
+    const P = APP.plan, stamp = P && (P.exported || P.saved || 'baked');
+    let bakedSeen = null;
+    try { bakedSeen = localStorage.getItem(STORE_KEY('baked:' + k)); } catch (e) { /* */ }
+    if (P && P.design && P.place && bakedSeen !== stamp) {
+      st = clone(P); delete st.generator; delete st.exported;
+      try { localStorage.setItem(STORE_KEY('baked:' + k), stamp); } catch (e) { /* */ }
+    }
+    st = st || newState(I.course, I.year, I.sem);
+    const {meetings, title} = parseTimetable(I.html, I.course);
+    st.tt = {title, url: I.url, fetched: I.fetched, source: I.source, meetings};
+    S = st; setFields(); derive(); save(); paint();
+    return;
+  }
+  let last = null;
+  try { last = localStorage.getItem(STORE_KEY('last')); } catch (e) { /* */ }
+  const st = last && loadSaved(last);
+  if (st && st.tt && APP.calendars[`${st.year}-${st.sem}`]) { S = st; setFields(); derive(); }
+  paint();
+})();
+window.planner = {get state() { return S; }, get view() { return V; }, alloc, buildIcs, buildXlsx, buildTex, buildPdf, canPlace, useTimetable, autoPlace, commit, placeAt, openCourse, parseTimetable, buildSchedule};
+</script>
+</body>
+</html>

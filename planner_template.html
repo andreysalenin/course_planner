@@ -1,0 +1,1525 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__PLANNER_TITLE__</title>
+<style>
+:root{
+  color-scheme:light;
+  --paper:#f3f1ea; --panel:#fbfaf6; --cell:#fffefb; --ink:#1d2126; --muted:#716b5d;
+  --line:#d6d0c1; --line2:#e8e4d9; --accent:#0b5cad; --bad:#b42318; --warn:#9a6700;
+  --top:#1d2126; --top-fg:#f4f1e8; --top-dim:#cfc9b8; --top-btn:#2c3239; --top-btn-h:#3a424b; --top-btn-b:#454c55;
+  --input:#ffffff; --on-bg:#1d2126; --on-fg:#ffffff;
+  --hatch-a:#f1eee5; --hatch-b:#e9e5d9; --brk-a:#ece8dc; --brk-b:#e4dfd1; --off-fg:#5d574a;
+  --swap:#fbf3dc; --swap-fg:#7a5c00; --lost-bg:#fff8e1; --lost-b:#c4a54a; --lost-fg:#8a6d1a;
+  --ses:#efece3; --hot:#dfe9f5;
+  --g-bg:#ddd6c4; --g-fg:#57503f; --mini-bg:#ffffff; --mini-fg:#4d4739; --mini-b:#b9b19c;
+  --asst-bg:#fff3c4; --asst-fg:#5f4a00; --asst-b:#dcc060;
+  --free-b:#c9c3b3; --free-fg:#a39c8a; --miss-fg:#9a927f;
+  --special-bg:#27313f; --special-fg:#ffffff; --custom-bg:#ffffff; --custom-fg:#3b4250; --custom-b:#8b93a3;
+  --pop:#ffffff; --tip-bg:#1d2126; --tip-fg:#f4f1e8; --tip-btn:#3a424b;
+  --chip-edge:rgba(0,0,0,.08); --capb:#4b5563;
+  --font:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+}
+:root[data-theme=dark]{
+  color-scheme:dark;
+  --paper:#111316; --panel:#191c20; --cell:#15181b; --ink:#e9e5db; --muted:#9a968b;
+  --line:#2d3239; --line2:#23272d; --accent:#6fb0f5; --bad:#f47a6e; --warn:#e2b340;
+  --top:#0b0d0f; --top-fg:#f4f1e8; --top-dim:#aaa594; --top-btn:#1f2429; --top-btn-h:#2b3138; --top-btn-b:#3a4149;
+  --input:#0f1113; --on-bg:#e9e5db; --on-fg:#14171a;
+  --hatch-a:#1a1d21; --hatch-b:#20242a; --brk-a:#1c1f23; --brk-b:#23272d; --off-fg:#a8a396;
+  --swap:#2a2410; --swap-fg:#e4c35a; --lost-bg:#2a2410; --lost-b:#7d6826; --lost-fg:#d2b65c;
+  --ses:#22262c; --hot:#1c3352;
+  --g-bg:#454239; --g-fg:#e3dcc9; --mini-bg:#0f1113; --mini-fg:#ddd6c4; --mini-b:#77715f;
+  --asst-bg:#4b3e0d; --asst-fg:#f5df8f; --asst-b:#8d7622;
+  --free-b:#3a4048; --free-fg:#727780; --miss-fg:#7d8188;
+  --special-bg:#dfe3ea; --special-fg:#14171a; --custom-bg:#0f1113; --custom-fg:#cfd4dd; --custom-b:#7d8594;
+  --pop:#1f2328; --tip-bg:#e9e5db; --tip-fg:#14171a; --tip-btn:#c9c4b6;
+  --chip-edge:rgba(255,255,255,.07); --capb:#6b7483;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{font:12px/1.25 var(--font);color:var(--ink);background:var(--paper);display:flex;flex-direction:column;
+  overflow:hidden;font-variant-numeric:tabular-nums;-webkit-user-select:none;user-select:none}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+
+/* ---- top bars ---- */
+.top{display:flex;align-items:center;gap:12px;padding:7px 12px 6px;background:var(--top);color:var(--top-fg);flex:none}
+.top .id{display:flex;align-items:baseline;gap:9px;white-space:nowrap;min-width:0}
+.top .id b{font-size:16px;letter-spacing:.02em;font-weight:700;flex:none}
+.top .id span{color:var(--top-dim);font-size:12.5px;overflow:hidden;text-overflow:ellipsis}
+.top .id .tag{flex:none;background:#f4f1e8;color:#1d2126;font-weight:650;padding:1px 7px;border-radius:3px;font-size:11.5px}
+.status{border:0;border-radius:3px;padding:3px 9px;font-weight:600;background:var(--top-btn);color:#e9e5d8;white-space:nowrap}
+.status.bad{background:#fbd5cf;color:#7a160d}
+.status.warn{background:#fbe7b0;color:#5c3f00}
+.status.ok{background:#c9ecd7;color:#0f5132}
+.spacer{flex:1}
+.btns{display:flex;align-items:center;gap:4px;white-space:nowrap}
+.btns button{background:var(--top-btn);border:1px solid var(--top-btn-b);color:var(--top-fg);border-radius:3px;padding:3px 9px}
+.btns button:hover:not(:disabled){background:var(--top-btn-h)}
+.btns button:disabled{opacity:.35;cursor:default}
+.btns .lbl{color:#a9a392;margin:0 2px 0 8px;font-size:11px;text-transform:uppercase;letter-spacing:.06em}
+.btns .ex{background:#f4f1e8;color:#1d2126;border-color:#f4f1e8;font-weight:650}
+.btns .ex:hover{background:#fff !important}
+.bar{display:flex;align-items:center;gap:10px;padding:5px 12px;background:var(--panel);border-bottom:1px solid var(--line);flex:none;flex-wrap:wrap}
+.bar label{display:flex;align-items:center;gap:4px;color:var(--muted)}
+.bar label b{color:var(--ink);font-weight:650}
+.bar input[type=number]{width:46px;padding:2px 3px 2px 5px;border:1px solid var(--line);border-radius:3px;background:var(--input);-webkit-user-select:text;user-select:text}
+.bar input[type=checkbox]{accent-color:var(--accent);margin:0 2px 0 0}
+.bar .lbl{color:var(--muted)}
+.bar .sep{width:1px;height:18px;background:var(--line)}
+.seg,.step{display:inline-flex;border:1px solid var(--line);border-radius:3px;overflow:hidden;background:var(--input)}
+.seg button{border:0;background:transparent;padding:2px 9px;border-right:1px solid var(--line);color:var(--muted)}
+.seg button:last-child{border-right:0}
+.seg button.on{background:var(--on-bg);color:var(--on-fg);font-weight:600}
+.step button{border:0;background:transparent;width:22px;padding:1px 0;font-weight:700;color:var(--ink)}
+.step button:hover:not(:disabled){background:var(--line2)}
+.step button:disabled{opacity:.3;cursor:default}
+.step b{min-width:26px;text-align:center;padding:2px 4px;border-left:1px solid var(--line);border-right:1px solid var(--line);font-weight:700}
+.bar .note{color:var(--muted);font-size:10.5px}
+.bar .lnk{border:1px solid var(--line);background:var(--input);border-radius:3px;padding:2px 9px;color:var(--muted)}
+.bar .lnk:hover{color:var(--ink)}
+
+/* ---- grid ---- */
+#grid{flex:1;min-height:0;overflow:auto;display:grid;gap:1px;background:var(--line);border-bottom:1px solid var(--line);margin:0}
+.hd{position:sticky;top:0;z-index:8;background:var(--panel);box-shadow:0 1px 0 var(--line);padding:4px 6px 3px;font-weight:700;font-size:11.5px;display:flex;align-items:baseline;gap:7px;overflow:hidden;white-space:nowrap}
+.hd small{font-weight:400;color:var(--muted);font-size:10.5px;overflow:hidden;text-overflow:ellipsis}
+.wk{background:var(--panel);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.05}
+.wk b{font-size:17px;font-weight:700}
+.wk span{font-size:9.5px;color:var(--muted)}
+.brk{grid-column:1/-1;background:repeating-linear-gradient(135deg,var(--brk-a) 0 6px,var(--brk-b) 6px 12px);color:var(--muted);
+  font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;display:flex;align-items:center;justify-content:center;gap:10px}
+.day{background:var(--cell);display:flex;flex-direction:column;min-width:0;min-height:0;position:relative;padding:1px 3px 3px}
+.day.off,.day.out{background:repeating-linear-gradient(135deg,var(--hatch-a) 0 5px,var(--hatch-b) 5px 10px)}
+.day.swap{background:var(--swap)}
+.dh{display:flex;gap:5px;align-items:baseline;height:13px;flex:none;font-size:9.5px;color:var(--muted);white-space:nowrap;overflow:hidden}
+.dh .dn{font-weight:600}
+.dh .dl{overflow:hidden;text-overflow:ellipsis;color:var(--swap-fg);font-weight:600}
+.blocks{flex:1;display:flex;gap:4px;min-height:0;min-width:0}
+.offl{flex:1;display:flex;align-items:center;justify-content:center;text-align:center;font-size:9.5px;color:var(--off-fg);font-weight:600;line-height:1.08;padding:0 1px;overflow:hidden}
+.day.off .dh,.day.out .dh{position:absolute;left:3px;top:1px}
+.day.off .offl{padding-top:9px}
+.lost{display:flex;align-items:center;justify-content:center;border:1px dashed var(--lost-b);border-radius:3px;font-size:10px;color:var(--lost-fg);min-width:0;overflow:hidden;white-space:nowrap;background:var(--lost-bg)}
+.lost s{margin-right:4px}
+.lost.moved{border:1px dotted var(--mini-b);background:transparent;color:var(--off-fg);font-weight:600}
+
+.ses{position:relative;display:flex;min-width:0;min-height:0;border-radius:4px;background:var(--ses);padding:2px;outline:1px solid transparent}
+.ses.over{outline:1.5px solid var(--bad)}
+.ses.hot{outline:2px solid var(--accent);background:var(--hot)}
+.ses.lab.study{background:transparent;box-shadow:inset 0 0 0 1px var(--mini-b);border-radius:4px}
+.day.study{background:var(--panel)}
+.wk em{font-style:normal;font-size:8.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--warn);margin-top:1px}
+.ses.static{align-items:center;justify-content:center;color:var(--muted);font-size:10px}
+.stag{flex:none;width:15px;margin-right:2px;border-radius:3px;display:flex;align-items:center;justify-content:center;font-size:8.5px;font-weight:800;letter-spacing:.1em;
+  writing-mode:vertical-rl;transform:rotate(180deg);background:var(--on-bg);color:var(--on-fg)}
+.ses.t-tutorial{background:repeating-linear-gradient(135deg,var(--ses) 0 6px,var(--line) 6px 12px)}
+.ses.t-tutorial .stag{background:repeating-linear-gradient(135deg,var(--cell) 0 3px,var(--line) 3px 6px);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}
+.chips{position:relative;flex:1;display:flex;gap:2px;min-width:0;min-height:0}
+.gap{position:absolute;top:-2px;bottom:-2px;z-index:3;pointer-events:none;
+  background:repeating-linear-gradient(135deg,rgba(0,0,0,.26) 0 2px,rgba(255,255,255,.3) 2px 4px,transparent 4px 7px);
+  box-shadow:-1px 0 0 rgba(0,0,0,.5),1px 0 0 rgba(0,0,0,.5),inset 1px 0 0 rgba(255,255,255,.55),inset -1px 0 0 rgba(255,255,255,.55)}
+.bd{flex:none;width:0;margin:0 -1px;position:relative;z-index:5;cursor:col-resize;touch-action:none}
+.bd::before{content:"";position:absolute;top:-2px;bottom:-2px;left:-4px;width:8px}
+.bd::after{content:"";position:absolute;top:12%;bottom:12%;left:-1.5px;width:3px;border-radius:2px;background:transparent}
+.bd:hover::after,.bd.on::after{background:var(--accent)}
+body.resizing,body.resizing *{cursor:col-resize !important}
+body.resizing .ctl{display:none !important}
+.capb{position:absolute;right:2px;bottom:1px;font-size:8.5px;font-weight:700;color:#fff;background:var(--capb);border-radius:2px;padding:0 3px;line-height:11px;pointer-events:none;z-index:4}
+.ctl{position:absolute;top:-12px;right:1px;z-index:6;display:none;align-items:center;gap:2px;background:var(--tip-bg);color:var(--tip-fg);border-radius:3px;padding:1px 3px;font-size:9.5px;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.3)}
+.ses:hover>.ctl,.ses:focus-within>.ctl{display:flex}
+body.dragging .ctl{display:none !important}
+.ctl button{border:0;background:var(--tip-btn);color:var(--tip-fg);width:14px;height:14px;line-height:13px;border-radius:2px;padding:0;font-size:11px;font-weight:700}
+.ctl button:hover{background:var(--accent);color:#fff}
+.ctl i{font-style:normal;font-weight:700;min-width:9px;text-align:center}
+.ctl span{margin-left:3px}
+.ctl span:first-child{margin-left:1px}
+
+.chip{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;border-radius:3px;
+  background:var(--bg,var(--custom-bg));color:var(--fg,var(--ink));font-size:11px;font-weight:650;line-height:1.05;overflow:hidden;white-space:nowrap;
+  cursor:grab;touch-action:none;box-shadow:inset 0 0 0 1px var(--chip-edge)}
+.chip .lb{position:relative;z-index:4;max-width:100%;overflow:hidden;text-overflow:clip;padding:0 2px}
+.chip .mn{position:relative;z-index:4;display:block;font-size:9px;font-weight:500;opacity:.8;margin-top:1px}
+.chip .mn.set{font-weight:700;opacity:1;text-decoration:underline dotted;text-underline-offset:2px}
+#tray .chip .mn,.asst .chip .mn{display:none}
+.chip.k-lecture{box-shadow:inset 3px 0 0 var(--c),inset 0 0 0 1px var(--chip-edge)}
+.chip.k-review{letter-spacing:.03em}
+.chip.k-special{background:var(--special-bg);color:var(--special-fg);letter-spacing:.06em}
+.chip.k-custom{background:var(--custom-bg);color:var(--custom-fg);box-shadow:inset 0 0 0 1.5px var(--custom-b)}
+.chip.k-g,.chip.k-intro,.chip.k-close{font-size:9.5px;font-weight:700;min-width:19px}
+.chip.k-g{background:var(--g-bg);color:var(--g-fg)}
+.chip.k-g.fixed{cursor:default}
+.chip.k-intro,.chip.k-close{background:var(--mini-bg);color:var(--mini-fg);box-shadow:inset 0 0 0 1.5px var(--mini-b);letter-spacing:.02em}
+.chip.k-asst{background:var(--asst-bg);color:var(--asst-fg);box-shadow:inset 0 0 0 1px var(--asst-b);padding:0 6px;font-size:10.5px;flex:none}
+.chip.free{box-shadow:inset 0 0 0 1px var(--free-b);color:var(--free-fg);font-weight:500;font-size:9.5px;cursor:default;border-radius:3px;
+  background:repeating-linear-gradient(135deg,transparent 0 5px,var(--chip-edge) 5px 10px)}
+.chip.miss{background:transparent;color:var(--miss-fg);font-weight:600;font-size:9.5px;cursor:default;box-shadow:none;font-style:italic}
+.chip.src{opacity:.45;box-shadow:inset 0 0 0 2px var(--accent) !important}
+.chip.bad::after{content:"";position:absolute;top:0;right:0;border:5px solid var(--bad);border-left-color:transparent;border-bottom-color:transparent}
+.chip.ovf{box-shadow:inset 0 0 0 2px var(--bad)}
+.chip:hover{filter:brightness(.97)}
+:root[data-theme=dark] .chip:hover{filter:brightness(1.12)}
+.pin{position:absolute;left:3px;top:2px;width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.75;cursor:pointer}
+.chip.k-lecture .pin{left:6px}
+.pin:hover{opacity:1;outline:2px solid currentColor;outline-offset:1px}
+#ghost{position:fixed;z-index:50;pointer-events:none;border-radius:4px;box-shadow:0 8px 22px rgba(0,0,0,.4);transform:rotate(-2deg);opacity:.95;padding:0 10px;height:30px;min-width:44px;cursor:grabbing}
+#ghost .mn{display:none}
+body.dragging,body.dragging *{cursor:grabbing !important}
+.asst{background:var(--cell);display:flex;flex-wrap:wrap;gap:3px;align-content:center;align-items:center;padding:3px 4px;min-width:0;position:relative;outline:1px solid transparent}
+.asst.hot{outline:2px solid var(--accent);outline-offset:-2px;background:var(--hot)}
+.asst .chip{height:18px}
+
+/* ---- tray ---- */
+#tray{flex:none;display:flex;align-items:center;gap:6px;padding:5px 12px;background:var(--panel);min-height:34px;flex-wrap:wrap;outline:1px solid transparent}
+#tray.hot{background:var(--hot);outline:2px solid var(--accent);outline-offset:-2px}
+#tray .tl{font-weight:700;font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-right:2px}
+#tray .chip{height:22px;padding:0 9px;flex:none}
+#tray .chip.stamp{box-shadow:inset 0 0 0 1px var(--mini-b)}
+#tray button{border:1px dashed var(--mini-b);background:transparent;border-radius:3px;padding:2px 9px;color:var(--muted)}
+#tray button:hover{color:var(--ink);border-color:var(--ink)}
+#tray .hint{color:var(--muted);font-size:10.5px;margin-left:8px}
+#tray .srcs{margin-left:auto;color:var(--muted);font-size:10px;white-space:nowrap}
+#tray .srcs b.c{color:var(--warn)}
+
+/* ---- popover / toast ---- */
+#pop{position:fixed;z-index:60;background:var(--pop);border:1px solid var(--line);border-radius:6px;box-shadow:0 12px 34px rgba(0,0,0,.3);padding:10px 12px;min-width:230px;max-width:400px;-webkit-user-select:text;user-select:text}
+#pop h4{margin:0 0 7px;font-size:12.5px}
+#pop label{display:grid;grid-template-columns:52px 1fr;align-items:center;gap:6px;margin:5px 0;color:var(--muted)}
+#pop input[type=text],#pop select{padding:3px 5px;border:1px solid var(--line);border-radius:3px;background:var(--input);color:var(--ink);width:100%;min-width:0}
+#pop .row{display:flex;gap:6px;justify-content:flex-end;margin-top:9px}
+#pop .row button{border:1px solid var(--line);background:var(--panel);border-radius:3px;padding:3px 11px}
+#pop .row button.pri{background:var(--on-bg);color:var(--on-fg);border-color:var(--on-bg)}
+#pop .row button.danger{color:var(--bad);margin-right:auto}
+#pop ul{margin:0;padding:0;list-style:none;max-height:46vh;overflow:auto}
+#pop li{padding:4px 0 4px 14px;border-top:1px solid var(--line2);position:relative;line-height:1.3}
+#pop li:first-child{border-top:0}
+#pop li::before{content:"";position:absolute;left:1px;top:9px;width:7px;height:7px;border-radius:50%;background:var(--warn)}
+#pop li.bad::before{background:var(--bad)}
+#pop li.info::before{background:var(--custom-b)}
+#pop .meta{margin-top:8px;padding-top:7px;border-top:1px solid var(--line);color:var(--muted);font-size:10.5px;line-height:1.45}
+#toast{position:fixed;left:50%;bottom:52px;transform:translateX(-50%);z-index:70;background:var(--tip-bg);color:var(--tip-fg);padding:7px 14px;border-radius:5px;box-shadow:0 6px 20px rgba(0,0,0,.35);display:flex;gap:12px;align-items:center}
+#toast button{background:transparent;border:1px solid currentColor;color:inherit;border-radius:3px;padding:1px 8px}
+[hidden]{display:none !important}
+@media (prefers-reduced-motion:reduce){*{animation:none !important;transition:none !important}}
+@media print{.bar,.btns,#tray,.ctl{display:none !important}body{overflow:visible;height:auto}#grid{overflow:visible}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="id"><b id="t-course"></b><span id="t-title"></span><span class="tag" id="t-term"></span></div>
+  <button class="status" id="status" title="Show checks and data sources"></button>
+  <span class="spacer"></span>
+  <div class="btns">
+    <button id="undo" title="Undo (Ctrl+Z)">&#8630; Undo</button>
+    <button id="redo" title="Redo (Ctrl+Y)">&#8631; Redo</button>
+    <button id="reset" title="Back to the generated default plan">Reset</button>
+    <button id="theme" title="Switch between light and dark"></button>
+    <button id="imp" title="Load a plan exported as JSON">Import JSON</button>
+    <span class="lbl">Export</span>
+    <button class="ex" id="ex-json">JSON</button>
+    <button class="ex" id="ex-xlsx">XLSX</button>
+    <button class="ex" id="ex-tex">TeX</button>
+  </div>
+</header>
+<div class="bar">
+  <label><b>G</b><input type="number" id="s-gMin" min="0" max="60" step="5">min</label>
+  <label id="l-intro"><b>Intro</b><input type="number" id="s-introMin" min="0" max="60" step="5">min</label>
+  <label id="l-close"><b>Close</b><input type="number" id="s-closeMin" min="0" max="60" step="5">min</label>
+  <span class="sep"></span>
+  <span class="lbl" id="opt-lbl"></span>
+  <div class="seg" id="s-opt"><button data-v="0"></button><button data-v="1"></button></div>
+  <span class="sep"></span>
+  <span class="lbl">Number of Gs</span>
+  <div class="step" id="s-gtot"><button data-d="-1" aria-label="One G fewer">&minus;</button><b id="gtot"></b><button data-d="1" aria-label="One more G">+</button></div>
+  <span class="note" id="gtot-note"></span>
+  <span class="sep"></span>
+  <label title="Mark where the break between the two periods falls"><input type="checkbox" id="s-gap"><span id="gap-lbl"></span></label>
+  <span class="sep"></span>
+  <button class="lnk" id="s-len" type="button" title="Forget every length set by dragging a border and go back to the generated lengths">Reset lengths</button>
+</div>
+<main id="grid"></main>
+<footer id="tray"></footer>
+<div id="pop" hidden></div>
+<div id="toast" hidden></div>
+<input type="file" id="file" accept=".json,application/json" hidden>
+
+<script id="planner-data" type="application/json">__PLANNER_DATA__</script>
+<script>
+'use strict';
+/* =====================================================================
+   Data from the generator
+   ===================================================================== */
+const DATA = JSON.parse(document.getElementById('planner-data').textContent);
+const C = DATA.content, META = DATA.meta;
+const DOWS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
+const DOW_FULL = {Mon: 'Monday', Tue: 'Tuesday', Wed: 'Wednesday', Thu: 'Thursday', Fri: 'Friday'};
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const pad = n => String(n).padStart(2, '0');
+const TWEEKS = DATA.weeks.filter(w => !w.break);
+const LEC = DATA.lectures, LAB = DATA.labs;
+const ASST = TWEEKS.map(w => ({sid: 'asst-w' + pad(w.n), week: w.n}));
+// Every lab stream (one timetabled lab class) has its own run of sessions and its
+// own copy of the labs, so the streams can be planned independently.
+const labSid = (key, week) => `lab-${key}-w${pad(week)}`;
+const STREAMS = (LAB[0] ? LAB[0].streams : []).map(x => ({key: x.key || `${x.day}-${x.section}`, day: x.day, section: x.section, sessions: []}));
+STREAMS.forEach(sm => { sm.track = 'lab:' + sm.key; sm.short = STREAMS.filter(o => o.day === sm.day).length > 1 ? sm.section : sm.day; });
+// One-letter weekday codes as the owner writes them: Thursday is R (M T W R F).
+const DAY_LETTER = {Mon: 'M', Tue: 'T', Wed: 'W', Thu: 'R', Fri: 'F', Sat: 'S', Sun: 'U'};
+STREAMS.forEach(sm => {                    // suffix for a lab held in a lecture slot: 3C-T, DEMO3-F, QUCS-R
+  const letter = DAY_LETTER[sm.day] || sm.day;
+  sm.tag = STREAMS.filter(o => o.day === sm.day).length > 1 ? sm.section : letter;   // two streams on one day: tell them apart by section
+});
+LAB.forEach(w => w.streams.forEach((x, i) => {
+  if (x.status === 'ok') STREAMS[i].sessions.push({sid: labSid(STREAMS[i].key, w.week), week: w.week, date: x.date, dow: x.dow, start: x.start, end: x.end, room: x.room, complete: w.complete, study: !!w.study, stream: STREAMS[i]});
+}));
+const TRACKS = {lec: LEC, asst: ASST};
+STREAMS.forEach(sm => { TRACKS[sm.track] = sm.sessions; });
+const TRACK_ORDER = ['lec', ...STREAMS.map(sm => sm.track), 'asst'];
+const isLabTrack = t => String(t).startsWith('lab:');
+const streamOf = t => STREAMS.find(sm => sm.track === t);
+// Any lab may be held in a lecture / tutorial session instead of its lab slot.
+// It keeps its place in its stream's chain but is shown there with the stream's
+// suffix (3C-T, DEMO3-F), and takes an equal share of one slot so every stream's
+// copy fits side by side.
+const isHosted = it => !!(it.host && isLabTrack(it.track) && SID[it.host.sid] && SID[it.host.sid].track === 'lec');
+const homeTrack = it => isHosted(it) ? 'lec' : it.track;
+const pinOf = it => isHosted(it) ? it.host : it.pin;
+const slotSize = it => isHosted(it) ? C.perDay / Math.max(1, STREAMS.length) : szOf(it);
+const shownLabel = it => isHosted(it) ? `${it.label}-${streamOf(it.track).tag}` : it.label;
+const nameOf = it => isHosted(it) ? shownLabel(it) : isLabTrack(it.track) && STREAMS.length > 1 ? `${it.label} (${streamOf(it.track).short} lab)` : it.label;
+const SID = {};
+for (const t in TRACKS) TRACKS[t].forEach((s, i) => { s.track = t; s.idx = i; SID[s.sid] = s; });
+const UNIT = Object.fromEntries(C.units.map(u => [u.n, u]));
+const CTYPES = C.contentTypes || ['lecture'];      // activities that carry lecture content
+const MULTI = CTYPES.length > 1;                   // more than one kind -> label every session
+const GMODE = C.gMode || 'day_start';              // 'day_start' | 'after_review'
+const G_MAX = C.units.filter(u => u.review).length;
+const isContent = a => CTYPES.includes(a);
+const typeName = a => a ? a[0].toUpperCase() + a.slice(1) : '';
+const typeTag = a => (a || '').slice(0, 3).toUpperCase();
+const szOf = it => it.size == null ? 1 : it.size;
+LEC.forEach(s => { if (!s.atype) s.atype = 'lecture'; });
+const STORE = `planner:${META.course}:${META.year}:${META.term}`;
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+const clone = o => JSON.parse(JSON.stringify(o));
+
+function dparts(iso) { const [y, m, d] = iso.split('-').map(Number); return {y, m, d}; }
+function dshort(iso) { const p = dparts(iso); return p.d + ' ' + MON[p.m - 1]; }
+function sesName(s) {
+  if (!s) return '';
+  if (s.track === 'lec') return `${s.dow} ${dshort(s.date)}${MULTI ? ' ' + s.atype : ''}`;
+  if (isLabTrack(s.track)) return `${s.dow} ${dshort(s.date)}`;
+  return `Week ${s.week}`;
+}
+
+/* ---- colours ---- */
+const h2r = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const r2h = a => '#' + a.map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
+const tint = (h, w) => r2h(h2r(h).map(v => v + (255 - v) * w));
+const shade = (h, f) => r2h(h2r(h).map(v => v * f));
+const lum = h => { const [r, g, b] = h2r(h).map(v => v / 255); return .2126 * r + .7152 * g + .0722 * b; };
+const mix = (a, b, w) => { const B = h2r(b); return r2h(h2r(a).map((v, i) => v + (B[i] - v) * w)); };
+const LABCOL = {1: '#56B4E9', 2: '#7F3FBF', 3: '#009E73', x: '#8C564B'};
+const labCol = it => { const m = String(it.label).match(/\d/); return LABCOL[m ? m[0] : 'x'] || LABCOL.x; };
+const isDemo = it => /demo/i.test(String(it.label));
+let THEME = 'light';
+function colours(it, kind, theme) {
+  kind = kind || (it && it.kind);
+  if ((theme || THEME) === 'dark') {
+    if (kind === 'lecture') { const c = UNIT[it.unit].colour; return {c, bg: mix(c, '#15181b', .7), fg: tint(c, .62)}; }
+    if (kind === 'review') { const c = UNIT[it.unit].colour; return {c, bg: c, fg: lum(c) > .45 ? '#14171a' : '#ffffff'}; }
+    if (kind === 'lab') { const c = labCol(it); return isDemo(it) ? {c, bg: c, fg: lum(c) > .45 ? '#14171a' : '#ffffff'} : {c, bg: mix(c, '#15181b', .62), fg: tint(c, .66)}; }
+  }
+  if (kind === 'lecture') { const c = UNIT[it.unit].colour; return {c, bg: tint(c, .78), fg: shade(c, .5)}; }
+  if (kind === 'review') { const c = UNIT[it.unit].colour; return {c, bg: c, fg: lum(c) > .45 ? '#1d2126' : '#ffffff'}; }
+  if (kind === 'lab') { const c = labCol(it); return isDemo(it) ? {c, bg: c, fg: lum(c) > .45 ? '#1d2126' : '#ffffff'} : {c, bg: tint(c, .68), fg: shade(c, .42)}; }
+  if (kind === 'special') return {c: '#27313f', bg: '#27313f', fg: '#ffffff'};
+  if (kind === 'g') return {c: '#ddd6c4', bg: '#ddd6c4', fg: '#57503f'};
+  if (kind === 'asst') return {c: '#fff3c4', bg: '#fff3c4', fg: '#5f4a00'};
+  return {c: '#ffffff', bg: '#ffffff', fg: '#3b4250'};
+}
+
+/* =====================================================================
+   State
+   ===================================================================== */
+const isMini = it => it.kind === 'intro' || it.kind === 'close';
+const isActive = (it, st) => !(it.optional && !st.settings.optReview) && !(it.gOrd != null && it.gOrd > (st.settings.gCount || 0));
+// A lab session starts closed when another stream has no class that week ("miss") and in the study week.
+const defCap = s => s.track === 'lec' ? C.perDay : isLabTrack(s.track) ? (s.complete && !s.study ? 1 : 0) : Infinity;
+const capOf = (st, s) => { const o = st.ses[s.sid]; return o && o.cap != null ? o.cap : defCap(s); };
+const gOf = (st, s) => { const o = st.ses[s.sid]; return o && o.g ? o.g : 0; };
+function setSes(st, sid, patch) {
+  const cur = st.ses[sid] || {}, next = Object.assign({}, cur, patch);
+  if ('g' in patch && (cur.g || 0) !== patch.g) delete next.gmin;   // G lengths set by hand belong to that G count
+  st.ses[sid] = next;
+}
+// Items that always share a day ("same-day group") are placed, dragged and parked together.
+const mates = (st, it) => it.group ? st.items.filter(i => i.group === it.group) : [it];
+function applySameDay(st, lengthsOnly) {
+  (C.sameDay || []).forEach((grp, gi) => {
+    const ms = grp.map(m => st.items.find(i => i.track === 'lec' && i.label === m.label));
+    if (ms.length < 2 || ms.some(m => !m)) return;
+    ms.forEach((it, k) => {
+      if (!lengthsOnly) { it.group = 'sd' + gi; it.size = C.perDay / ms.length; }
+      if (grp[k].minutes != null) it.min = grp[k].minutes;
+    });
+  });
+}
+function resetLengths(st) {
+  st.items.forEach(it => { delete it.min; });
+  for (const sid in st.ses) if (st.ses[sid].gmin) { st.ses[sid] = Object.assign({}, st.ses[sid]); delete st.ses[sid].gmin; }
+  applySameDay(st, true);
+}
+
+const LAST = GMODE === 'day_start' && LEC.length ? LEC[LEC.length - 1].sid : null;   // the last lecture day always carries C.gLast Gs
+const gTotalOf = st => LEC.reduce((a, s) => a + gOf(st, s), 0);
+function gOrder() {                        // where Gs are added first: the 2026 rhythm (2 days on, 2 off), then the rest
+  const idx = LEC.map((s, i) => i).slice(0, -1);
+  return idx.filter(i => i % 4 >= 2).concat(idx.filter(i => i % 4 < 2));
+}
+function setGTotal(st, n) {
+  if (!LAST) return;
+  setSes(st, LAST, {g: C.gLast});
+  n = Math.max(C.gLast, Math.min(60, n));
+  const order = gOrder(), early = LEC.slice(0, -1);
+  let guard = 400;
+  while (gTotalOf(st) < n && order.length && guard--) {
+    let pick = order.find(i => gOf(st, LEC[i]) === 0);
+    if (pick === undefined) pick = order.reduce((a, i) => gOf(st, LEC[i]) < gOf(st, LEC[a]) ? i : a, order[0]);
+    setSes(st, LEC[pick].sid, {g: gOf(st, LEC[pick]) + 1});
+  }
+  while (gTotalOf(st) > n && guard--) {    // take them off the latest days first
+    const have = early.filter(s => gOf(st, s) > 0);
+    if (!have.length) break;
+    const s = have[have.length - 1];
+    setSes(st, s.sid, {g: gOf(st, s) - 1});
+  }
+}
+function applySqueeze(st) {            // the 3-mini-lectures-in-one-day exception
+  const u = C.optionalReviewUnit;
+  if (!u) return;
+  const sid = layout(st).where[`U${u}L${C.squeezeFrom}`];
+  if (!sid) return;
+  setSes(st, sid, {cap: capOf(st, SID[sid]) + 1});
+  st.squeezeSid = sid;
+}
+function setOptReview(st, on) {
+  st.settings.optReview = on;
+  if (on) {
+    const sid = st.squeezeSid;
+    if (sid && SID[sid] && capOf(st, SID[sid]) > C.perDay) setSes(st, sid, {cap: capOf(st, SID[sid]) - 1});
+    st.squeezeSid = null;
+  } else applySqueeze(st);
+}
+function defaultState() {
+  const st = {
+    version: 1, course: META.course, year: META.year, term: META.term, contentHash: C.hash,
+    settings: {gMin: C.gMin, introMin: C.introMin, closeMin: C.closeMin, breakMin: C.breakMin, showGap: !!C.showBreak, optReview: !!C.optionalReviewDefault},
+    items: [], ses: {}, squeezeSid: null, nextId: 1,
+  };
+  const first = LEC[0] && LEC[0].sid, last = LEC.length && LEC[LEC.length - 1].sid;
+  if (C.introLabel) st.items.push({id: 'intro', track: 'lec', kind: 'intro', label: C.introLabel, pin: {sid: first}});
+  let gOrd = 0;
+  C.units.forEach(u => {
+    for (let l = 1; l <= u.lectures; l++)
+      st.items.push({id: `U${u.n}L${l}`, track: 'lec', kind: 'lecture', unit: u.n, label: `U${u.n}L${l}`, size: 1});
+    if (!u.review) return;
+    const rev = {id: `R${u.n}`, track: 'lec', kind: 'review', unit: u.n, label: (C.reviewLabel || 'REVIEW {n}').replace('{n}', u.n), size: 1, optional: u.review === 'optional'};
+    st.items.push(rev);
+    if (GMODE === 'after_review') {       // a G straight after the review, same session, taking no slot of its own
+      rev.group = 'rg' + u.n;
+      st.items.push({id: `G${u.n}`, track: 'lec', kind: 'g', unit: u.n, label: `G${u.n}`, size: 0, group: rev.group, gOrd: ++gOrd});
+    }
+  });
+  if (GMODE === 'after_review') st.settings.gCount = Math.max(0, Math.min(G_MAX, C.gCount || 0));
+  C.extras.forEach(x => st.items.push({id: x.id, track: 'lec', kind: 'special', label: x.label, size: x.size}));
+  applySameDay(st);
+  if (C.closeLabel) st.items.push({id: 'close', track: 'lec', kind: 'close', label: C.closeLabel, pin: {sid: last}});
+  C.labs.forEach((label, i) => STREAMS.forEach(sm => st.items.push({id: `lab${i}@${sm.key}`, track: sm.track, kind: 'lab', label, size: 1})));
+  C.assessments.forEach((a, i) => st.items.push({id: 'as' + i, track: 'asst', kind: 'asst', label: a.label, pin: {sid: 'asst-w' + pad(a.week)}}));
+  if (LAST) setSes(st, LAST, {cap: 0});           // last day: Gs and CLOSE only
+  setGTotal(st, C.gCount);
+  if (!st.settings.optReview) applySqueeze(st);
+  return st;
+}
+function migrateLabs(st) {             // plans saved when all lab streams shared one lab per week
+  if (!st.items.some(i => i.track === 'lab')) return;
+  const old = /^lab-w(\d+)$/, items = [];
+  st.items.forEach(it => {
+    if (it.track !== 'lab') { items.push(it); return; }
+    STREAMS.forEach(sm => {
+      const c = clone(it);
+      c.id = `${it.id}@${sm.key}`; c.track = sm.track;
+      if (c.pin && c.pin.sid) { const m = old.exec(c.pin.sid), sid = m ? labSid(sm.key, +m[1]) : c.pin.sid; c.pin = SID[sid] ? {sid, pos: 0} : null; }
+      items.push(c);
+    });
+  });
+  st.items = items;
+  Object.keys(st.ses).forEach(sid => {
+    const m = old.exec(sid);
+    if (!m) return;
+    STREAMS.forEach(sm => { const n = labSid(sm.key, +m[1]); if (SID[n]) st.ses[n] = Object.assign({}, st.ses[sid]); });
+    delete st.ses[sid];
+  });
+}
+function normalise(raw) {               // accept an exported / saved plan
+  if (!raw || !Array.isArray(raw.items) || !raw.settings) throw new Error('not a planner file');
+  const st = clone(raw);
+  delete st.schedule; delete st.exported; delete st.generator;
+  st.ses = st.ses || {};
+  st.nextId = st.nextId || 1;
+  migrateLabs(st);
+  const d = defaultState().settings;
+  for (const k in d) if (st.settings[k] == null) st.settings[k] = d[k];
+  if (LAST) setSes(st, LAST, {g: C.gLast});
+  return st;
+}
+
+/* =====================================================================
+   Layout engine: pinned items first, everything else flows in order
+   ===================================================================== */
+function layout(st) {
+  const L = {by: {}, where: {}, tray: [], overflow: []};
+  const act = st.items.filter(it => isActive(it, st));
+  for (const tr of TRACK_ORDER) {
+    const sess = TRACKS[tr];
+    const ix = Object.fromEntries(sess.map((s, i) => [s.sid, i]));
+    const rem = sess.map(s => capOf(st, s));
+    const pinned = sess.map(() => []), flow = sess.map(() => []), minis = sess.map(() => []);
+    const fl = [];
+    if (isLabTrack(tr)) {
+      // A lab stream is a chain: its labs always run in list order (1A, 1B, 1C,
+      // DEMO1, 2A ...). A pin means "this lab is held in this session" and
+      // everything after it follows; it can never jump ahead of an earlier lab.
+      let cur = 0;
+      for (const it of act) {
+        if (it.track !== tr) continue;
+        if (it.parked) { L.tray.push(it); continue; }
+        if (isHosted(it)) continue;        // held in a lecture slot: placed with the 'lec' track
+        const pi = it.pin ? ix[it.pin.sid] : undefined, sz = szOf(it);
+        let j = Math.max(cur, pi === undefined ? 0 : pi);
+        while (j < sess.length && j !== pi && rem[j] < sz - 1e-6) j++;     // a pinned session is used even if it was closed
+        if (j >= sess.length) { L.overflow.push(it); continue; }
+        flow[j].push(it); rem[j] -= sz; cur = j; L.where[it.id] = sess[j].sid;
+      }
+    } else for (const it of act) {
+      if (homeTrack(it) !== tr) continue;
+      if (it.parked) { if (it.track === tr) L.tray.push(it); continue; }
+      const pin = pinOf(it), pi = pin ? ix[pin.sid] : undefined;
+      if (isMini(it)) {
+        if (!sess.length) { L.tray.push(it); continue; }
+        const i = pi !== undefined ? pi : (it.kind === 'close' ? sess.length - 1 : 0);
+        minis[i].push(it); L.where[it.id] = sess[i].sid;
+      } else if (pi !== undefined) {
+        pinned[pi].push(it); rem[pi] -= slotSize(it); L.where[it.id] = sess[pi].sid;
+      } else if (tr === 'asst') L.tray.push(it);
+      else fl.push(it);
+    }
+    let cur = 0;
+    for (let k = 0; k < fl.length;) {
+      const unit = [fl[k]];
+      if (fl[k].group) while (k + unit.length < fl.length && fl[k + unit.length].group === fl[k].group) unit.push(fl[k + unit.length]);
+      k += unit.length;
+      const sz = unit.reduce((a, u) => a + szOf(u), 0);
+      let j = cur;
+      while (j < sess.length && rem[j] < sz - 1e-6) j++;
+      if (j >= sess.length) { unit.forEach(u => L.overflow.push(u)); continue; }
+      unit.forEach(u => { flow[j].push(u); L.where[u.id] = sess[j].sid; });
+      rem[j] -= sz; cur = j;
+    }
+    sess.forEach((s, i) => {
+      const slots = flow[i].slice();
+      const posOf = it => { const q = pinOf(it).pos; return q == null ? 99 : q; };
+      pinned[i].slice().sort((a, b) => posOf(a) - posOf(b))
+        .forEach(it => slots.splice(Math.min(posOf(it), slots.length), 0, it));
+      const cap = capOf(st, s);
+      L.by[s.sid] = {s, slots, cap, used: Math.round((cap - rem[i]) * 100) / 100, free: tr === 'asst' ? 0 : Math.max(0, Math.floor(rem[i] + 1e-6)),
+        minis: minis[i], g: tr === 'lec' ? gOf(st, s) : 0, gLabels: []};
+    });
+  }
+  let g = 0;
+  LEC.forEach(s => { const b = L.by[s.sid]; for (let k = 0; k < b.g; k++) b.gLabels.push('G' + (++g)); });
+  L.gTotal = g + act.filter(it => it.kind === 'g' && L.where[it.id]).length;
+  return L;
+}
+
+/* chips of one lecture session, left to right, with their minutes */
+function chipsFor(st, b) {
+  const set = st.settings, out = [], gmin = (st.ses[b.s.sid] || {}).gmin || [];
+  const intro = b.minis.find(m => m.kind === 'intro'), close = b.minis.find(m => m.kind === 'close');
+  if (intro) out.push({key: intro.id, item: intro, kind: 'intro', label: intro.label, fixed: +set.introMin, m: intro.min});
+  b.gLabels.forEach((lab, k) => out.push({key: 'g:' + lab, kind: 'g', label: lab, fixed: +set.gMin, m: gmin[k], gk: k, locked: b.s.sid === LAST}));
+  b.slots.forEach(it => out.push(it.kind === 'g'
+    ? {key: it.id, item: it, kind: 'g', label: it.label, fixed: +set.gMin, m: it.min}        // a G placed as an item (after its review)
+    : {key: it.id, item: it, kind: it.kind, label: shownLabel(it), w: slotSize(it), m: it.min}));
+  for (let k = 0; k < b.free; k++) out.push({key: `free:${b.s.sid}:${k}`, kind: 'free', label: 'free', w: 1});
+  if (close) out.push({key: close.id, item: close, kind: 'close', label: close.label, fixed: +set.closeMin, m: close.min});
+  // The whole session is content time.
+  //   * a length set by hand (dragging a border) is kept;
+  //   * G / INTRO / CLOSE otherwise take their toolbar length;
+  //   * everything else shares what is left;
+  //   * with nothing left to share (the last day) the last G takes the balance.
+  // If the lengths cannot add up to the session they are scaled to fit and
+  // out.mismatch carries the total that was asked for.
+  const usable = b.s.minutes;
+  out.forEach(c => { c.set = c.m != null; c.base = c.set ? +c.m : (c.w == null ? c.fixed : null); });
+  const autos = out.filter(c => c.base == null);
+  const sum = out.reduce((a, c) => a + (c.base || 0), 0);
+  let mismatch = null;
+  if (autos.length) {
+    const rest = usable - sum, W = autos.reduce((a, c) => a + c.w, 0);
+    if (rest >= 5 * autos.length - 1e-6) {
+      out.forEach(c => { c.min = c.base == null ? rest * c.w / W : c.base; });
+      if (Math.abs(rest / 5 - Math.round(rest / 5)) < 1e-6) {       // keep the automatic split on the 5-minute grid: 110 / 3 -> 35, 35, 40
+        let left = Math.round(rest);
+        autos.forEach(c => { c.frac = c.min / 5 - Math.floor(c.min / 5 + 1e-9); c.min = Math.floor(c.min / 5 + 1e-9) * 5; left -= c.min; });
+        autos.map((c, i) => [c, i]).sort((a, b) => (b[0].frac - a[0].frac) || (b[1] - a[1]))
+          .forEach(([c]) => { if (left >= 5) { c.min += 5; left -= 5; } });
+      }
+    }
+    else { autos.forEach(c => { c.base = 5; }); mismatch = sum + 5 * autos.length; }
+  } else if (out.length) {
+    if (Math.abs(sum - usable) < .01) out.forEach(c => { c.min = c.base; });
+    else {
+      const gs = out.filter(c => !c.set && c.kind === 'g'), mi = out.filter(c => !c.set && c.w == null);
+      const taker = gs.length ? gs[gs.length - 1] : mi.length ? mi[mi.length - 1] : null;
+      const rest = taker ? usable - (sum - taker.base) : -1;
+      if (taker && rest >= 5) { out.forEach(c => { c.min = c.base; }); taker.min = rest; taker.balance = true; }
+      else mismatch = sum;
+    }
+  }
+  if (mismatch != null) { out.forEach(c => { c.min = c.base * usable / mismatch; }); out.mismatch = mismatch; }
+  return out;
+}
+function setLen(st, sid, c, v) {          // v = minutes, or null for automatic
+  if (c.item) { const it = itemOf(st, c.item.id); if (v == null) delete it.min; else it.min = v; }
+  else if (c.kind === 'g') { const o = st.ses[sid] || {}, gm = (o.gmin || []).slice(); gm[c.gk] = v; st.ses[sid] = Object.assign({}, o, {gmin: gm}); }
+}
+
+/* things worth a second look */
+function findIssues(st, L) {
+  const out = [], seq = new Map(st.items.map((it, i) => [it.id, i]));
+  const ovC = L.overflow.filter(i => !isLabTrack(i.track)), ovL = L.overflow.filter(i => isLabTrack(i.track));
+  if (ovC.length) out.push({sev: 'bad', ids: ovC.map(i => i.id),
+    text: `No room for ${ovC.map(i => i.label).join(', ')}. Add a slot to a ${MULTI ? 'session' : 'day'}, or park something.`});
+  STREAMS.forEach(sm => {
+    const ov = ovL.filter(i => i.track === sm.track);
+    if (!ov.length) return;
+    const open = sm.sessions.filter(s => capOf(st, s) > 0).length, need = st.items.filter(i => i.track === sm.track && !i.parked && !isHosted(i)).length;
+    out.push({sev: 'bad', ids: ov.map(i => i.id),
+      text: `${sm.short} lab stream (${sm.section}): no session left for ${ov.map(i => i.label).join(', ')}. It has ${need} labs and ${open} open sessions; ${sm.sessions.length - open} more are closed (\u201cmiss\u201d${sm.sessions.some(q => q.study) ? ' or study week' : ''}). Drag a lab onto a closed session, or press + on it.`});
+  });
+  const parked = L.tray.filter(i => i.kind === 'lecture' || i.kind === 'review' || i.kind === 'special' || (i.kind === 'lab' && !i.custom));
+  if (parked.length) out.push({sev: 'warn', ids: [], text: `In the tray, not scheduled: ${parked.map(nameOf).join(', ')}.`});
+  const order = [];
+  LEC.forEach(s => L.by[s.sid].slots.forEach(it => order.push([it, s])));
+  let max = -1, maxLab = '';
+  const lastLec = {};
+  order.forEach(([it, s], p) => {
+    if (it.kind !== 'lecture') return;
+    const q = seq.get(it.id);
+    if (q < max) out.push({sev: 'warn', ids: [it.id], text: `${it.label} (${sesName(s)}) is taught after ${maxLab}.`});
+    else { max = q; maxLab = it.label; }
+    lastLec[it.unit] = p;
+  });
+  order.forEach(([it, s], p) => {
+    if (it.kind === 'review' && lastLec[it.unit] > p)
+      out.push({sev: 'warn', ids: [it.id], text: `${it.label} (${sesName(s)}) comes before the end of Unit ${it.unit}.`});
+  });
+  LEC.forEach(s => {
+    const b = L.by[s.sid];
+    if (b.used > b.cap + 1e-6) out.push({sev: 'bad', sid: s.sid, ids: [], text: `${sesName(s)} holds ${b.used} slots of content but has ${b.cap}. Add a slot or move something.`});
+    const all = chipsFor(st, b);
+    if (all.mismatch != null) out.push({sev: 'warn', ids: all.filter(c => c.set).map(c => c.key),
+      text: `${sesName(s)}: the lengths add up to ${Math.round(all.mismatch)} min but the day has ${s.minutes}, so they are scaled to fit. Drag a border, or set a length back to Auto.`});
+    const lec = all.filter(c => c.kind === 'lecture');
+    const short = lec.filter(c => c.min < 29.5);
+    if (short.length) out.push({sev: 'warn', ids: short.map(c => c.key), text: `${sesName(s)}: ${short.map(c => c.label).join(', ')} ${short.length > 1 ? 'get' : 'gets'} only ${Math.round(Math.min(...short.map(c => c.min)))} min${short.length > 1 ? ' each' : ''}.`});
+  });
+  STREAMS.forEach(sm => {                 // a lab held in a lecture slot must still fall between its neighbours in the chain
+    let last = null;
+    st.items.filter(i => i.track === sm.track && isActive(i, st) && !i.parked && L.where[i.id]).forEach(i => {
+      const ses = SID[L.where[i.id]];
+      if (last && ses.date < last.ses.date && (isHosted(i) || isHosted(last.it)))
+        out.push({sev: 'warn', ids: [i.id, last.it.id], text: `${sm.short} lab chain: ${nameOf(i)} (${sesName(ses)}) comes before ${nameOf(last.it)} (${sesName(last.ses)}).`});
+      else last = {it: i, ses};
+    });
+  });
+  if (STREAMS.length > 1) LAB.forEach(w => {      // for information: weeks in which the streams are out of step
+    const per = STREAMS.map(sm => { const ses = SID[labSid(sm.key, w.week)]; return ses ? L.by[ses.sid].slots.map(i => i.label).join(' + ') : null; });
+    if (per.some(p => p) && new Set(per.map(p => p || '')).size > 1)
+      out.push({sev: 'info', ids: [], text: `Week ${w.week}: the lab streams differ \u2013 ${STREAMS.map((sm, i) => `${sm.short} ${per[i] === null ? 'has no class' : per[i] || 'no lab'}`).join(', ')}.`});
+  });
+  return out;
+}
+
+/* fully resolved schedule (used by every export) */
+function resolve(st) {
+  const L = layout(st);
+  return {
+    lectures: LEC.map(s => ({
+      sid: s.sid, type: s.atype, week: s.week, date: s.date, day: s.dow, start: s.start, end: s.end, room: s.room,
+      items: chipsFor(st, L.by[s.sid]).filter(c => c.kind !== 'free').map(c => ({
+        label: c.label, kind: c.kind, unit: c.item && c.item.unit || null,
+        minutes: Math.round(c.min), pinned: !!(c.item && c.item.pin && !isMini(c.item))})),
+    })),
+    labs: LAB.map(w => {
+      const streams = w.streams.map((x, i) => {
+        const ses = SID[labSid(STREAMS[i].key, w.week)];
+        return {section: x.section, day: x.day, date: x.date || null, start: x.start || null, end: x.end || null, room: x.room || null, status: x.status,
+          labs: ses ? L.by[ses.sid].slots.map(q => q.label) : []};
+      });
+      const run = streams.filter(x => x.status === 'ok'), same = new Set(run.map(x => x.labs.join('+'))).size <= 1;
+      return {week: w.week, labs: same && run.length ? run[0].labs : [], inStep: same, streams};   // labs: what every running stream does, if they agree
+    }),
+    assessments: ASST.map(a => ({week: a.week, items: L.by[a.sid].slots.map(i => i.label)})).filter(a => a.items.length),
+    unscheduled: L.overflow.concat(L.tray).map(nameOf),
+  };
+}
+
+/* =====================================================================
+   Rendering
+   ===================================================================== */
+const grid = $('grid'), tray = $('tray'), pop = $('pop');
+let state, hist = [], fut = [], dragInfo = null, lastIssues = [], lastL = null;
+
+const blockW = b => (isContent(b.type) || ((b.type === 'lost' || b.type === 'moved') && isContent(b.atype))) ? 3.4 : 1;
+// Column widths follow the regular weekly timetable. A weekday that takes a
+// lecture or tutorial moved in by a compensation day is as wide as a regular
+// lecture / tutorial day, so the moved class is shown at full size.
+const CONTENT_W = 3.4;
+const DAYW = DOWS.map(d => {
+  const regular = DATA.meetings.filter(m => m.day === d);
+  let w = regular.reduce((a, m) => a + (isContent(m.atype) ? CONTENT_W : 1), 0);
+  if (regular.length && !regular.some(m => isContent(m.atype))) w = Math.max(w, 1.2);
+  TWEEKS.forEach(wk => {
+    const day = wk.days.find(x => x.dow === d);
+    if (!day || day.status !== 'swap') return;
+    if (day.blocks.some(b => isContent(b.type))) w = Math.max(w, CONTENT_W);
+    else if (day.blocks.some(b => b.type === 'lab')) w = Math.max(w, 1.2);
+  });
+  return Math.max(w, .62);
+});
+function dayHeader(d) {
+  const ms = DATA.meetings.filter(m => m.day === d).sort((a, b) => a.start - b.start);
+  const seen = new Set(), bits = [];
+  ms.forEach(m => { const t = `${m.atype === 'lab' ? 'Lab' : m.atype[0].toUpperCase() + m.atype.slice(1)} ${m.t0}`; if (!seen.has(t)) { seen.add(t); bits.push(t); } });
+  return bits.join(' \u00b7 ');
+}
+
+function chipHtml(c, extra) {
+  const it = c.item, col = colours(it, c.kind);
+  const drag = c.kind === 'free' || c.locked ? '' : c.kind === 'g' && !it ? `data-drag="g" data-gsid="${extra.sid}"` : `data-drag="item" data-id="${it.id}"`;
+  const pinned = it && (it.pin || isHosted(it)) && !isMini(it) && it.kind !== 'asst';
+  const cls = ['chip', c.kind === 'free' ? 'free' : 'k-' + c.kind];
+  if (dragInfo && dragInfo.key === c.key) cls.push('src');
+  if (c.locked) cls.push('fixed');
+  if (extra.bad && extra.bad.has(c.key)) cls.push('bad');
+  const mins = c.min != null ? Math.round(c.min) : null;
+  const lp = c.lpos ? ` style="align-self:flex-${c.lpos[0]};width:${c.lpos[1].toFixed(2)}%;min-width:max-content;text-align:center"` : '';   // keep the label clear of the break band
+  const tip = c.kind === 'free' ? 'Free slot' : `${c.label}${mins != null ? ' \u00b7 ' + mins + ' min' : ''}${it && isHosted(it) ? ' \u00b7 ' + streamOf(it.track).short + ' stream\u2019s lab, held in this session' : pinned ? ' \u00b7 pinned here' : it && !isMini(it) && it.kind !== 'asst' ? ' \u00b7 auto-placed' : ''}${c.set ? ' \u00b7 length set by hand' : ''}${c.balance ? ' \u00b7 takes the rest of the day' : ''}${c.locked ? ' \u00b7 the last day always has ' + C.gLast + ' Gs' : ''}`;
+  return `<div class="${cls.join(' ')}" data-key="${esc(extra.keyPrefix || '')}${esc(c.key)}" ${drag} title="${esc(tip)}"
+    style="${c.min != null ? `flex:${Math.max(1, c.min).toFixed(2)} 1 0;` : extra.grow ? 'flex:1 1 0;' : ''}--c:${col.c};--bg:${col.bg};--fg:${col.fg}">` +
+    `<span class="lb"${lp}>${esc(c.label)}</span>${mins != null && c.kind !== 'free' ? `<span class="mn${c.set ? ' set' : ''}"${lp}>${mins}\u2032</span>` : ''}` +
+    `${pinned ? `<i class="pin" title="${it && isHosted(it) ? 'Click to send it back to its lab slot' : 'Pinned \u2013 click to let it flow again'}"></i>` : ''}</div>`;
+}
+function lecBox(st, L, blk, bad) {
+  const b = L.by[blk.sid], s = b.s;
+  const cls = ['ses', 'lec', 't-' + s.atype];
+  if (b.used > b.cap + 1e-6) cls.push('over');
+  const tip = `${typeName(s.atype)} \u00b7 ${DOW_FULL[s.dow]} ${dshort(s.date)} \u00b7 ${s.start}\u2013${s.end} \u00b7 ${s.room}`;
+  const last = s.sid === LAST, gm = +st.settings.breakMin || 0, chips = chipsFor(st, b);
+  if (st.settings.showGap && gm > 0 && gm < s.minutes) {       // a piece that runs across the break: label on its longer side
+    const g0 = (s.minutes - gm) / 2, g1 = g0 + gm;
+    let t0 = 0;
+    chips.forEach(c => {
+      const t1 = t0 + c.min;
+      if (t0 < g0 - .01 && t1 > g1 + .01) c.lpos = g0 - t0 >= t1 - g1 ? ['start', (g0 - t0) / c.min * 100] : ['end', (t1 - g1) / c.min * 100];
+      t0 = t1;
+    });
+  }
+  const gap = st.settings.showGap && gm > 0 && gm < s.minutes
+    ? `<i class="gap" style="left:${((s.minutes - gm) / 2 / s.minutes * 100).toFixed(3)}%;width:${(gm / s.minutes * 100).toFixed(3)}%"></i>` : '';
+  return `<div class="${cls.join(' ')}" data-track="lec" data-sid="${s.sid}" style="flex:${blockW(blk)} 1 0" aria-label="${esc(tip)}">
+    ${MULTI ? `<span class="stag" title="${esc(tip)}">${typeTag(s.atype)}</span>` : ''}<div class="chips">${chips.map((c, i) => chipHtml(c, {sid: s.sid, bad}) + (i < chips.length - 1 && (c.kind !== 'free' || chips[i + 1].kind !== 'free')
+      ? `<i class="bd${rz && rz.sid === s.sid && rz.i === i ? ' on' : ''}" data-bd="${i}" title="Drag to change these two lengths in 5-minute steps \u00b7 double-click for automatic"></i>` : '')).join('')}${gap}</div>
+    ${b.cap !== C.perDay && !(last && b.cap === 0) ? `<span class="capb" title="${b.cap} slots on this day">${b.cap} slot${b.cap === 1 ? '' : 's'}</span>` : ''}
+    <div class="ctl" title="${esc(tip)}">${GMODE !== 'day_start' ? '' : '<span>G</span>' + (last ? `<i title="The last day always has ${C.gLast} Gs">${b.g}</i>` : `<button data-act="g-" aria-label="One G fewer">\u2212</button><i>${b.g}</i><button data-act="g+" aria-label="One more G">+</button>`)}
+      <span>slots</span><button data-act="cap-" aria-label="One slot fewer">\u2212</button><i>${b.cap}</i><button data-act="cap+" aria-label="One more slot">+</button></div>
+  </div>`;
+}
+function labBox(st, L, blk, day, bad) {
+  const sm = STREAMS.find(x => x.key === blk.stream) || STREAMS.find(x => x.section === blk.section);
+  const wk = /w(\d+)$/.exec(blk.sid || ''), b = sm && wk && L.by[labSid(sm.key, +wk[1])];
+  if (!b) return `<div class="ses static" style="flex:1 1 0">Lab ${esc(blk.start)}</div>`;
+  const ses = b.s;
+  const tip = `Lab ${blk.section} \u00b7 ${DOW_FULL[day.dow]} ${dshort(day.date)} \u00b7 ${blk.start}\u2013${blk.end} \u00b7 ${blk.room}`;
+  let inner = b.slots.map(it => chipHtml({key: it.id, item: it, kind: 'lab', label: it.label}, {bad, grow: true})).join('');
+  if (!b.slots.length) inner = b.cap > 0 ? '<div class="chip free" style="flex:1 1 0">free</div>'
+    : `<div class="chip miss" style="flex:1 1 0" title="${ses.study ? 'Study week: nothing is timetabled, but this slot can take a demo \u2013 drag one here or press +' : ses.complete ? 'No lab in this session' : 'Another lab stream has no class this week, so this one starts as a miss \u2013 press + to use it'}">${ses.study ? 'demo slot' : ses.complete ? 'no lab' : 'miss'}</div>`;
+  return `<div class="ses lab${ses.study ? ' study' : ''}" data-track="${sm.track}" data-sid="${ses.sid}" style="flex:1 1 0" aria-label="${esc(tip)}">
+    <div class="chips">${inner}</div>
+    <div class="ctl" title="${esc(tip)}"><span>lab</span><button data-act="cap-" aria-label="No lab in this session">\u2212</button><i>${b.cap}</i><button data-act="cap+" aria-label="Allow a lab in this session">+</button></div>
+  </div>`;
+}
+function dayCell(st, L, day, bad) {
+  const p = dparts(day.date);
+  const moved = day.status === 'swap' && day.blocks.some(b => isContent(b.type) && b.sid);
+  const blocks = day.blocks.map(blk => {
+    if (isContent(blk.type) && blk.sid) return lecBox(st, L, blk, bad);
+    if (blk.type === 'lab') return labBox(st, L, blk, day, bad);
+    if (blk.type === 'lost' && moved) return `<div class="lost" style="flex:0 0 auto;padding:0 5px" title="${esc(`${blk.atype} ${blk.section || ''} ${blk.start}\u2013${blk.end} is lost: ${blk.why}`)}"><s>${blk.atype === 'lab' ? 'Lab' : typeName(blk.atype)}</s>lost</div>`;   // keep the moved-in class at full width
+    if (blk.type === 'lost') return `<div class="lost" style="flex:${blockW(blk)} 1 0" title="${esc(`${blk.atype} ${blk.section || ''} ${blk.start}\u2013${blk.end} is lost: ${blk.why}`)}"><s>${blk.atype === 'lab' ? 'Lab' : typeName(blk.atype)}</s>lost</div>`;
+    if (blk.type === 'moved') return `<div class="lost moved" style="flex:${blockW(blk)} 1 0" title="${esc(`${typeName(blk.atype)} ${blk.section || ''} ${blk.start}\u2013${blk.end} is not lost: it runs on ${dshort(blk.to)} instead (${blk.why})`)}">${blk.atype === 'lab' ? 'Lab' : typeName(blk.atype)} \u2192 ${dshort(blk.to)}</div>`;
+    return `<div class="ses static" style="flex:1 1 0">${esc(blk.type)} ${esc(blk.start)}</div>`;
+  }).join('');
+  const off = day.status === 'off' || day.status === 'out';
+  const head = `<div class="dh"><span class="dn">${p.d}${p.d === 1 || day.dow === 'Mon' ? ' ' + MON[p.m - 1] : ''}</span>${!off && day.label ? `<span class="dl">${esc(day.label)}</span>` : ''}</div>`;
+  const body = blocks ? `<div class="blocks">${blocks}</div>` : off && day.label ? `<div class="offl">${esc(day.label)}</div>` : '';
+  return `<div class="day ${day.status}" title="${esc([day.label, day.note].filter(Boolean).join(' \u2013 '))}">${head}${body}</div>`;
+}
+
+function paint(st, animate) {
+  const before = animate === false ? null : rects();
+  const L = layout(st);
+  lastL = L;
+  lastIssues = findIssues(st, L);
+  const bad = new Set();
+  lastIssues.forEach(i => (i.ids || []).forEach(id => bad.add(id)));
+  const rows = ['30px'], h = [];
+  h.push('<div class="hd">Wk</div>');
+  DOWS.forEach(d => h.push(`<div class="hd">${DOW_FULL[d]}<small>${esc(dayHeader(d))}</small></div>`));
+  h.push('<div class="hd">Assessment</div>');
+  let brk = null;
+  const flushBreak = () => {
+    if (!brk) return;
+    const c = DATA.calendar;
+    h.push(`<div class="brk"><span>Mid-semester break</span><span>${c.break_start ? dshort(c.break_start) + ' \u2013 ' + dshort(c.break_end) : ''}</span></div>`);
+    rows.push('20px'); brk = null;
+  };
+  for (const w of DATA.weeks) {
+    if (w.break) { brk = w; continue; }
+    flushBreak();
+    rows.push('minmax(76px,1fr)');
+    h.push(`<div class="wk"${w.study ? ' title="Study recess: no timetabled classes. The lab slots are available for demos."' : ''}><b>${w.n}</b><span>${dshort(w.monday)}</span>${w.study ? '<em>study</em>' : ''}</div>`);
+    w.days.forEach(day => h.push(dayCell(st, L, day, bad)));
+    const a = L.by['asst-w' + pad(w.n)];
+    h.push(`<div class="asst" data-track="asst" data-sid="${a.s.sid}">${a.slots.map(it => chipHtml({key: it.id, item: it, kind: 'asst', label: it.label}, {bad})).join('')}</div>`);
+  }
+  flushBreak();
+  grid.style.gridTemplateColumns = `46px ${DAYW.map(w => `minmax(0,${w}fr)`).join(' ')} minmax(92px,.95fr)`;
+  grid.style.gridTemplateRows = rows.join(' ');
+  grid.innerHTML = h.join('');
+
+  // tray
+  const t = ['<span class="tl">Tray</span>'];
+  if (GMODE === 'day_start') t.push(`<div class="chip k-g stamp" data-key="gstamp" data-drag="g" data-gsid="" title="Drag onto a lecture day to add a G"><span class="lb">+ G</span></div>`);
+  const trayLabel = it => isLabTrack(it.track) && STREAMS.length > 1 ? `${it.label} \u00b7 ${streamOf(it.track).short}` : it.label;
+  L.overflow.forEach(it => t.push(chipHtml({key: it.id, item: it, kind: it.kind, label: trayLabel(it)}, {bad}).replace('class="chip', 'class="chip ovf')));
+  L.tray.forEach(it => t.push(chipHtml({key: it.id, item: it, kind: it.kind, label: trayLabel(it)}, {bad})));
+  t.push('<button id="add" type="button">+ Add item</button>');
+  t.push('<span class="hint">Drag an item to pin it to a ' + (MULTI ? 'session' : 'day') + ' \u00b7 drag the border between two items to change their lengths \u00b7 click an item for options' + (STREAMS.length ? ' \u00b7 a lab can also go into a ' + CTYPES.map(typeTag).join('/') + ' slot' : '') + ' \u00b7 hover a ' + (MULTI ? 'session' : 'day') + ' for its ' + (GMODE === 'day_start' ? 'G and slot counts' : 'slot count') + '</span>');
+  const src = k => `${META[k].live ? 'live' : '<b class="c">cached</b>'} ${META[k].fetched ? dshort(META[k].fetched.slice(0, 10)) : ''}`;
+  t.push(`<span class="srcs">Timetable ${src('timetable')} \u00b7 Calendar ${src('calendar')}</span>`);
+  tray.innerHTML = t.join('');
+
+  const hot = dragInfo && dragInfo.hot;
+  tray.classList.toggle('hot', hot === 'tray');
+  if (hot && hot !== 'tray') grid.querySelectorAll(`[data-sid="${hot}"]`).forEach(e => e.classList.add('hot'));
+
+  if (before) flip(before);
+  chrome(st, L);
+}
+function rects() {
+  const m = new Map();
+  document.querySelectorAll('#grid [data-key], #tray [data-key]').forEach(e => m.set(e.dataset.key, e.getBoundingClientRect()));
+  return m;
+}
+function flip(before) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  document.querySelectorAll('#grid [data-key], #tray [data-key]').forEach(e => {
+    const a = before.get(e.dataset.key);
+    if (!a) { if (!e.classList.contains('free')) e.animate([{opacity: 0, transform: 'scale(.85)'}, {opacity: 1, transform: 'none'}], {duration: 170, easing: 'ease-out'}); return; }
+    const b = e.getBoundingClientRect();
+    const dx = a.left - b.left, dy = a.top - b.top, sx = b.width ? a.width / b.width : 1, sy = b.height ? a.height / b.height : 1;
+    if (Math.abs(dx) < 1 && Math.abs(dy) < 1 && Math.abs(sx - 1) < .03 && Math.abs(sy - 1) < .03) return;
+    e.animate([{transformOrigin: '0 0', transform: `translate(${dx}px,${dy}px) scale(${sx},${sy})`}, {transformOrigin: '0 0', transform: 'none'}],
+      {duration: 230, easing: 'cubic-bezier(.2,.8,.2,1)'});
+  });
+}
+function chrome(st, L) {
+  ['gMin', 'introMin', 'closeMin'].forEach(k => { const el = $('s-' + k); if (document.activeElement !== el) el.value = st.settings[k]; });
+  document.querySelectorAll('#s-opt button').forEach(b => b.classList.toggle('on', (b.dataset.v === '1') === !!st.settings.optReview));
+  $('s-gap').checked = !!st.settings.showGap;
+  if (GMODE === 'after_review') {
+    const n = st.settings.gCount || 0;
+    $('gtot').textContent = n;
+    $('s-gtot').querySelector('[data-d="-1"]').disabled = n <= 0;
+    $('s-gtot').querySelector('[data-d="1"]').disabled = n >= G_MAX;
+    $('gtot-note').textContent = n ? `after the review of unit${n > 1 ? 's 1\u2013' + n : ' 1'}, same session` : 'no Gs';
+  } else {
+    $('gtot').textContent = L.gTotal;
+    $('s-gtot').querySelector('[data-d="-1"]').disabled = L.gTotal <= C.gLast;
+  }
+  $('undo').disabled = !hist.length; $('redo').disabled = !fut.length;
+  const lec = st.items.filter(i => i.kind === 'lecture');
+  const placed = lec.filter(i => L.where[i.id]).length;
+  const free = LEC.reduce((a, s) => a + L.by[s.sid].free, 0);
+  const worst = lastIssues.some(i => i.sev === 'bad') ? 'bad' : lastIssues.some(i => i.sev === 'warn') ? 'warn' : 'ok';
+  const n = lastIssues.filter(i => i.sev !== 'info').length;
+  const s = $('status');
+  s.className = 'status ' + worst;
+  s.textContent = `${placed}/${lec.length} ${C.perDay > 1 ? 'mini-lectures' : 'lectures'} on ${LEC.length} ${MULTI ? 'sessions' : 'days'} \u00b7 ${free} free slot${free === 1 ? '' : 's'} \u00b7 ${L.gTotal} G \u00b7 ` + (n ? `${n} thing${n === 1 ? '' : 's'} to check` : 'all checks pass');
+}
+
+/* =====================================================================
+   Editing
+   ===================================================================== */
+function save() { try { localStorage.setItem(STORE, JSON.stringify(state)); } catch (e) { /* private mode etc. */ } }
+function commit(next) {
+  hist.push(JSON.stringify(state)); if (hist.length > 300) hist.shift();
+  fut = []; state = next; save(); paint(state);
+}
+function update(fn) { const n = clone(state); if (fn(n) !== false) commit(n); }
+function undo() { if (!hist.length) return; fut.push(JSON.stringify(state)); state = JSON.parse(hist.pop()); save(); closePop(); paint(state); }
+function redo() { if (!fut.length) return; hist.push(JSON.stringify(state)); state = JSON.parse(fut.pop()); save(); closePop(); paint(state); }
+const itemOf = (st, id) => st.items.find(i => i.id === id);
+const kindTrack = it => it.track;
+
+function toast(msg, action, fn) {
+  const t = $('toast');
+  t.innerHTML = `<span>${esc(msg)}</span>` + (action ? `<button type="button">${esc(action)}</button>` : '');
+  t.hidden = false;
+  if (action) t.querySelector('button').onclick = () => { t.hidden = true; fn(); };
+  clearTimeout(toast.t); toast.t = setTimeout(() => { t.hidden = true; }, action ? 9000 : 3200);
+}
+
+/* ---- session controls (G count, slots) ---- */
+grid.addEventListener('click', e => {
+  const btn = e.target.closest('.ctl button');
+  if (!btn) return;
+  const ses = btn.closest('[data-sid]'), s = SID[ses.dataset.sid], act = btn.dataset.act;
+  update(st => {
+    if (act === 'g+' || act === 'g-') {
+      if (s.sid === LAST) return false;
+      setSes(st, s.sid, {g: Math.max(0, Math.min(6, gOf(st, s) + (act === 'g+' ? 1 : -1)))});
+    }
+    else if (act === 'cap+') setSes(st, s.sid, {cap: Math.min(isLabTrack(s.track) ? 3 : 6, capOf(st, s) + 1)});
+    else if (act === 'cap-') setSes(st, s.sid, {cap: Math.max(0, capOf(st, s) - 1)});
+  });
+});
+
+/* ---- toolbar ---- */
+['gMin', 'introMin', 'closeMin'].forEach(k => $('s-' + k).addEventListener('change', e => {
+  const v = Math.max(0, Math.min(60, Math.round(+e.target.value || 0)));
+  update(st => { st.settings[k] = v; });
+}));
+$('s-opt').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const on = b.dataset.v === '1'; if (on !== !!state.settings.optReview) update(st => setOptReview(st, on)); });
+$('s-gtot').addEventListener('click', e => { const b = e.target.closest('button'); if (b && !b.disabled) update(st => { if (GMODE === 'after_review') st.settings.gCount = Math.max(0, Math.min(G_MAX, (st.settings.gCount || 0) + (+b.dataset.d))); else setGTotal(st, gTotalOf(st) + (+b.dataset.d)); }); });
+$('s-gap').addEventListener('change', e => update(st => { st.settings.showGap = e.target.checked; }));
+$('s-len').onclick = () => update(st => resetLengths(st));
+function setTheme(t, keep) {
+  THEME = t === 'dark' ? 'dark' : 'light';
+  document.documentElement.dataset.theme = THEME;
+  $('theme').textContent = THEME === 'dark' ? '\u2600 Light' : '\u263e Dark';
+  if (keep) { try { localStorage.setItem(STORE + ':theme', THEME); } catch (x) { /* ignore */ } }
+  if (state) paint(state, false);
+}
+$('theme').onclick = () => setTheme(THEME === 'dark' ? 'light' : 'dark', true);
+$('undo').onclick = undo; $('redo').onclick = redo;
+$('reset').onclick = () => { const prev = state; commit(defaultState()); toast('Plan reset to the generated default.', 'Undo', () => { commit(prev); }); };
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { if (drag) cancelDrag(); if (rz) cancelResize(); closePop(); return; }
+  if (e.target.closest('input,select,textarea')) return;
+  const mod = e.ctrlKey || e.metaKey;
+  if (mod && !e.shiftKey && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); }
+  else if (mod && (e.key.toLowerCase() === 'y' || (e.shiftKey && e.key.toLowerCase() === 'z'))) { e.preventDefault(); redo(); }
+});
+
+/* =====================================================================
+   Drag and drop (pointer based, with a live re-flow preview)
+   ===================================================================== */
+let drag = null;
+function dropTracks(d) {                 // which kinds of session the dragged thing may land on
+  if (d.type === 'g') return ['lec'];
+  const it = itemOf(state, d.id);
+  return isLabTrack(it.track) ? [it.track, 'lec'] : [it.track];      // any lab may also be held in a lecture / tutorial session
+}
+function onDown(e) {
+  if (e.button !== 0 || e.target.closest('.ctl')) return;
+  if (e.target.closest('.bd')) { startResize(e); return; }
+  const chip = e.target.closest('[data-drag]');
+  if (!chip) return;
+  e.preventDefault();
+  if (document.activeElement && document.activeElement.blur && document.activeElement !== document.body) document.activeElement.blur();
+  drag = {type: chip.dataset.drag, id: chip.dataset.id, gsid: chip.dataset.gsid, key: chip.dataset.key, onPin: !!e.target.closest('.pin'),
+    x0: e.clientX, y0: e.clientY, started: false, chip, tkey: '', preview: null};
+  document.addEventListener('pointermove', onMove);
+  document.addEventListener('pointerup', onUp);
+  document.addEventListener('pointercancel', cancelDrag);
+}
+function startDrag() {
+  drag.started = true; closePop();
+  const r = drag.chip.getBoundingClientRect(), g = drag.chip.cloneNode(true);
+  g.id = 'ghost'; g.removeAttribute('data-key'); g.removeAttribute('data-drag'); g.className = g.className.replace(/\b(src|bad)\b/g, '');
+  g.style.cssText += `;width:${Math.max(44, Math.min(r.width, 150))}px;flex:none;left:0;top:0`;
+  document.body.appendChild(g); drag.ghost = g; drag.gw = Math.max(44, Math.min(r.width, 150));
+  document.body.classList.add('dragging');
+  dragInfo = {key: drag.key, hot: null};
+}
+function hit(x, y) {
+  // Geometry only: chips are mid-animation while the preview re-flows, so the
+  // element under the pointer says nothing reliable about the drop target.
+  const inside = el => { const r = el.getBoundingClientRect(); return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom; };
+  if (inside(tray)) return {tray: true, tkey: 'tray'};
+  const sel = dropTracks(drag).map(t => `[data-track="${t}"]`).join(',');
+  let box = [...grid.querySelectorAll(sel)].find(inside) || null;
+  if (!box) {                               // forgiving: anywhere in a day cell that has one matching session
+    const day = [...grid.querySelectorAll('.day')].find(inside);
+    const cands = day ? day.querySelectorAll(sel) : [];
+    if (cands.length === 1) box = cands[0];
+  }
+  if (!box) {                               // over a session this thing may not go to: no drop, rather than keeping the last preview
+    return [...grid.querySelectorAll('[data-sid]')].some(inside) ? {invalid: true, tkey: 'invalid'} : null;
+  }
+  const sid = box.dataset.sid, s = SID[sid];
+  let pos = 0;
+  if (s.track === 'lec' && drag.type === 'item' && !isMini(itemOf(state, drag.id))) {
+    // position among the session's pieces: as many places as it has slots, or one more than it already holds
+    const held = (lastL && lastL.by[sid] ? lastL.by[sid].slots : []).filter(q => q.id !== drag.id).length;
+    const r = box.getBoundingClientRect(), n = Math.max(1, capOf(state, s), held + 1);
+    pos = Math.max(0, Math.min(n - 1, Math.floor((x - r.left) / r.width * n)));
+  }
+  return {sid, pos, tkey: sid + ':' + pos};
+}
+// Hold lab `it` in session `sid`. Returns false (and the caller drops the change)
+// when that is impossible without breaking the stream's lab order.
+function placeLab(st, it, sid) {
+  if (it.custom) {                         // an added lab joins the chain just before whatever now sits at or after the target
+    const L0 = layout(st), ti = SID[sid].idx;
+    const next = st.items.find(o => o.track === it.track && o.id !== it.id && !o.parked && L0.where[o.id] && SID[L0.where[o.id]].idx >= ti);
+    st.items.splice(st.items.indexOf(it), 1);
+    let at = next ? st.items.indexOf(next) : -1;
+    if (at < 0) { at = st.items.length; for (let k = st.items.length - 1; k >= 0; k--) if (st.items[k].track === it.track) { at = k + 1; break; } }
+    st.items.splice(at, 0, it);
+  }
+  delete it.parked;
+  it.pin = {sid, pos: 0};
+  return layout(st).where[it.id] === sid;
+}
+function applyDrop(tgt) {
+  const st = clone(state);
+  if (drag.type === 'g') {
+    const from = drag.gsid;
+    if (tgt.tray) { if (!from) return null; setSes(st, from, {g: Math.max(0, gOf(st, SID[from]) - 1)}); return st; }
+    if (from === tgt.sid || tgt.sid === LAST) return null;
+    if (from) setSes(st, from, {g: Math.max(0, gOf(st, SID[from]) - 1)});
+    setSes(st, tgt.sid, {g: Math.min(6, gOf(st, SID[tgt.sid]) + 1)});
+    return st;
+  }
+  const lab = itemOf(st, drag.id);
+  if (isLabTrack(lab.track)) {
+    if (tgt.tray) { lab.parked = true; lab.pin = null; delete lab.host; return st; }
+    if (SID[tgt.sid].track === 'lec') {    // a lab held in a lecture / tutorial session
+      delete lab.parked; lab.pin = null; lab.host = {sid: tgt.sid, pos: tgt.pos};
+      return st;
+    }
+    delete lab.host;
+    return placeLab(st, lab, tgt.sid) ? st : null;
+  }
+  mates(st, itemOf(st, drag.id)).forEach((it, k) => {
+    if (tgt.tray) { it.parked = true; it.pin = null; return; }
+    delete it.parked;
+    it.pin = isMini(it) || it.track === 'asst' ? {sid: tgt.sid} : {sid: tgt.sid, pos: tgt.pos + k};
+  });
+  return st;
+}
+
+/* ---- dragging a border between two pieces: lengths on a 5-minute grid ---- */
+let rz = null;
+function startResize(e) {
+  const bd = e.target.closest('.bd'), box = bd.closest('[data-sid]'), sid = box.dataset.sid, i = +bd.dataset.bd;
+  e.preventDefault(); closePop();
+  const chips = chipsFor(state, layout(state).by[sid]);
+  let start = 0;
+  for (let k = 0; k < i; k++) start += chips[k].min;
+  rz = {sid, i, x0: e.clientX, W: box.querySelector('.chips').getBoundingClientRect().width, total: SID[sid].minutes,
+    start, T: start + chips[i].min, end: start + chips[i].min + chips[i + 1].min, last: null, preview: null};
+  document.body.classList.add('resizing');
+  document.addEventListener('pointermove', onResize);
+  document.addEventListener('pointerup', endResize);
+  document.addEventListener('pointercancel', cancelResize);
+}
+function onResize(e) {
+  if (!rz) return;
+  const STEP = 5, lo = Math.ceil((rz.start + STEP) / STEP - 1e-6) * STEP, hi = Math.floor((rz.end - STEP) / STEP + 1e-6) * STEP;
+  if (lo > hi) return;
+  const t = Math.max(lo, Math.min(hi, Math.round((rz.T + (e.clientX - rz.x0) / rz.W * rz.total) / STEP) * STEP));
+  if (t === rz.last) return;
+  rz.last = t;
+  if (Math.abs(t - rz.T) < .01) rz.preview = null;
+  else {
+    const st = clone(state), chips = chipsFor(st, layout(st).by[rz.sid]), r2 = v => Math.round(v * 100) / 100;
+    setLen(st, rz.sid, chips[rz.i], r2(t - rz.start));
+    setLen(st, rz.sid, chips[rz.i + 1], r2(rz.end - t));
+    rz.preview = st;
+  }
+  paint(rz.preview || state, false);
+}
+function stopResize() {
+  document.removeEventListener('pointermove', onResize);
+  document.removeEventListener('pointerup', endResize);
+  document.removeEventListener('pointercancel', cancelResize);
+  document.body.classList.remove('resizing');
+  const r = rz; rz = null; return r;
+}
+function endResize() { const r = stopResize(); if (r && r.preview) commit(r.preview); else if (r && r.last != null) paint(state, false); }
+function cancelResize() { const r = stopResize(); if (r && r.last != null) paint(state, false); }
+grid.addEventListener('dblclick', e => {
+  const bd = e.target.closest('.bd');
+  if (!bd) return;
+  const sid = bd.closest('[data-sid]').dataset.sid, i = +bd.dataset.bd;
+  update(st => { const chips = chipsFor(st, layout(st).by[sid]); if (!chips[i].set && !chips[i + 1].set) return false; setLen(st, sid, chips[i], null); setLen(st, sid, chips[i + 1], null); });
+});
+function onMove(e) {
+  if (!drag) return;
+  if (!drag.started) { if (Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 5) return; startDrag(); }
+  drag.ghost.style.transform = `translate(${e.clientX - drag.gw / 2}px,${e.clientY - 15}px) rotate(-2deg)`;
+  const tgt = hit(e.clientX, e.clientY);
+  if (!tgt) {                               // between cells: keep the last preview
+    const gr = grid.getBoundingClientRect();
+    if (e.clientY >= gr.top && e.clientY <= gr.bottom + 60) return;
+  }
+  const tkey = tgt ? tgt.tkey : '';
+  if (tkey === drag.tkey) return;
+  drag.tkey = tkey;
+  drag.preview = tgt && !tgt.invalid ? applyDrop(tgt) : null;
+  dragInfo = {key: drag.key, hot: drag.preview ? (tgt.tray ? 'tray' : tgt.sid) : null};
+  paint(drag.preview || state);
+}
+function endDrag() {
+  document.removeEventListener('pointermove', onMove);
+  document.removeEventListener('pointerup', onUp);
+  document.removeEventListener('pointercancel', cancelDrag);
+  if (drag && drag.ghost) drag.ghost.remove();
+  document.body.classList.remove('dragging');
+  drag = null; dragInfo = null;
+}
+function cancelDrag() { const was = drag && drag.started; endDrag(); if (was) paint(state); }
+function onUp(e) {
+  if (!drag) return;
+  const d = drag;
+  if (!d.started) {                          // a click, not a drag
+    endDrag();
+    if (d.type !== 'item') return;
+    if (d.onPin) update(st => { mates(st, itemOf(st, d.id)).forEach(it => { it.pin = null; delete it.host; }); });
+    else openItemPop(d.id, e.clientX, e.clientY);
+    return;
+  }
+  const next = d.preview;
+  endDrag();
+  if (next) commit(next); else paint(state);
+}
+grid.addEventListener('pointerdown', onDown);
+tray.addEventListener('pointerdown', onDown);
+
+/* =====================================================================
+   Popovers
+   ===================================================================== */
+function showPop(html, x, y) {
+  pop.innerHTML = html; pop.hidden = false;
+  const r = pop.getBoundingClientRect();
+  pop.style.left = Math.max(8, Math.min(x + 8, innerWidth - r.width - 8)) + 'px';
+  pop.style.top = Math.max(8, Math.min(y + 10, innerHeight - r.height - 8)) + 'px';
+}
+function closePop() { pop.hidden = true; pop.innerHTML = ''; pop.dataset.id = ''; }
+document.addEventListener('pointerdown', e => { if (!pop.hidden && !e.target.closest('#pop') && !e.target.closest('#status') && !e.target.closest('#add')) closePop(); }, true);
+
+function placeOptions(it, L) {
+  const cur = it.parked ? 'tray' : isHosted(it) ? it.host.sid : it.pin && SID[it.pin.sid] ? it.pin.sid : (isMini(it) ? L.where[it.id] : 'auto');
+  const o = [];
+  if (!isMini(it) && it.track !== 'asst') o.push(`<option value="auto"${cur === 'auto' ? ' selected' : ''}>Auto \u2013 flows in order${L.where[it.id] && cur === 'auto' ? ' (now ' + sesName(SID[L.where[it.id]]) + ')' : ''}</option>`);
+  o.push(`<option value="tray"${cur === 'tray' ? ' selected' : ''}>Tray \u2013 not scheduled</option>`);
+  if (isLabTrack(it.track)) o.push(`<optgroup label="Hold it in a ${CTYPES.join(' / ')} slot">` + LEC.map(s => `<option value="${s.sid}"${cur === s.sid ? ' selected' : ''}>Wk ${s.week} \u00b7 ${sesName(s)}${MULTI ? '' : ' ' + s.atype}</option>`).join('') + '</optgroup>');
+  o.push(`<optgroup label="${isLabTrack(it.track) ? streamOf(it.track).short + ' lab sessions' : 'Pin to'}">` + TRACKS[it.track].map(s => `<option value="${s.sid}"${cur === s.sid ? ' selected' : ''}>${s.track !== 'asst' ? 'Wk ' + s.week + ' \u00b7 ' : ''}${sesName(s)}</option>`).join('') + '</optgroup>');
+  return o.join('');
+}
+function openItemPop(id, x, y) {
+  const it = itemOf(state, id), L = layout(state);
+  if (!it) return;
+  const slot = it.track === 'lec' && !isMini(it);
+  const lens = []; for (let n = 5; n <= 110; n += 5) lens.push(n);
+  if (it.min != null && !lens.includes(it.min)) { lens.push(it.min); lens.sort((a, b) => a - b); }
+  showPop(`<h4>${esc(nameOf(it))}</h4>
+    <label>Label<input type="text" name="label" value="${esc(it.label)}" maxlength="24"></label>
+    ${slot && !it.group ? `<label>Takes<select name="size">${[1, 2, 3].map(n => `<option value="${n}"${szOf(it) === n ? ' selected' : ''}>${n} slot${n > 1 ? 's' : ''}${n === C.perDay ? ' (a whole day)' : ''}</option>`).join('')}</select></label>` : ''}
+    ${it.track === 'lec' || isHosted(it) ? `<label>Length<select name="len"><option value="">Auto</option>${lens.map(n => `<option value="${n}"${it.min === n ? ' selected' : ''}>${n} min</option>`).join('')}</select></label>` : ''}
+    <label>Place<select name="place">${placeOptions(it, L)}</select></label>
+    ${it.group ? `<div class="meta" style="margin-top:6px">Always on the same day as ${mates(state, it).filter(m => m.id !== it.id).map(m => esc(m.label)).join(' and ')} \u2013 they move together.</div>` : ''}
+    <div class="row">${it.custom ? '<button type="button" class="danger" data-do="del">Delete</button>' : ''}<button type="button" class="pri" data-do="close">Done</button></div>`, x, y);
+  pop.dataset.id = id;
+}
+pop.addEventListener('change', e => {
+  const id = pop.dataset.id, el = e.target;
+  if (!id || !el.name) return;
+  let refused = false;
+  update(st => {
+    const it = itemOf(st, id);
+    if (el.name === 'label') { const v = el.value.trim(); if (!v) return false; it.label = v; }
+    else if (el.name === 'size') it.size = +el.value;
+    else if (el.name === 'len') { if (el.value === '') delete it.min; else it.min = +el.value; }
+    else if (el.name === 'place' && isLabTrack(it.track)) {
+      const ses = SID[el.value];
+      if (!ses) { it.pin = null; delete it.host; if (el.value === 'tray') it.parked = true; else delete it.parked; }
+      else if (ses.track === 'lec') { delete it.parked; it.pin = null; it.host = {sid: ses.sid, pos: 99}; }
+      else { delete it.host; if (!placeLab(st, it, el.value)) { refused = true; return false; } }
+    }
+    else if (el.name === 'place') mates(st, it).forEach((m, k) => {
+      if (el.value === 'auto') { m.pin = null; delete m.parked; }
+      else if (el.value === 'tray') { m.pin = null; m.parked = true; }
+      else { delete m.parked; m.pin = isMini(m) || m.track === 'asst' ? {sid: el.value} : {sid: el.value, pos: 90 + k}; }
+    });
+  });
+  if (refused) { const it = itemOf(state, id); toast(`${it.label} cannot go there: the labs of a stream stay in order.`); closePop(); return; }
+  const h = pop.querySelector('h4'); if (h && el.name === 'label') h.textContent = el.value.trim() || h.textContent;
+});
+pop.addEventListener('click', e => {
+  const b = e.target.closest('[data-do]');
+  if (!b) return;
+  const id = pop.dataset.id;
+  if (b.dataset.do === 'del') { closePop(); update(st => { st.items = st.items.filter(i => i.id !== id); }); }
+  else if (b.dataset.do === 'add') {
+    const label = pop.querySelector('[name=newlabel]').value.trim(), track = pop.querySelector('[name=newtrack]').value;
+    if (!label) { pop.querySelector('[name=newlabel]').focus(); return; }
+    closePop();
+    update(st => {
+      if (track === 'lab') STREAMS.forEach(sm => st.items.push({id: 'c' + (st.nextId++), track: sm.track, kind: 'lab', label, size: 1, custom: true, parked: true}));   // one copy per lab stream
+      else st.items.push({id: 'c' + (st.nextId++), track, kind: track === 'lec' ? 'custom' : track, label, size: 1, custom: true, parked: true});
+    });
+    toast(`"${label}" is in the tray \u2013 drag it where you want it.`);
+  } else closePop();
+});
+pop.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.name === 'newlabel') pop.querySelector('[data-do=add]').click(); else if (e.key === 'Enter' && e.target.name === 'label') e.target.blur(); });
+tray.addEventListener('click', e => {
+  if (!e.target.closest('#add')) return;
+  const r = e.target.getBoundingClientRect();
+  showPop(`<h4>Add an item</h4>
+    <label>Label<input type="text" name="newlabel" maxlength="24" placeholder="e.g. QUIZ, GUEST, tht2"></label>
+    <label>Kind<select name="newtrack"><option value="lec">Lecture-day item (takes a slot)</option>${STREAMS.length ? `<option value="lab">Lab${STREAMS.length > 1 ? ' (one for each lab stream)' : ''}</option>` : ''}<option value="asst">Assessment marker</option></select></label>
+    <div class="row"><button type="button" data-do="close">Cancel</button><button type="button" class="pri" data-do="add">Add to tray</button></div>`, r.left, r.top - 150);
+  pop.querySelector('[name=newlabel]').focus();
+});
+$('status').onclick = e => {
+  if (!pop.hidden && pop.dataset.id === '#status') { closePop(); return; }
+  const c = DATA.calendar, r = e.currentTarget.getBoundingClientRect();
+  const lost = [];
+  TWEEKS.forEach(w => w.days.forEach(d => d.blocks.filter(b => b.type === 'lost').forEach(b => lost.push(`${b.atype} ${d.dow} ${dshort(d.date)} (${b.why})`))));
+  showPop(`<h4>${lastIssues.some(i => i.sev !== 'info') ? 'Things to check' : 'All checks pass'}</h4>
+    ${lastIssues.length ? '<ul>' + lastIssues.map(i => `<li class="${i.sev}">${esc(i.text)}</li>`).join('') + '</ul>' : '<div>Every lecture is placed, in order, and each review follows its unit.</div>'}
+    <div class="meta"><b>Semester</b> ${dshort(c.teaching_start)} \u2013 ${dshort(c.teaching_end)} ${META.year}${c.break_start ? `, break ${dshort(c.break_start)} \u2013 ${dshort(c.break_end)}` : ''}<br>
+    <b>Classes lost to compensation days</b> ${lost.length ? esc(lost.join('; ')) : 'none'}<br>
+    <b>Timetable</b> ${META.timetable.live ? 'fetched live' : 'cached copy'} ${esc(META.timetable.fetched || '')}<br>
+    <b>Calendar</b> ${META.calendar.live ? 'fetched live' : 'cached copy'} ${esc(META.calendar.fetched || '')}<br>
+    <b>Generated</b> ${esc(META.generated)}</div>`, r.left, r.bottom);
+  pop.dataset.id = '#status';
+};
+
+/* =====================================================================
+   Export / import
+   ===================================================================== */
+const fileBase = () => `${META.course}_${META.year}_${META.term}`;
+function download(name, blob) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+function exportJson() {
+  const out = Object.assign({generator: 'zeit_course_scheduler', exported: new Date().toISOString()}, clone(state), {schedule: resolve(state)});
+  download(fileBase() + '_plan.json', new Blob([JSON.stringify(out, null, 2)], {type: 'application/json'}));
+}
+$('ex-json').onclick = exportJson;
+$('imp').onclick = () => $('file').click();
+$('file').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  try {
+    const st = normalise(JSON.parse(await f.text()));
+    const other = st.course !== META.course || st.year !== META.year || st.term !== META.term;
+    commit(st);
+    toast(other ? `Imported a ${st.course} ${st.year} ${st.term} plan \u2013 pins to dates that don't exist here flow automatically.` : `Imported ${f.name}.`);
+  } catch (err) { toast('Could not read that file: ' + err.message); }
+};
+
+/* ---- minimal .xlsx writer (stored zip, inline strings, styles, merges) ---- */
+const XL = (() => {
+  const x = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c])).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '');
+  const colName = n => { let s = ''; n += 1; while (n > 0) { const r = (n - 1) % 26; s = String.fromCharCode(65 + r) + s; n = Math.floor((n - 1) / 26); } return s; };
+  const ref = (r, c) => colName(c) + (r + 1);
+  const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+  const crc32 = u8 => { let c = 0xFFFFFFFF; for (let i = 0; i < u8.length; i++) c = CRC[(c ^ u8[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+  function zip(files) {
+    const enc = new TextEncoder(), parts = [], central = [];
+    const now = new Date(), dtime = (now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1),
+      ddate = ((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate();
+    let off = 0;
+    for (const [name, text] of files) {
+      const nm = enc.encode(name), data = enc.encode(text), crc = crc32(data);
+      const h = new DataView(new ArrayBuffer(30));
+      h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(8, 0, true);
+      h.setUint16(10, dtime, true); h.setUint16(12, ddate, true); h.setUint32(14, crc, true);
+      h.setUint32(18, data.length, true); h.setUint32(22, data.length, true); h.setUint16(26, nm.length, true); h.setUint16(28, 0, true);
+      parts.push(new Uint8Array(h.buffer), nm, data);
+      const c = new DataView(new ArrayBuffer(46));
+      c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true); c.setUint16(10, 0, true);
+      c.setUint16(12, dtime, true); c.setUint16(14, ddate, true); c.setUint32(16, crc, true);
+      c.setUint32(20, data.length, true); c.setUint32(24, data.length, true); c.setUint16(28, nm.length, true);
+      c.setUint32(42, off, true);
+      central.push(new Uint8Array(c.buffer), nm);
+      off += 30 + nm.length + data.length;
+    }
+    const csize = central.reduce((a, p) => a + p.length, 0);
+    const e = new DataView(new ArrayBuffer(22));
+    e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true);
+    e.setUint32(12, csize, true); e.setUint32(16, off, true);
+    return new Blob([...parts, ...central, new Uint8Array(e.buffer)], {type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+  }
+  class Book {
+    constructor() { this.sheets = []; this.fonts = []; this.fills = []; this.xfs = []; this.k = {font: new Map(), fill: new Map(), xf: new Map()}; this.style({}); }
+    style(s) {
+      const key = JSON.stringify([s.fill || '', !!s.bold, !!s.italic, !!s.strike, s.color || '', s.size || 10, s.align || '', !!s.border, !!s.wrap]);
+      if (this.k.xf.has(key)) return this.k.xf.get(key);
+      const fk = JSON.stringify([!!s.bold, !!s.italic, !!s.strike, s.color || '', s.size || 10]);
+      if (!this.k.font.has(fk)) { this.k.font.set(fk, this.fonts.length); this.fonts.push(s); }
+      let fill = 0;
+      if (s.fill) { if (!this.k.fill.has(s.fill)) { this.k.fill.set(s.fill, this.fills.length + 2); this.fills.push(s.fill); } fill = this.k.fill.get(s.fill); }
+      this.xfs.push({font: this.k.font.get(fk), fill, border: s.border ? 1 : 0, align: s.align, wrap: s.wrap});
+      this.k.xf.set(key, this.xfs.length - 1);
+      return this.xfs.length - 1;
+    }
+    sheet(name) {
+      const book = this, sh = {name, rows: new Map(), merges: [], widths: [], heights: new Map(), freeze: null,
+        set(r, c, v, style) { if (!sh.rows.has(r)) sh.rows.set(r, new Map()); sh.rows.get(r).set(c, {v, s: book.style(style || {})}); return sh; },
+        merge(r1, c1, r2, c2, v, style) { for (let r = r1; r <= r2; r++) for (let c = c1; c <= c2; c++) sh.set(r, c, r === r1 && c === c1 ? v : null, style); if (r1 !== r2 || c1 !== c2) sh.merges.push(ref(r1, c1) + ':' + ref(r2, c2)); return sh; },
+        width(c1, c2, w) { sh.widths.push([c1, c2, w]); return sh; },
+        height(r, h) { sh.heights.set(r, h); return sh; }};
+      this.sheets.push(sh); return sh;
+    }
+    sheetXml(sh) {
+      let o = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">';
+      o += '<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>';
+      const fz = sh.freeze;
+      o += '<sheetViews><sheetView workbookViewId="0">' + (fz ? `<pane${fz[1] ? ` xSplit="${fz[1]}"` : ''}${fz[0] ? ` ySplit="${fz[0]}"` : ''} topLeftCell="${ref(fz[0], fz[1])}" activePane="${fz[1] && fz[0] ? 'bottomRight' : fz[0] ? 'bottomLeft' : 'topRight'}" state="frozen"/>` : '') + '</sheetView></sheetViews>';
+      o += '<sheetFormatPr defaultRowHeight="15"/>';
+      if (sh.widths.length) o += '<cols>' + sh.widths.map(([a, b, w]) => `<col min="${a + 1}" max="${b + 1}" width="${w}" customWidth="1"/>`).join('') + '</cols>';
+      o += '<sheetData>';
+      [...sh.rows.keys()].sort((a, b) => a - b).forEach(r => {
+        const h = sh.heights.get(r);
+        o += `<row r="${r + 1}"${h ? ` ht="${h}" customHeight="1"` : ''}>`;
+        const row = sh.rows.get(r);
+        [...row.keys()].sort((a, b) => a - b).forEach(c => {
+          const {v, s} = row.get(c);
+          if (v == null || v === '') o += `<c r="${ref(r, c)}" s="${s}"/>`;
+          else if (typeof v === 'number') o += `<c r="${ref(r, c)}" s="${s}"><v>${v}</v></c>`;
+          else o += `<c r="${ref(r, c)}" s="${s}" t="inlineStr"><is><t xml:space="preserve">${x(v)}</t></is></c>`;
+        });
+        o += '</row>';
+      });
+      o += '</sheetData>';
+      if (sh.merges.length) o += `<mergeCells count="${sh.merges.length}">` + sh.merges.map(m => `<mergeCell ref="${m}"/>`).join('') + '</mergeCells>';
+      return o + '<pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>';
+    }
+    stylesXml() {
+      const rgb = h => 'FF' + h.replace('#', '').toUpperCase();
+      let o = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">';
+      o += `<fonts count="${this.fonts.length}">` + this.fonts.map(f => `<font>${f.bold ? '<b/>' : ''}${f.italic ? '<i/>' : ''}${f.strike ? '<strike/>' : ''}<sz val="${f.size || 10}"/><color rgb="${rgb(f.color || '#1d2126')}"/><name val="Calibri"/><family val="2"/></font>`).join('') + '</fonts>';
+      o += `<fills count="${this.fills.length + 2}"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>` +
+        this.fills.map(f => `<fill><patternFill patternType="solid"><fgColor rgb="${rgb(f)}"/><bgColor indexed="64"/></patternFill></fill>`).join('') + '</fills>';
+      const side = n => `<${n} style="thin"><color rgb="FF9A9484"/></${n}>`;
+      o += `<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border>${side('left')}${side('right')}${side('top')}${side('bottom')}<diagonal/></border></borders>`;
+      o += '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>';
+      o += `<cellXfs count="${this.xfs.length}">` + this.xfs.map(f => `<xf numFmtId="0" fontId="${f.font}" fillId="${f.fill}" borderId="${f.border}" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="${f.align || 'left'}" vertical="center"${f.wrap ? ' wrapText="1"' : ''}/></xf>`).join('') + '</cellXfs>';
+      return o + '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+    }
+    blob() {
+      const n = this.sheets.length, files = [];
+      files.push(['[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>' +
+        this.sheets.map((s, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('') +
+        '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>']);
+      files.push(['_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>']);
+      files.push(['xl/workbook.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>' +
+        this.sheets.map((s, i) => `<sheet name="${x(s.name)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('') + '</sheets></workbook>']);
+      files.push(['xl/_rels/workbook.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+        this.sheets.map((s, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('') +
+        `<Relationship Id="rId${n + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`]);
+      files.push(['xl/styles.xml', this.stylesXml()]);
+      this.sheets.forEach((s, i) => files.push([`xl/worksheets/sheet${i + 1}.xml`, this.sheetXml(s)]));
+      return zip(files);
+    }
+  }
+  return {Book};
+})();
+
+function buildXlsx(st) {
+  const L = layout(st), book = new XL.Book(), sh = book.sheet('Planner');
+  const HD = {bold: true, fill: '#27313f', color: '#ffffff', align: 'center', border: true};
+  const OFF = {fill: '#e9e5d9', color: '#5d574a', align: 'center', border: true, italic: true};
+  const PLAIN = {align: 'center', border: true};
+  const STEP = 5;
+  // one block of narrow columns per lecture weekday (timetable day), one column per 5 minutes
+  const lecDays = [];                      // keys "Mon|lecture", "Wed|tutorial" ...
+  DOWS.forEach(d => CTYPES.forEach(a => { if (LEC.some(s => s.runs === d && s.atype === a)) lecDays.push(d + '|' + a); }));
+  const inCol = k => { const [d, a] = k.split('|'); return s => s.runs === d && s.atype === a; };
+  const ncol = {};
+  lecDays.forEach(d => { ncol[d] = Math.max(...LEC.filter(inCol(d)).map(s => Math.max(2, Math.round(s.minutes / STEP)))); });
+  const streams = LAB.length ? LAB[0].streams.map(x => x.section + ' ' + x.day) : [];
+  let c = 2;
+  const startCol = {};
+  lecDays.forEach(d => { startCol[d] = c; c += ncol[d]; });
+  const labCol = c; c += streams.length;
+  const asstCol = c++, noteCol = c++;
+  sh.merge(0, 0, 0, noteCol, `${META.course} ${META.title} \u2013 ${META.year} ${META.term} schedule`, {bold: true, size: 13});
+  sh.height(0, 22);
+  sh.set(1, 0, 'Wk', HD).set(1, 1, 'Week of', HD);
+  lecDays.forEach(d => {
+    const s = LEC.find(inCol(d));
+    sh.merge(1, startCol[d], 1, startCol[d] + ncol[d] - 1, `${DOW_FULL[s.runs]}  ${typeName(s.atype).toUpperCase()}  ${s.start}\u2013${s.end}  ${s.room}`, HD);
+  });
+  streams.forEach((nm, i) => sh.set(1, labCol + i, 'LAB ' + nm, HD));
+  sh.set(1, asstCol, 'asst', HD).set(1, noteCol, 'Calendar notes', HD);
+  sh.height(1, 18);
+  sh.width(0, 0, 4.5).width(1, 1, 9);
+  lecDays.forEach(d => sh.width(startCol[d], startCol[d] + ncol[d] - 1, 2.6));
+  if (streams.length) sh.width(labCol, labCol + streams.length - 1, 15);
+  sh.width(asstCol, asstCol, 11).width(noteCol, noteCol, 52);
+  sh.freeze = [2, 2];
+
+  let r = 2, inBreak = false;
+  for (const w of DATA.weeks) {
+    if (w.break) {
+      if (!inBreak) { sh.set(r, 0, '', OFF).set(r, 1, dshort(w.monday), OFF); sh.merge(r, 2, r, noteCol, 'Mid-semester break', OFF); r++; }
+      else sh.set(r - 1, 1, sh.rows.get(r - 1).get(1).v + ' +', OFF);
+      inBreak = true; continue;
+    }
+    inBreak = false;
+    sh.height(r, 26);
+    sh.set(r, 0, w.n, Object.assign({bold: true}, PLAIN)).set(r, 1, dshort(w.monday), PLAIN);
+    lecDays.forEach(d => {
+      const c0 = startCol[d], n = ncol[d];
+      const s = LEC.find(q => q.week === w.n && inCol(d)(q)), dw = d.split('|')[0];
+      if (!s) {
+        const day = w.days.find(x => x.dow === dw);
+        const why = w.study ? 'Study week' : day ? (day.status === 'swap' ? `${day.label} \u2013 ${dw} classes lost` : day.label || 'no class') : 'no class';
+        sh.merge(r, c0, r, c0 + n - 1, why, OFF); return;
+      }
+      const chips = chipsFor(st, L.by[s.sid]);
+      const total = chips.reduce((a, q) => a + q.min, 0);
+      // largest-remainder split of the n columns, at least one column each
+      const exact = chips.map(q => q.min / total * n), cols = exact.map(v => Math.max(1, Math.floor(v)));
+      let left = n - cols.reduce((a, b) => a + b, 0);
+      const order = exact.map((v, i) => [v - Math.floor(v), i]).sort((a, b) => b[0] - a[0]);
+      for (let i = 0; left > 0; i = (i + 1) % order.length, left--) cols[order[i][1]]++;
+      for (let i = 0; left < 0 && i < 400; i++) { const j = cols.indexOf(Math.max(...cols)); cols[j]--; left++; }
+      let cc = c0;
+      chips.forEach((q, i) => {
+        const col = colours(q.item, q.kind, 'light');
+        const stl = q.kind === 'free' ? {align: 'center', border: true, color: '#a39c8a', italic: true, size: 8}
+          : {fill: col.bg, color: col.fg, bold: q.kind !== 'g', align: 'center', border: true, size: q.kind === 'g' || q.kind === 'intro' || q.kind === 'close' ? 8 : 10};
+        sh.merge(r, cc, r, cc + cols[i] - 1, q.kind === 'free' ? '' : q.label, stl);
+        cc += cols[i];
+      });
+    });
+    const lw = LAB.find(q => q.week === w.n);
+    if (lw) lw.streams.forEach((x, i) => {
+      const ses = SID[labSid(STREAMS[i].key, w.n)], b = ses && L.by[ses.sid], lab = b ? b.slots.map(q => q.label).join(' + ') : '';
+      if (x.status !== 'ok' || !b) sh.set(r, labCol + i, 'lost', OFF);
+      else if (lab) { const col = colours(b.slots[0], 'lab', 'light'); sh.set(r, labCol + i, lab, {fill: col.bg, color: col.fg, bold: true, align: 'center', border: true}); }
+      else sh.set(r, labCol + i, b.cap > 0 || ses.study ? '' : 'miss', b.cap > 0 || ses.study ? PLAIN : OFF);
+    });
+    const as = L.by['asst-w' + pad(w.n)].slots.map(q => q.label).join(', ');
+    sh.set(r, asstCol, as, as ? {fill: '#fff3c4', color: '#5f4a00', bold: true, align: 'center', border: true} : PLAIN);
+    const notes = w.days.filter(d => d.status === 'off' || d.status === 'swap').map(d => `${d.dow} ${dshort(d.date)}: ${d.label}${d.status === 'swap' ? ' (' + d.dow + ' classes lost)' : ''}`);
+    if (w.study) notes.unshift('Study week: no timetabled classes');
+    sh.set(r, noteCol, notes.join('; '), {border: true, size: 9, wrap: true});
+    r++;
+  }
+  if (L.overflow.length || L.tray.length) { r++; sh.merge(r, 0, r, noteCol, 'Not scheduled: ' + L.overflow.concat(L.tray).map(i => i.label).join(', '), {color: '#b42318', bold: true}); }
+
+  // flat list
+  const ls = book.sheet('Schedule'), H = ['Week', 'Date', 'Day', 'Start', 'End', 'Room', 'Session', 'Item type', 'Order', 'Item', 'Unit', 'Minutes', 'Pinned'];
+  H.forEach((t, i) => ls.set(0, i, t, HD));
+  [6, 12, 6, 7, 7, 12, 11, 12, 6, 14, 6, 8, 7].forEach((wd, i) => ls.width(i, i, wd));
+  ls.freeze = [1, 0];
+  const res = resolve(st), rowsOut = [];
+  res.lectures.forEach(s => s.items.forEach((q, i) => rowsOut.push([s.date + s.start.padStart(5, '0'), [s.week, s.date, s.day, s.start, s.end, s.room, typeName(s.type), q.kind, i + 1, q.label, q.unit || '', q.minutes, q.pinned ? 'yes' : '']])));
+  res.labs.forEach(w => w.streams.forEach(x => { if (x.status === 'ok' && x.labs.length) rowsOut.push([x.date + x.start.padStart(5, '0'), [w.week, x.date, x.day, x.start, x.end, x.room, 'Lab ' + x.section, 'lab', '', x.labs.join(' + '), '', '', '']]); }));
+  rowsOut.sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0);
+  let rr = 1;
+  rowsOut.forEach(([, vals]) => { vals.forEach((v, i) => ls.set(rr, i, v, {border: true, align: i === 9 ? 'left' : 'center', bold: i === 9})); rr++; });
+  res.assessments.forEach(a => { [a.week, '', '', '', '', '', '', 'assessment', '', a.items.join(', '), '', '', ''].forEach((v, i) => ls.set(rr, i, v, {border: true, align: i === 9 ? 'left' : 'center', bold: i === 9, fill: '#fff3c4'})); rr++; });
+  return book.blob();
+}
+$('ex-xlsx').onclick = () => download(fileBase() + '_schedule.xlsx', buildXlsx(state));
+
+/* ---- TeX (first pass: one longtable row per lecture day) ---- */
+function buildTex(st) {
+  const t = s => String(s).replace(/\\/g, '\\textbackslash{}').replace(/([&%$#_{}])/g, '\\$1').replace(/~/g, '\\textasciitilde{}').replace(/\^/g, '\\textasciicircum{}');
+  const res = resolve(st), lab = Object.fromEntries(res.labs.map(w => { const run = w.streams.filter(x => x.status === 'ok'); return [w.week, w.inStep ? w.labs.join(' + ') : run.map(x => `${x.day}: ${x.labs.join(' + ') || '--'}`).join(', ')]; })), as = Object.fromEntries(res.assessments.map(a => [a.week, a.items.join(', ')]));
+  const o = ['% Generated by the ' + META.course + ' planner on ' + new Date().toISOString().slice(0, 10),
+    '\\documentclass[10pt,a4paper]{article}', '\\usepackage[margin=18mm]{geometry}', '\\usepackage{booktabs,longtable,array}', '\\renewcommand{\\arraystretch}{1.15}',
+    '\\begin{document}', `\\section*{${t(META.course)} ${t(META.title)} --- ${META.year} ${t(META.term)}}`,
+    '\\begin{longtable}{@{}r l l >{\\raggedright\\arraybackslash}p{0.44\\textwidth} l l@{}}', '\\toprule',
+    'Wk & Date & Time & Content & Lab & Due \\\\', '\\midrule', '\\endhead', '\\bottomrule', '\\endfoot'];
+  TWEEKS.forEach((w, wi) => {
+    const rows = res.lectures.filter(q => q.week === w.n);
+    if (!rows.length && !lab[w.n] && !as[w.n]) return;
+    if (wi) o.push('\\addlinespace');
+    if (!rows.length) o.push(`${w.n} & ${w.study ? 'Study week' : t(dshort(w.monday))} &  &  & ${t(lab[w.n] || '')} & ${t(as[w.n] || '')} \\\\`);
+    rows.forEach((s, k) => {
+      const items = s.items.map(q => q.kind === 'review' || q.kind === 'special' ? `\\textbf{${t(q.label)}}` : t(q.label)).join(', ');
+      o.push(`${k ? '' : s.week} & ${s.day} ${t(dshort(s.date))} & ${s.start}--${s.end}${MULTI ? ' ' + typeName(s.type).slice(0, 3) + '.' : ''} & ${items} & ${k ? '' : t(lab[s.week] || '')} & ${k ? '' : t(as[s.week] || '')} \\\\`);
+    });
+  });
+  o.push('\\end{longtable}');
+  if (res.unscheduled.length) o.push('\\noindent\\textbf{Not scheduled:} ' + res.unscheduled.map(t).join(', '));
+  o.push('\\end{document}', '');
+  return o.join('\n');
+}
+$('ex-tex').onclick = () => download(fileBase() + '_schedule.tex', new Blob([buildTex(state)], {type: 'application/x-tex'}));
+
+/* =====================================================================
+   Start
+   ===================================================================== */
+(function init() {
+  $('t-course').textContent = META.course;
+  $('t-title').textContent = META.title || '';
+  $('t-term').textContent = `${META.year} \u00b7 ${META.term}`;
+  const u = C.optionalReviewUnit, ob = document.querySelectorAll('#s-opt button');
+  if (u) { $('opt-lbl').textContent = 'Unit ' + u; ob[0].textContent = `${C.perDay + 1} in one day`; ob[1].textContent = `${C.perDay} per day + Review ${u}`; ob[0].title = `One day takes ${C.perDay + 1} mini-lectures; no REVIEW ${u} (the 2026 pattern)`; ob[1].title = `Every day takes ${C.perDay}; REVIEW ${u} is added after the unit`; }
+  else { $('opt-lbl').hidden = true; $('s-opt').hidden = true; }
+  let saved = null;
+  let theme = null;
+  try { saved = JSON.parse(localStorage.getItem(STORE) || 'null'); theme = localStorage.getItem(STORE + ':theme'); } catch (e) { /* ignore */ }
+  setTheme(theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+  $('gap-lbl').textContent = `Show the ${C.breakMin}-min break`;
+  if (GMODE === 'day_start') $('gtot-note').textContent = `last day always ${C.gLast}`;
+  $('l-intro').hidden = !C.introLabel;
+  $('l-close').hidden = !C.closeLabel;
+  if (DATA.plan) {
+    const stamp = DATA.plan.exported || 'baked';
+    if (saved && saved.basePlan === stamp) state = saved;
+    else { try { state = normalise(DATA.plan); state.basePlan = stamp; } catch (e) { state = null; } }
+  } else if (saved && Array.isArray(saved.items)) {
+    if (saved.contentHash === C.hash) { try { state = normalise(saved); } catch (e) { state = null; } }
+    else setTimeout(() => toast('The course content settings changed, so this is a fresh default plan.', 'Restore my saved plan', () => { try { commit(normalise(saved)); } catch (e) { toast('That plan could not be restored.'); } }), 400);
+  }
+  if (!state) state = defaultState();
+  paint(state, false);
+  window.planner = {get state() { return state; }, layout: () => layout(state), resolve: () => resolve(state), buildTex: () => buildTex(state), buildXlsx: () => buildXlsx(state), DATA};
+})();
+</script>
+</body>
+</html>

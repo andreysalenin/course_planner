@@ -1,0 +1,113 @@
+{
+ "sessions": [
+  {
+   "section": "Summer Semester",
+   "session": "Summer teaching period",
+   "dates": "16 Nov 2026 - 23 Jan 2027"
+  },
+  {
+   "section": "Summer Semester",
+   "session": "Summer On-Campus Session",
+   "dates": "29 Nov - 10 Dec 2026"
+  },
+  {
+   "section": "Semester 1",
+   "session": "Semester 1 teaching period (S1)",
+   "dates": "22 Feb - 4 Jun"
+  },
+  {
+   "section": "Semester 1",
+   "session": "Mid-Semester break",
+   "dates": "3 Apr - 18 Apr"
+  },
+  {
+   "section": "Semester 1",
+   "session": "Study recess",
+   "dates": "5 Jun - 11 Jun"
+  },
+  {
+   "section": "Semester 1",
+   "session": "S1 Examinations (UG only)",
+   "dates": "12 Jun - 19 Jun"
+  },
+  {
+   "section": "Semester 1",
+   "session": "UNSW Conferral of Degrees Ceremony",
+   "dates": "10 Sep"
+  },
+  {
+   "section": "Semester 2",
+   "session": "Semester 2 teaching period (S2)",
+   "dates": "12 Jul - 22 Oct"
+  },
+  {
+   "section": "Semester 2",
+   "session": "Mid-semester break",
+   "dates": "21 Aug - 5 Sep"
+  },
+  {
+   "section": "Semester 2",
+   "session": "UNSW Canberra - ADFA Open Day",
+   "dates": "18 Sep"
+  },
+  {
+   "section": "Semester 2",
+   "session": "Study recess",
+   "dates": "23 Oct - 29 Oct"
+  },
+  {
+   "section": "Semester 2",
+   "session": "S2 examinations (UG only)",
+   "dates": "30 Oct - 6 Nov"
+  },
+  {
+   "section": "Semester 2",
+   "session": "UNSW Conferral of Degrees Ceremony",
+   "dates": "8 Dec"
+  },
+  {
+   "section": "Semester 2",
+   "session": "ADFA Graduation Parade Day",
+   "dates": "9 Dec"
+  }
+ ],
+ "compensated": [
+  {
+   "event": "Easter Monday",
+   "date": "Monday, 29 March",
+   "compensation": "Thursday, 1 April Classes on 29 March will be delivered on Thursday, 1 April. Classes originally scheduled on 1 April will be lost."
+  },
+  {
+   "event": "Military Training Day",
+   "date": "Friday, 7 May",
+   "compensation": "Wednesday, 5 May Classes on 7 May will be delivered on Wednesday, 5 May. Classes originally scheduled on 5 May will be lost."
+  },
+  {
+   "event": "Reconciliation Day",
+   "date": "Monday, 31 May",
+   "compensation": "Tuesday, 1 June Classes on 31 May will be delivered on Tuesday, 1 June. Classes originally scheduled on 1 June will be lost."
+  },
+  {
+   "event": "Military Training Day",
+   "date": "Friday, 17 September",
+   "compensation": "Wednesday, 15 September Classes on 17 September will be delivered on Wednesday, 15 September. Classes originally scheduled on 15 September will be lost."
+  },
+  {
+   "event": "Military Training Day",
+   "date": "Friday, 15 October",
+   "compensation": "Tuesday, 19 October Classes on 15 October will be delivered on Tuesday, 19 October. Classes originally scheduled on 19 October will be lost."
+  }
+ ],
+ "noncompensated": [
+  "Canberra Day - Monday, 8 March",
+  "Good Friday - Friday, 26 March",
+  "Easter Saturday - Saturday, 27 March",
+  "Easter Sunday - Sunday, 28 March",
+  "Military Training Day - Friday, 23 April",
+  "ANZAC Day - Sunday, 25 April",
+  "ANZAC Day Public Holiday - Monday, 26 April",
+  "King's Birthday - Monday, 14 June",
+  "Labour Day - Monday, 4 October",
+  "Military Training Day - Thursday, 14 October"
+ ]
+}
