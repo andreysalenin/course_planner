@@ -207,14 +207,13 @@ Tracks: `lec` (content sessions), one `lab:<Day>-<Section>` per lab stream,
   lives in CSS variables on `#grid` (entries 33, 38): one unit `--u` (4px),
   set from the outside in. Every line is 1px and every clear gap `--G` =
   `--u` - 1px (between slots, between pieces, round slots inside a band,
-  inside a tie's ring), so each nested box sits one `--u` in. Corners
-  (entry 39) are not `border-radius`: `shapeCss()` writes clip-path
-  polygons from `SHAPE` (a 60-degree arc that leaves the top / bottom edge
-  and meets the side at a sharp corner, entry 40; set on the band with
-  radius 4u) offset inwards per depth (bubble u, ring and untied
-  pieces 2u, tied pieces 3u); each box keeps its own straight border and
-  `::after` draws the line round the cut from `--ln`. Pieces are shaped
-  only at a session's ends (`e-l` / `e-r`). Every day bubble has one
+  inside a tie's ring), so each nested box sits one `--u` in and its
+  corners are one `--u` tighter: band foot `--br` 4u > day bubble `--cr`
+  3u > ring and untied piece ends `--r2` 2u > tied piece ends `--r1` 1u;
+  the top of a column `--rt` 2u. Plain `border-radius` (entry 41: custom
+  clip-path corners, entries 39-40, rendered unevenly at Windows display
+  scaling). Pieces are rounded only at a session's ends (`e-l` / `e-r`);
+  where two meet the corners are square. Every day bubble has one
   height (`--dayh`: date line + gap + `--trk`); nothing may make it or a
   week row taller (reasons take the pieces' place, warnings go on the
   date line, two meetings sit side by side). A piece's

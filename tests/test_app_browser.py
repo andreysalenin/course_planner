@@ -26,9 +26,9 @@ cached timetable page, and checks that
     on two lines when the day runs another day's timetable,
   * the lock on a session ties its pieces so they move together (a ring on
     the pieces' outer edges, the pieces one gap inside it; corners 4u / 3u /
-    2u / 1u from the band inwards, a 60-degree arc into a sharp corner, offset
-    one u per level, square where two pieces meet; locking glides and moves
-    no label; every day bubble one height), and the
+    2u / 1u from the band inwards (column tops 2u), square where two pieces
+    meet; locking glides and moves no label; every day bubble one height),
+    and the
     Global lock button (as they were / locked / unlocked); the tab bar stays put,
   * assessment kinds of one's own (Design...): column, class and lab-session,
   * Clear plan and Clear everything (settings menu) do what they say, and
@@ -442,37 +442,26 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as p:
     u = ring["u"]
     assert all(abs(v - u) < 0.6 for v in ring["insets"]), ring
     assert all(abs(v - (u - 1)) < 0.6 for v in ring["between"]), ring
-    # the corners: a 60-degree arc that leaves the top / bottom edge smoothly and meets the side at a sharp
-    # corner (its chord at 120 degrees to the side), set on the band and offset inwards one u per level
-    # (bubble, ring and untied pieces, tied pieces), so every point of a corner is exactly u from the
-    # corner outside it; the arc's radius steps down one u per level
-    import math
-    shape = fresh.evaluate("planner.SHAPE")
-    lv = [fresh.evaluate(f"planner.cornerPts({k * u})") for k in range(4)]
-    def dist_to(d, x, y):     # distance from (x, y) to the corner of the box d inside the band: arc, side, edge
-        rho, cy = shape["R"] - d, shape["R"] * math.sin(math.radians(shape["theta"])) - d
-        end = math.asin(min(1, cy / rho))
-        out = [abs(x) if y >= cy else math.hypot(x, y - cy), abs(y) if x >= rho * (1 - math.cos(end)) else math.hypot(x - rho * (1 - math.cos(end)), y)]
-        phi = math.atan2(cy - y, rho - x)       # the arc point nearest (x, y), if it lies on the arc
-        if 0 <= phi <= end:
-            out.append(abs(math.hypot(x - rho, y - cy) - rho))
-        return min(out)
-    flip = (lambda x, y: (y, x)) if shape["along"] == "h" else (lambda x, y: (x, y))   # dist_to works for an arc leaving the side
-    for k in range(1, 4):
-        gaps = [dist_to((k - 1) * u, *flip(x + u, y + u)) for x, y in lv[k]]
-        assert all(abs(g - u) < 0.01 for g in gaps), (k, gaps)
-    arc = lv[0]     # from the side (arc[0]) to the top edge (arc[-1]): the arc is tangent to the top edge, the corner on the side
-    assert shape["along"] == "h" and arc[0][0] == 0 and arc[-1][1] == 0, arc
-    assert abs(math.degrees(math.atan2(arc[0][1] - arc[-1][1], arc[-1][0] - arc[0][0])) - 30) < 1, arc   # the cut's chord: 120 deg to the side
-    assert abs(arc[-2][1] - arc[-1][1]) < abs(arc[1][1] - arc[0][1]) / 4, arc     # flat where it leaves the top edge, steep at the side
-    assert shape["R"] == 4 * u and abs(arc[-1][0] - shape["R"] * math.sin(math.radians(60))) < 0.01, arc
-    # drawn so: a bubble's very corner is cut away; a session's outer corner is cut, where two pieces meet
-    # the corners are square (two pieces from the store into an empty session, untied)
+    # corners, from the outside in (circles, drawn by the browser in one piece): band foot 4u > bubble 3u >
+    # ring 2u > tied piece ends 1u, untied piece ends 2u (where the ring is); the top of a column 2u
     s3 = lec[6]
     fresh.evaluate(f"""(() => {{ const free = planner.view.items.filter(it => it.kind === 'lec' && !planner.state.place[it.id]).slice(0, 2).map(it => it.id);
       planner.commit(st => {{ for (const id of [...(planner.view.ses['{s3}'] || [])]) delete st.place[id]; }});
       planner.commit(st => free.forEach((id, i) => planner.placeAt(st, id, '{s3}', i))); }})()""")
-    fresh.wait_for_timeout(200)
+    fresh.wait_for_timeout(300)
+    radii = fresh.evaluate(f"""(() => {{
+      const cs = el => getComputedStyle(el), px = v => parseFloat(v);
+      const tr = document.querySelector('.ses[data-sid="{s1}"] .track'), day = tr.closest('.day');
+      const band = document.querySelector(`#grid>.colbg[data-ck="${{day.dataset.ck}}"]`), tied = tr.querySelector('.chip.e-l');
+      const un = [...document.querySelectorAll('#grid .ses[data-sid="{s3}"] .track > .chip')];
+      return {{band: [px(cs(band).borderTopLeftRadius), px(cs(band).borderBottomLeftRadius)], day: px(cs(day).borderBottomLeftRadius),
+        ring: px(cs(tr).borderBottomLeftRadius), tied: px(cs(tied).borderBottomLeftRadius),
+        untied: un.map(c => [c.style.borderRadius, px(cs(c).borderTopLeftRadius), px(cs(c).borderBottomRightRadius)])}};
+    }})()""")
+    assert radii["band"] == [2 * u, 4 * u] and radii["day"] == 3 * u and radii["ring"] == 2 * u and radii["tied"] == u, radii
+    assert radii["untied"][0][1:] == [2 * u, 0] and radii["untied"][-1][1:] == [0, 2 * u], radii
+    # drawn so: a bubble's very corner is round; a session's outer corner is round, where two pieces meet
+    # the corners are square (two pieces from the store in an empty session, untied)
     hits = fresh.evaluate(f"""(() => {{
       const at = (x, y) => document.elementFromPoint(x, y), un = document.querySelector('#grid .ses[data-sid="{s3}"] .track');
       un.scrollIntoView({{block: 'center'}});
@@ -523,7 +512,7 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as p:
       return {n: s.length, lefts: s.map(x => Math.round(x.left)), centre: Math.round((r.left + r.right) / 2 - (d.left + d.right) / 2), text: w.textContent}; })()""")
     assert two and two["n"] == 2 and len(set(two["lefts"])) == 1 and abs(two["centre"]) <= 1 and "timetable" in two["text"], two
     print("app OK         : the lock ties a session's pieces; they move, and leave, together; locking glides and"
-          " moves no label; corners a 60-degree arc off the top/bottom edge into a sharp corner on the side, one u between levels, square where"
+          " moves no label; corners 4u/3u/2u/1u from the outside in (column tops 2u), square where"
           " pieces meet; one bubble height; LEC/TUT/LAB in each day's corner, struck through when not held")
     # the global lock: one square button, as they were (?) -> locked (blue) -> unlocked -> as they were
     hand = fresh.evaluate("planner.state.ties")

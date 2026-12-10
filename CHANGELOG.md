@@ -67,10 +67,6 @@ Remove a line when it is done; add what you leave unfinished.
   Auto-place and the lab chain still use them. Say if they should be skipped
   (e.g. start each stream's chain after the first lecture).
 
-- Corners (entries 39, 40): "a 60deg arc ... 120deg angles with vertical";
-  a 60-degree arc gives a 120-degree chord but a 150-degree corner at the
-  side. The 60 is live; `SHAPE.theta = 30` gives a true 120-degree corner
-  (squarer inside). Say which.
 - Two meetings of one kind on one weekday share a bubble side by side
   (entry 39); never seen in a real timetable yet (tested with an injected
   meeting).
@@ -128,6 +124,36 @@ Remove a line when it is done; add what you leave unfinished.
 ---
 
 ## History
+
+### 2026-12-10 - 41 - Back to round corners (the cut corners did not render evenly)
+- **Changed:** `app_template.html` (the corner shapes of entries 39-40 --
+  `SHAPE`, `cornerPts`, `shapeCss`, the clip-paths and the `::after` corner
+  lines -- are gone; corners are `border-radius` again; `--rt` for the top
+  of a column; piece ends `e-l` / `e-r` keep their rounding, inner corners
+  square), `tests/test_app_browser.py`, `CLAUDE.md`.
+- **Behaviour:** the owner saw the cut corners' lines "interacting funny":
+  each outline was drawn in two ways -- straight edges as the box's own
+  border (snapped to whole pixels by the browser), the cut corner by a
+  clipped layer (smoothed across pixels) -- so at 100 % / 125 % / 150 %
+  display scaling the corner looked lighter than the edges, with darker
+  spots where the two met. Drawing every line the second way would make
+  all of them soft at Windows scaling, so the corners are circles again,
+  drawn by the browser in one piece. Kept from entries 38-40: radii from
+  the outside in -- band foot 4u (16 px) > day bubble 3u > ring 2u > tied
+  piece ends 1u, untied piece ends 2u; square corners where two pieces
+  meet; one height for every day bubble; warnings on the date line;
+  drop / over-full states on the bubble's line. New: the top of a column
+  (its head and the band's top corners) is 2u (8 px) instead of 16 -- the
+  owner found 16 there heavy, and nothing nests in those corners.
+  Entries 39 and 40 (the cut corners, `SHAPE.theta` / `along`) no longer
+  apply.
+- **Saved plans / exports:** not affected.
+- **Checked:** in Claude's workspace: ZEIT3220 at 1x / 1.25x / 1.5x scaling,
+  pixel close-ups of a bubble, a tied ring, a column head and a session's
+  ends; `tests/test_app_browser.py` passes (radii 2u/4u band, 3u bubble, 2u
+  ring, 1u tied ends, 2u untied ends and 0 where pieces meet; hit tests;
+  one bubble height). On the owner's machine (with entry 40, which had not
+  reached it): offline tests; pages rebuilt.
 
 ### 2026-12-10 - 40 - Corners: the arc leaves the top / bottom edge, the sharp corner is on the side
 - **Changed:** `app_template.html` (`SHAPE.along: 'h'`; `cornerPts` mirrors
