@@ -121,6 +121,36 @@ Remove a line when it is done; add what you leave unfinished.
 
 ## History
 
+### 2026-12-10 - 37 - Meetings lose their head line; the tie ring sits on the pieces' edges
+- **Changed:** `app_template.html` (CSS for `.dn`, `.ses`, `.track`, `.lk`;
+  `sesHtml` no longer writes the `.sh` head; new `lockHtml`, `colFirst`;
+  `cellHtml` writes the date line with the lock and the type label; the lab
+  column head adds the room; the border drag measures the track without its
+  padding), `tests/test_app_browser.py`, `CLAUDE.md`.
+- **Behaviour:** each meeting used to open with a line like "LEC 15:10-17:00
+  Z-32-SR05" in a white box of its own. That line and that box are gone: the
+  pieces sit straight in the day bubble, and the bubble's top right corner
+  says LEC / TUT / LAB (in the column's accent; greyed in a bubble whose
+  class is not held). The time and room are in the column head (lab heads
+  now show the room too) and in the meeting's tooltip; a meeting whose time
+  or room is not the column's shows its own on the date line. The study
+  week's optional lab slots keep their dashed outline (now on the bubble).
+  The padlock moved to the date line, just left of the LEC / TUT / LAB label
+  (shown on hover, blue while tied); entry 30 put it on the head line, which
+  no longer exists. **Tied pieces:** the blue ring is now drawn exactly where
+  the pieces' outer edges were (the session's track), and the pieces step in
+  by one gap -- 3 px, the same as between two pieces -- with ring corners that
+  follow the pieces' corners (4 px + gap + ring). An untied slot is bubble,
+  then pieces; a tied one bubble, ring, pieces.
+- **Saved plans / exports:** not affected (layout only; PDF, xlsx, .ics,
+  Moodle table unchanged).
+- **Checked:** in Claude's workspace: ZEIT3220 and ZEIT2208 pages, light and
+  dark, screenshots; measured the ring (pieces 4.5 px inside the track box on
+  all four sides = 1.5 px ring + 3 px gap; 3 px between pieces; the track box
+  is the same size tied or not); `tests/test_app_browser.py` passes with the
+  lock's new place and new checks (ring geometry, no head lines, one type
+  label per bubble). On the owner's machine: offline tests; pages rebuilt.
+
 ### 2026-12-10 - 36 - Import icon in the toolbar, always there
 - **Changed:** `app_template.html` (new icon button `#btnImport` between help
   and export; it opens the same file picker as Export > Import, `#fileIn` /

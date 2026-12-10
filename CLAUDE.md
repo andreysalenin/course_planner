@@ -210,6 +210,11 @@ Tracks: `lec` (content sessions), one `lab:<Day>-<Section>` per lab stream,
   foot row one gap below the last week, where `.gfoot` draws the line under
   the columns without a band (mirroring the heads' bottom border).
   `tests/test_app_browser.py` measures this.
+  A day bubble (`.day`, `cellHtml`) holds, per meeting, a date line (`.dn`:
+  date, what is special about the day, the lock; LEC / TUT / LAB top right
+  on the first line) and the meeting's pieces (`.ses` > `.track`, no frame
+  or head line of their own since entry 37). Time and room are in the column
+  head (`colFirst`) and the tooltip; a meeting that differs shows its own.
 - **Built-in calendar**: every year / semester panel on
   `cache/academic_calendar.html` (2026 and 2027, S1 and S2 today), read at
   build time. A new year needs `--force calendar` then `--app`/`--serve`.
@@ -301,7 +306,9 @@ Tracks: `lec` (content sessions), one `lab:<Day>-<Section>` per lab stream,
   streams in step" (default on): Auto-place and the chain use only weeks in
   which every stream has a lab (the classic "miss").
 - **Ties** (entry 30): the padlock on a session (hover; `toggleTie`) ties its
-  non-lab pieces (`S.ties`, lists of ids). `unitOf(id)` gives the tie first,
+  non-lab pieces (`S.ties`, lists of ids). Since entry 37 it sits on the
+  meeting's date line (`lockHtml`), and a tied session's track draws the
+  ring on its own box with the pieces one gap (`--tg`) inside it. `unitOf(id)` gives the tie first,
   then the design group, so a tie moves, leaves (x, double-click, store)
   and is checked by `canPlace` as one; leaving for the store ends it.
   The tab bar's Global lock button (`#btnGlock`, entries 32, 34: ? as they

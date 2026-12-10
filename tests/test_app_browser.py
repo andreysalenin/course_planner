@@ -21,7 +21,9 @@ cached timetable page, and checks that
   * a lecture can have its own colour or a gradient (design.paint),
   * Design...'s lost days fill as many columns as whole entries fit, and the
     HTML table for Moodle copies and saves,
-  * the lock on a session ties its pieces so they move together, and the
+  * a meeting has no head line; its day carries LEC / TUT / LAB top right,
+  * the lock on a session ties its pieces so they move together (a ring on
+    the pieces' outer edges, the pieces one gap inside it), and the
     Global lock button (as they were / locked / unlocked); the tab bar stays put,
   * assessment kinds of one's own (Design...): column, class and lab-session,
   * Clear plan and Clear everything (settings menu) do what they say, and
@@ -407,9 +409,20 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as p:
     fresh.wait_for_timeout(300)
     assert fresh.evaluate(f"planner.view.ses['{s1}']") == ["L9", "L10", "L11"]
     fresh.hover(f'.ses[data-sid="{s1}"]')
-    fresh.click(f'.ses[data-sid="{s1}"] .lk')
+    fresh.click(f'.lk[data-tie="{s1}"]')
     fresh.wait_for_timeout(200)
     assert fresh.evaluate("planner.state.ties") == [["L9", "L10", "L11"]]
+    # the ring sits where the pieces' outer edges were (the track's box), the pieces one gap inside it,
+    # the same gap as between two pieces
+    ring = fresh.evaluate(f"""(() => {{
+      const tr = document.querySelector('.ses[data-sid="{s1}"] .track'), r = tr.getBoundingClientRect(), cs = getComputedStyle(tr);
+      const ch = [...tr.querySelectorAll(':scope > .chip')].map(c => c.getBoundingClientRect());
+      return {{ring: parseFloat(cs.getPropertyValue('--tw')), gap: parseFloat(cs.getPropertyValue('--tg')),
+        inset: [ch[0].left - r.left, ch[0].top - r.top, r.right - ch.at(-1).right, r.bottom - ch[0].bottom],
+        between: ch.slice(1).map((c, i) => c.left - ch[i].right)}};
+    }})()""")
+    assert all(abs(v - ring["ring"] - ring["gap"]) < 0.6 for v in ring["inset"]), ring
+    assert all(abs(v - ring["gap"]) < 0.6 for v in ring["between"]), ring
     c = fresh.locator(f'.ses[data-sid="{s1}"] .chip[data-id="L10"]').bounding_box()
     t = fresh.locator(f'.ses[data-sid="{s2}"] .track').bounding_box()
     fresh.mouse.move(c["x"] + c["width"] / 2, c["y"] + c["height"] / 2)
@@ -428,7 +441,11 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as p:
     fresh.keyboard.press("Control+z")
     fresh.wait_for_timeout(300)
     assert fresh.evaluate(f"planner.view.ses['{s2}']") == ["L9", "L10", "L11"] and fresh.evaluate("planner.state.ties") == [["L9", "L10", "L11"]]
-    print("app OK         : the lock ties a session's pieces; they move, and leave, together")
+    assert fresh.evaluate("document.querySelectorAll('.ses .sh').length") == 0
+    assert fresh.evaluate("[...document.querySelectorAll('#grid > .day')].every(d => d.querySelectorAll('.dn .ty').length === 1)")
+    assert fresh.evaluate("[...document.querySelectorAll('#grid > .day.c-l .dn .ty')].every(x => x.textContent === 'LAB')")
+    print("app OK         : the lock ties a session's pieces; they move, and leave, together; the ring sits"
+          " on the pieces' edges, one gap round them; LEC/TUT/LAB in each day's corner")
     # the global lock: one square button, as they were (?) -> locked (blue) -> unlocked -> as they were
     hand = fresh.evaluate("planner.state.ties")
     assert fresh.evaluate("document.querySelector('#btnGlock').dataset.l") == "asis"
