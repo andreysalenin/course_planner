@@ -35,6 +35,19 @@ DAY_FULL = {
 DAY_LOOKUP = {d.lower(): d for d in DAY_ORDER}
 DAY_LOOKUP.update({v.lower(): k for k, v in DAY_FULL.items()})
 
+# UNSW Canberra (ADFA) course codes: one of these school prefixes and 4 digits.
+# Their course lists: https://timetable.unsw.edu.au/<year>/<PREFIX>ADFA.html
+CANBERRA_SCHOOLS = {
+    "ZBUS": "Business",
+    "ZEIT": "Engineering and Technology",
+    "ZGEN": "University College General Education",
+    "ZHSS": "Humanities & Social Sciences",
+    "ZINT": "University College (Interdisciplinary)",
+    "ZPEM": "Physical, Environmental & Mathematical Sciences",
+}
+CANBERRA_CODE_RE = re.compile(r"^Z[A-Z]{3}\d{4}$")
+SCHOOL_URL = "https://timetable.unsw.edu.au/{year}/{prefix}ADFA.html"
+
 TIME_RANGE_RE = re.compile(r"^\s*(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})\s*$")
 TERM_CODE_RE = re.compile(r"^\s*([A-Za-z]{1,2}\d)\b")
 
@@ -42,6 +55,9 @@ TERM_CODE_RE = re.compile(r"^\s*([A-Za-z]{1,2}\d)\b")
 # ---- helpers -----------------------------------------------------------------
 
 def classify_activity(activity_raw):
+    """Lecture / Tutorial / Laboratory / Seminar / Workshop; anything else
+    with class times (ZPEM's "Other" help sessions, say) is "other".
+    The planner page's classify() must give the same answers."""
     a = (activity_raw or "").lower()
     if "lecture" in a:
         return "lecture"
@@ -49,6 +65,10 @@ def classify_activity(activity_raw):
         return "tutorial"
     if "lab" in a:            # Laboratory / Lab
         return "lab"
+    if "seminar" in a:
+        return "seminar"
+    if "workshop" in a:
+        return "workshop"
     return "other"
 
 

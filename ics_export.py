@@ -97,6 +97,20 @@ def _type_name(atype):
     return {"lab": "Lab"}.get(atype, (atype or "class").capitalize())
 
 
+def _lead_sids(weeks):
+    """{(activity, week): [session ids in time order]}: the sessions of a lead
+    section, which the other sections of the activity follow."""
+    out = {}
+    for w in weeks:
+        if w.get("break"):
+            continue
+        for day in w["days"]:
+            for b in day["blocks"]:
+                if b.get("sid") and b["type"] not in ("lab", "lost", "moved"):
+                    out.setdefault((b["type"], w["n"]), []).append(b["sid"])
+    return out
+
+
 def _esc(text):
     return (str(text).replace("\\", "\\\\").replace(";", "\\;")
             .replace(",", "\\,").replace("\r\n", "\n").replace("\n", "\\n"))
@@ -164,10 +178,12 @@ def class_events(meta, weeks, meetings, plan_lec=None, plan_labs=None,
     plan_lec, plan_labs = plan_lec or {}, plan_labs or {}
     unmatched = 0
     events = []
+    lead_sids = _lead_sids(weeks)
     for w in weeks:
         if w.get("break"):
             continue
         n, study = w["n"], bool(w.get("study"))
+        nth = {}                  # (activity, section) -> meetings so far this week
         for day in w["days"]:
             date = _d(day["date"])
             for b in day["blocks"]:
@@ -217,10 +233,31 @@ def class_events(meta, weeks, meetings, plan_lec=None, plan_labs=None,
                             t1 = _add_min(t, i.get("minutes") or 0)
                             desc.append(f"  {t}-{t1}  {i['label']}")
                             t = t1
-                else:                   # an activity the planner does not plan
-                    uid = (f"{tag}-{kind}-{day['date']}-"
-                           f"{b['start'].replace(':', '')}")
+                else:   # a section that follows the lead, or an unplanned activity
+                    sect = b.get("section") or ""
+                    uid = (f"{tag}-{kind}-{sect + '-' if sect else ''}"
+                           f"{day['date']}-{b['start'].replace(':', '')}")
                     summary = f"{course} {_type_name(kind)}"
+                    if b.get("follow") is not None:
+                        k = nth.get((kind, sect), 0)
+                        nth[(kind, sect)] = k + 1
+                        leads = lead_sids.get((kind, n), [])
+                        lead = leads[k] if k < len(leads) else None
+                        desc.append(f"Same as section {b['follow']} this week")
+                        if have_plan and lead is None:
+                            summary += (f" - section {b['follow']} has no "
+                                        f"class to follow this week")
+                        elif have_plan:
+                            items = plan_lec.get(lead) or []
+                            names = [i["label"] for i in items]
+                            summary += ": " + (", ".join(names) if names
+                                               else "free")
+                            t = b["start"]
+                            desc.append("Planned:")
+                            for i in items:
+                                t1 = _add_min(t, i.get("minutes") or 0)
+                                desc.append(f"  {t}-{t1}  {i['label']}")
+                                t = t1
                 if b.get("room"):
                     desc.append(f"Room: {b['room']}")
                 events.append({

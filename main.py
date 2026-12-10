@@ -19,9 +19,11 @@ interactive HTML planner next to this script.
     python main.py --zeit 3220      # the planner with ZEIT3220 loaded: its
                                     #   timetable, and its design from courses.py
     python main.py --zeit 2208      # the same for ZEIT2208
-    python main.py --zeit 1234      # any other course: the timetable is
+    python main.py --zeit 1234      # any other ZEIT course: the timetable is
                                     #   fetched (an error if there is none),
                                     #   the design starts empty
+    python main.py --course ZPEM1301   # any UNSW Canberra course: ZBUS, ZEIT,
+                                    #   ZGEN, ZHSS, ZINT or ZPEM + 4 digits
     python main.py --zeit 3220 --sem 2 --year 2028   # another semester / year
     python main.py --zeit 3220 --plan plan.json      # start from an exported plan
     python main.py --serve          # the planner on http://127.0.0.1:8765, with a
@@ -113,7 +115,15 @@ def get_timetable(force=False, offline=False):
     def parse(html):
         data = tt.parse_course(html, COURSE, YEAR, term=TERM)
         if not data["meetings"]:
-            raise ValueError(f"no {TERM} class meetings found for {COURSE}")
+            terms = sorted({m["term_code"] or "?" for m in
+                            tt.parse_course(html, COURSE, YEAR)["meetings"]})
+            if terms:
+                raise ValueError(f"{COURSE} has no {TERM} class times in "
+                                 f"{YEAR}, only {', '.join(terms)} (--sem 2 "
+                                 f"for Z2)")
+            raise ValueError(f"the {YEAR} page lists no class times for "
+                             f"{COURSE} yet (often only its enrolment); they "
+                             f"usually appear closer to the semester")
         return data
 
     return _fetch("Timetable", f"{COURSE}_{YEAR}_timetable.html",
@@ -174,6 +184,9 @@ def build_schedule(cal, meetings, content_types=("lecture",),
         s, e = tt.period_adjusted(m["start"], m["end"])
         m["t0"], m["t1"] = tt.fmt_time(s), tt.fmt_time(e)
         m["minutes"] = int(round((e - s) * 60))
+    # an activity taught in several sections: only its lead section carries
+    # content sessions; the others follow it (blocks marked "follow")
+    leads = lead_sections(meetings, content_types)
     lab_streams = sorted({(m["day"], m["section"]) for m in meetings
                           if m["atype"] == "lab"},
                          key=lambda x: (DOW.index(x[0]), x[1] or ""))
@@ -227,7 +240,10 @@ def build_schedule(cal, meetings, content_types=("lecture",),
                     blk = {"type": m["atype"], "section": m["section"],
                            "start": m["t0"], "end": m["t1"],
                            "minutes": m["minutes"], "room": m["room"]}
-                    if m["atype"] in content_types:
+                    follows = leads.get(m["atype"])
+                    if follows is not None and (m["section"] or "") != follows:
+                        blk["follow"] = follows
+                    elif m["atype"] in content_types:
                         sid = (f"{m['atype'][:3]}-{d.isoformat()}-"
                                f"{m['t0'].replace(':', '')}")
                         lectures.append({
@@ -435,13 +451,16 @@ def write_ics(args, timetable, cal, meetings, weeks, plan):
 
 
 def course_code(text):
-    """'3220', 'zeit3220', 'ZEIT3220' -> 'ZEIT3220'."""
+    """'3220', 'zeit3220', 'ZEIT3220' -> 'ZEIT3220'; 'zpem1301' -> 'ZPEM1301'.
+    Any UNSW Canberra code (Z + 3 letters + 4 digits); 4 digits alone mean ZEIT."""
     code = text.strip().upper()
     if re.fullmatch(r"\d{4}", code):
         code = "ZEIT" + code
-    if not re.fullmatch(r"[A-Z]{4}\d{4}", code):
+    if not tt.CANBERRA_CODE_RE.match(code):
         raise argparse.ArgumentTypeError(
-            f"{text!r} is not a course code (like 3220 or ZEIT3220)")
+            f"{text!r} is not a UNSW Canberra course code: "
+            f"{', '.join(tt.CANBERRA_SCHOOLS)} and 4 digits, like ZEIT3220 "
+            f"or ZPEM1301 (4 digits alone mean ZEIT)")
     return code
 
 
@@ -451,8 +470,34 @@ def profile_for(code):
     if key in courses.COURSES:
         return courses.profile(key)
     prof = dict(courses.DEFAULTS)
-    prof.update(course=code, content_sessions=["lecture", "tutorial"])
+    prof.update(course=code, content_sessions=list(GENERIC_CONTENT))
     return prof
+
+
+# what carries content for a course without a profile (whichever it has)
+GENERIC_CONTENT = ("lecture", "tutorial", "seminar", "workshop")
+
+
+def lead_sections(meetings, content_types, chosen=None):
+    """{activity: section} for every content activity taught in more than one
+    section (8 tutorial sections, say). Those sections repeat one class: the
+    plan follows the lead section and the others do the same each week.
+    The lead is `chosen[activity]` when that section exists, else the section
+    that meets first in the week (weekday, start time, name).
+    The planner page's leadSections() must give the same answers."""
+    out = {}
+    for a in content_types:
+        ms = [m for m in meetings if m["atype"] == a]
+        secs = {m.get("section") or "" for m in ms}
+        if len(secs) < 2:
+            continue
+        pick = (chosen or {}).get(a)
+        if pick not in secs:
+            first = min(ms, key=lambda m: (DOW.index(m["day"]), m["start"],
+                                           m.get("section") or ""))
+            pick = first.get("section") or ""
+        out[a] = pick
+    return out
 
 
 def plan_kind(plan):
@@ -468,9 +513,11 @@ def plan_kind(plan):
 def main():
     global YEAR, COURSE, TERM
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("--zeit", metavar="CODE", type=course_code,
-                    help="the course: 3220, 2208 or any other code (ZEIT is "
-                         "added). Without it the planner opens with no course")
+    ap.add_argument("--zeit", "--course", metavar="CODE", type=course_code,
+                    dest="zeit",
+                    help="the course: 3220 or 2208 (ZEIT is added), or any "
+                         "UNSW Canberra code such as ZPEM1301 or ZHSS1201. "
+                         "Without it the planner opens with no course")
     for key in courses.COURSES:   # the old spellings --zeit3220 / --zeit2208
         ap.add_argument(f"--{key}", dest="zeit", action="store_const",
                         const=courses.COURSES[key]["course"],
@@ -515,7 +562,7 @@ def main():
     if args.classic and not args.zeit:
         args.zeit = courses.COURSES[courses.DEFAULT_COURSE]["course"]
     if args.ics and not args.zeit:
-        ap.error("--ics needs a course, e.g. --zeit 3220")
+        ap.error("--ics needs a course, e.g. --zeit 3220 or --course ZPEM1301")
     if args.classic and args.zeit.lower() not in courses.COURSES:
         ap.error(f"--classic only knows "
                  f"{', '.join(c['course'] for c in courses.COURSES.values())}")
@@ -538,7 +585,7 @@ def main():
     # ---- no course: the planner page, empty ------------------------------------
     if not args.zeit:
         if plan:
-            ap.error("--plan needs the course it belongs to: --zeit ...")
+            ap.error("--plan needs the course it belongs to: --course ...")
         out = course_app.build_app(Path(args.out) if args.out
                                    else course_app.OUTPUT,
                                    force=args.force in ("all", "calendar"),

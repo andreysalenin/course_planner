@@ -31,8 +31,11 @@ Since 2026-12-09 (CHANGELOG entry 17) there is ONE planner page,
 
 - `python main.py --zeit 3220` downloads (or reads from `cache/`) the course's
   timetable and writes `ZEIT3220_2027_Z1_planner.html` with that course
-  loaded and its design from `courses.py`. Any code works; one without a
-  profile starts with an empty design; one without a timetable page is an error.
+  loaded and its design from `courses.py`. Any UNSW Canberra code works
+  (entry 26): `--course ZPEM1301` (same option; ZBUS, ZEIT, ZGEN, ZHSS, ZINT,
+  ZPEM + 4 digits; 4 digits alone mean ZEIT). One without a profile starts
+  with an empty design; one without a timetable page, or whose page has no
+  class times yet, is an error.
 - `python main.py` (no `--zeit`) writes `course_planner.html`: the same page
   with no course in it; the owner, or anyone it is sent to, picks one there.
 - `python main.py --serve` serves that page with a helper that fetches
@@ -61,7 +64,7 @@ behaviour that must not regress").
 | `unsw_calendar.py` | Downloads (Playwright) and reads (BeautifulSoup) the UNSW academic calendar page. |
 | `page_cache.py` | On-disk cache of downloaded pages. |
 | `planner_template.html` | The classic per-course planner (`--classic` only): CSS + JS in one file. Placeholders `__PLANNER_TITLE__` and `__PLANNER_DATA__`. |
-| `tests/test_scrapers.py` | Offline tests: page readers, schedule builder, cache. Fixtures beside it. |
+| `tests/test_scrapers.py` | Offline tests: page readers, schedule builder, cache. Fixtures beside it (`fixture_timetable_multi.html`: a hand-built page with ZPEM1301's class list, for other schools and repeated sections). |
 | `cache/` | Pages downloaded on the owner's machine, plus `index.json`. |
 | `<COURSE>_<YEAR>_<TERM>_planner.html` | **Generated output** of `--zeit`: the planner with that course. Never edit by hand. |
 | `<COURSE>_<YEAR>_<TERM>_classic.html` | **Generated output** of `--classic`. |
@@ -88,6 +91,7 @@ rebuilding.
 python main.py                   # the planner, no course (course_planner.html)
 python main.py --zeit 3220       # the planner with ZEIT3220 (its design from courses.py)
 python main.py --zeit 2208       # ... ZEIT2208; any code works (--zeit 1234)
+python main.py --course ZPEM1301 # any UNSW Canberra course (ZBUS ZEIT ZGEN ZHSS ZINT ZPEM)
 python main.py --zeit 3220 --sem 2 --year 2028   # another semester / year
 python main.py --zeit 3220 --plan plan.json      # start from a plan exported from the planner
 python main.py --serve           # the planner + helper on http://127.0.0.1:8765
@@ -212,6 +216,16 @@ Tracks: `lec` (content sessions), one `lab:<Day>-<Section>` per lab stream,
   5-minute grid (fixed kinds take their length; a length set by dragging a
   border is kept). THTs go in a week's Assessment cell; labs in their own
   stream's lab sessions or any lecture/tutorial session (suffix M T W R F).
+  **Repeated sections** (entry 26): a content activity taught in more than
+  one section (8 tutorial sections, say) is one class repeated. Only its
+  lead section has sessions (`leadSections` / `main.lead_sections`: the
+  section that meets first in the week, or `design.lead[activity]`); the
+  others are blocks with `follow` (JS: `sched.extra`), which the .ics gives
+  the lead's plan of that week (k-th meeting of the week to the k-th).
+  Classes nobody plans (OTH, unticked kinds) are in `sched.extra` too and in
+  the .ics. Labs are not affected: their sections stay streams. Activity
+  kinds: lecture, tutorial, lab, seminar, workshop, other
+  (`classify` / `classify_activity`, keep the two the same).
   `design.paint` (entry 23) gives one piece its own colour or gradient
   (`'#rrggbb'` or `'grad:<name>'`, names in `GRADS`); it wins over the
   unit / kind colour. Exports use `it.colour` (a gradient's middle colour).

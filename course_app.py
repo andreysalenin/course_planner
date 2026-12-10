@@ -1,5 +1,5 @@
 """
-The generic course planner: one page for any ZEIT course.
+The generic course planner: one page for any UNSW Canberra course.
 
     python main.py --app      # write course_planner.html (calendar built in)
     python main.py --serve    # write it, serve it on http://127.0.0.1:8765
@@ -40,7 +40,7 @@ HERE = Path(__file__).resolve().parent
 TEMPLATE = HERE / "app_template.html"
 OUTPUT = HERE / "course_planner.html"
 PORT = 8765
-COURSE_RE = re.compile(r"^[A-Z]{4}\d{4}$")
+COURSE_RE = tt.CANBERRA_CODE_RE      # ZBUS / ZEIT / ZGEN / ZHSS / ZINT / ZPEM + 4 digits
 
 
 # ---- the built-in calendar ----------------------------------------------------
@@ -243,7 +243,7 @@ class Handler(BaseHTTPRequestHandler):
             year = q.get("year", "")
             if not COURSE_RE.match(course) or not year.isdigit():
                 self._send(400, json.dumps({"ok": False, "error":
-                                            "course like ZEIT3220 and a year"}))
+                                            "a UNSW Canberra course (like ZEIT3220 or ZPEM1301) and a year"}))
                 return
             force = q.get("force") in ("1", "true")
             try:

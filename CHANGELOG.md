@@ -97,13 +97,71 @@ Remove a line when it is done; add what you leave unfinished.
 - A course with two content sessions on the same weekday, or with more than
   two lab streams.
 - Generic planner: a live timetable download through `--serve` (only the
-  cache path was run); a course other than ZEIT3220 / ZEIT2208; the copy and
-  paste route in a real desktop browser (Chrome, Edge, Firefox, Safari) --
-  only headless Chromium was run.
+  cache path was run); the copy and paste route in a real desktop browser
+  (Chrome, Edge, Firefox, Safari) -- only headless Chromium was run.
+- Other schools (entry 26): no ZBUS / ZGEN / ZHSS / ZINT / ZPEM page has been
+  downloaded by the owner's Python yet. They were read through Claude's web
+  tool (ZHSS1201, ZPEM1301, ZBUS1101, ZGEN2222, ZHSS8203 on 2026-12-10), and
+  the tests use a hand-built fixture with ZPEM1301's class list. First real
+  run: `python main.py --course ZPEM1301` (or ZHSS1201) and check the page.
+- A course whose lead section and followers meet a different number of times
+  a week (the k-th follower meeting takes the lead's k-th plan); a section
+  whose holiday falls on a day the lead runs (the lead's plan still shows, the
+  section is listed as not held).
 
 ---
 
 ## History
+
+### 2026-12-10 - 26 - Any UNSW Canberra course; repeated sections follow one
+- **Changed:** `unsw_timetable.py` (`CANBERRA_SCHOOLS`, `CANBERRA_CODE_RE`;
+  `classify_activity` knows seminar and workshop), `main.py` (`--course`, an
+  alias of `--zeit`; `course_code` takes any Z code; `GENERIC_CONTENT`;
+  `lead_sections`; `build_schedule` marks follower blocks; clearer "no class
+  times" message), `ics_export.py` (followers do their lead's plan; UIDs of
+  classes without a session carry their section), `course_app.py` (code
+  check), `app_template.html` (the same rules in JS: `classify`,
+  `leadSections`, `buildSchedule` returns `extra` and `leads`,
+  `classEvents` writes `extra`; grid head and "n sections not held" tag;
+  Design... "Plan by" select, `design.lead`; course form school links and
+  code check; "no class times yet" message; status line names the kinds),
+  new `tests/fixture_timetable_multi.html`, both tests, `CLAUDE.md`.
+- **Behaviour:** any UNSW Canberra course opens: ZBUS, ZEIT, ZGEN, ZHSS,
+  ZINT, ZPEM + 4 digits (`python main.py --course ZPEM1301`; `--zeit 3220`
+  still works; 4 digits alone still mean ZEIT). Other codes (COMP1511) are
+  refused with that list: the planner knows only the Canberra calendar. The
+  course form links each school's course list on the timetable site for the
+  chosen year. Activities: Lecture, Tutorial, Laboratory as before, plus
+  Seminar and Workshop (SEM / WKS); anything else with times ("Other", e.g.
+  ZPEM1301's help sessions) is OTH. A course without a profile plans
+  whichever of lectures, tutorials, seminars and workshops it has. **Repeated
+  sections** (the owner's choice: "plan once, sections follow"): when a
+  content activity runs in more than one section (ZHSS1201: 8 tutorial
+  sections; ZPEM1301: 5), only one section, the lead, has sessions in the
+  grid; the lead is the section that meets first in the week unless Design...
+  > "Plan by" picks another. Its column head says "H14A 14:10-15:00 · +4
+  sections" (all of them in the tooltip); a week in which a holiday takes
+  other sections shows "n sections not held". Labs keep their own streams as
+  before. The .ics has every section: a following section's class names the
+  lead's plan of that week ("Same as section H14A this week"), and classes
+  nobody plans (OTH, unticked kinds) are in it too, as on the Python side.
+  A course page that lists the course but no times yet (most Z2 and
+  postgraduate courses on 2026-12-10 show only "Course Enrolment" / "Distance
+  Delivery") now says so instead of "is it the right page?".
+- **Saved plans / exports:** the design gains `lead: {activity: section}`
+  (empty for older plans; `normaliseDesign` fills it). ZEIT3220 / ZEIT2208:
+  nothing changes (single sections); their Python .ics is byte for byte the
+  same as before (checked). The UID of a class without a planner session now
+  has its section (`<tag>-<activity>-<section>-<date>-<HMM>`); no ZEIT course
+  had such classes.
+- **Checked:** in Claude's workspace: offline tests incl. the new multi-section
+  checks (leads, overrides, follower and help-session events, unique UIDs);
+  `tests/test_app_browser.py` incl. ZPEM1301 sessions and .ics UIDs equal to
+  the Python side, the Friday column after "Plan by F12A", headless
+  screenshots of the grid and Design...; refusal of COMP1511 on the command
+  line and in the page; a page with only enrolment. On the owner's machine:
+  offline tests; all pages rebuilt. No other school's page has been
+  downloaded by the owner's Python yet (see Open items).
 
 ### 2026-12-10 - 25 - GitHub Pages: index.html forwards to the planner
 - **Changed:** new `index.html` (a few lines: forwards to

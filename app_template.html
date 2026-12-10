@@ -118,6 +118,8 @@ body.dark .switch input:checked+.knob{background:#8A68C8}
 #courseform .frow{display:grid;grid-template-columns:4.6rem 1fr;gap:.5rem;align-items:center}
 #courseform .frow label{color:var(--inkmid);font-size:.78rem}
 #courseform .go{display:flex;justify-content:flex-end}
+#courseform .schools{font-size:.72rem;color:var(--inksoft);display:flex;flex-wrap:wrap;gap:.15rem .5rem;align-items:baseline}
+#courseform .schools a{color:var(--inkmid);font-weight:700;letter-spacing:.02em}
 #courseform .rec{border-top:1px solid var(--barline);padding-top:.5rem;display:flex;flex-direction:column;gap:.35rem}
 #courseform .rec[hidden]{display:none}
 #welcome #courseform{border:1px solid var(--barline);border-radius:10px;padding:.85rem .9rem;max-width:24rem;background:var(--card)}
@@ -422,9 +424,10 @@ body.dark .tile.grad,body.dark .chip.grad{border-color:transparent}
 </header>
 
 <div id="courseform">
-  <div class="frow"><label for="fCourse">Course</label><input type="text" id="fCourse" maxlength="8" placeholder="ZEIT3220" autocomplete="off" spellcheck="false"></div>
+  <div class="frow"><label for="fCourse">Course</label><input type="text" id="fCourse" maxlength="8" placeholder="ZEIT3220" autocomplete="off" spellcheck="false" title="Any UNSW Canberra course: ZBUS, ZEIT, ZGEN, ZHSS, ZINT or ZPEM and 4 digits"></div>
   <div class="frow"><label>Semester</label><span><span class="seg" id="fSem" role="radiogroup" aria-label="Semester"><button type="button" role="radio" data-v="1">S1</button><button type="button" role="radio" data-v="2">S2</button></span></span></div>
   <div class="frow"><label for="fYear">Year</label><span><select id="fYear"></select></span></div>
+  <div class="schools" id="schools"></div>
   <div class="go"><button type="button" class="btn strong" id="btnLoad">Open</button></div>
   <div class="rec" id="recent" hidden></div>
 </div>
@@ -470,6 +473,11 @@ const clone = o => JSON.parse(JSON.stringify(o));
 let toastT;
 function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2600); }
 const DOW = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+// UNSW Canberra (ADFA) course codes: a school prefix and 4 digits (unsw_timetable.CANBERRA_SCHOOLS)
+const SCHOOLS = {ZBUS: 'Business', ZEIT: 'Engineering and Technology', ZGEN: 'University College General Education',
+  ZHSS: 'Humanities & Social Sciences', ZINT: 'University College (Interdisciplinary)', ZPEM: 'Physical, Environmental & Mathematical Sciences'};
+const CODE_RE = /^Z[A-Z]{3}\d{4}$/;
+const CODE_HINT = 'A UNSW Canberra course code: ZBUS, ZEIT, ZGEN, ZHSS, ZINT or ZPEM and 4 digits, like ZEIT3220 or ZPEM1301.';
 const DOW_FULL = {Mon: 'Monday', Tue: 'Tuesday', Wed: 'Wednesday', Thu: 'Thursday', Fri: 'Friday', Sat: 'Saturday', Sun: 'Sunday'};
 const DAY_LETTER = {Mon: 'M', Tue: 'T', Wed: 'W', Thu: 'R', Fri: 'F', Sat: 'S', Sun: 'U'};   // the owner's code: R for Thursday
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -483,7 +491,7 @@ const dm = iso => { const t = new Date(D0(iso)); return `${t.getUTCDate()} ${MON
 const hm = s => { const [h, m] = s.split(':').map(Number); return h * 60 + m; };
 const fmtT = mins => `${Math.floor(mins / 60)}:${String(Math.round(mins % 60)).padStart(2, '0')}`;
 const typeName = a => a === 'lab' ? 'Lab' : a ? a[0].toUpperCase() + a.slice(1) : 'Class';
-const typeTag = a => ({lecture: 'LEC', tutorial: 'TUT', lab: 'LAB'}[a] || (a || '').slice(0, 3).toUpperCase());
+const typeTag = a => ({lecture: 'LEC', tutorial: 'TUT', lab: 'LAB', seminar: 'SEM', workshop: 'WKS', other: 'OTH'}[a] || (a || '').slice(0, 3).toUpperCase());
 const INFO_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.6" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M8 7.2v4.1M8 4.7v.1" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
 const PALETTE = ['#0072B2', '#D55E00', '#009E73', '#CC79A7', '#E69F00', '#56B4E9', '#8C564B', '#7F3FBF',
   '#FF635D', '#FF8200', '#FFDC00', '#1AC987', '#2DAAE2', '#8A68C8', '#C0392B', '#117A65',
@@ -506,7 +514,12 @@ function rowCells(tr) {
   return cs.map(textOf);
 }
 const valueAfter = (cells, label) => { const i = cells.findIndex(c => c.trim().toLowerCase() === label.toLowerCase()); return i >= 0 && i + 1 < cells.length ? cells[i + 1].trim() : null; };
-function classify(a) { a = (a || '').toLowerCase(); return a.includes('lecture') ? 'lecture' : a.includes('tutorial') ? 'tutorial' : a.includes('lab') ? 'lab' : 'other'; }
+// the same answers as unsw_timetable.classify_activity(): anything else with class times is 'other'
+function classify(a) {
+  a = (a || '').toLowerCase();
+  return a.includes('lecture') ? 'lecture' : a.includes('tutorial') ? 'tutorial' : a.includes('lab') ? 'lab'
+    : a.includes('seminar') ? 'seminar' : a.includes('workshop') ? 'workshop' : 'other';
+}
 function roomCode(loc) { const m = [...(loc || '').matchAll(/\(([^()]*)\)/g)]; return m.length ? m[m.length - 1][1].trim() : (loc || '').trim(); }
 function parseWeeks(w) {
   const out = new Set();
@@ -575,7 +588,22 @@ function periodTimes(m) {                   // ADFA periods: morning ends :50, a
   if (m.start < 12) e -= 10; else s += 10;
   return [Math.round(s), Math.round(e)];
 }
-function buildSchedule(cal, meetings, contentTypes, studyWeekLabs) {
+/* an activity taught in several sections (8 tutorial sections, say): they repeat one class, so only the
+   lead section carries content sessions and the others follow it week by week. The lead is the one
+   chosen in Design... if it exists, else the section that meets first in the week. Same answers as
+   main.lead_sections(). */
+function leadSections(ms, contentTypes, chosen) {
+  const out = {}, cmp = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+  for (const a of contentTypes) {
+    const xs = ms.filter(m => m.atype === a), secs = new Set(xs.map(m => m.section || ''));
+    if (secs.size < 2) continue;
+    let pick = (chosen || {})[a];
+    if (!secs.has(pick)) pick = [...xs].sort((p, q) => DOW.indexOf(p.day) - DOW.indexOf(q.day) || p.start - q.start || cmp(p.section || '', q.section || ''))[0].section || '';
+    out[a] = pick;
+  }
+  return out;
+}
+function buildSchedule(cal, meetings, contentTypes, studyWeekLabs, chosenLeads) {
   const start = cal.teaching_start, end = cal.teaching_end, b0 = cal.break_start, b1 = cal.break_end;
   const inBreak = d => !!(b0 && b1 && b0 <= d && d <= b1);
   const noncomp = Object.fromEntries(cal.noncompensated.map(x => [x.date, x.event]));
@@ -586,18 +614,23 @@ function buildSchedule(cal, meetings, contentTypes, studyWeekLabs) {
   const isContent = a => contentTypes.includes(a);
   const streams = [...new Map(ms.filter(m => m.atype === 'lab').map(m => [`${m.day}-${m.section}`, {key: `${m.day}-${m.section}`, day: m.day, section: m.section}])).values()]
     .sort((a, b) => DOW.indexOf(a.day) - DOW.indexOf(b.day) || String(a.section).localeCompare(String(b.section)));
-  const weeks = [], sessions = [];
+  const weeks = [], sessions = [], extra = [];       // extra: classes that run but carry no plan of their own
+  const leads = leadSections(ms, contentTypes, chosenLeads);
   let n = 0, monday = addDays(start, -((new Date(D0(start)).getUTCDay() + 6) % 7));
-  const blockFor = (m, d, n, own, extra) => {
-    const blk = Object.assign({type: m.atype, atype: m.atype, section: m.section, start: m.t0, end: m.t1, minutes: m.minutes, room: m.room, location: m.location}, extra || {});
-    if (isContent(m.atype)) {
+  const blockFor = (m, d, n, own, more) => {
+    const blk = Object.assign({type: m.atype, atype: m.atype, section: m.section, start: m.t0, end: m.t1, minutes: m.minutes, room: m.room, location: m.location}, more || {});
+    const follows = leads[m.atype];
+    if (follows !== undefined && (m.section || '') !== follows) {
+      blk.follow = follows;
+      extra.push({atype: m.atype, section: m.section, follow: follows, date: d, dow: own, runs: m.day, week: n, start: m.t0, end: m.t1, room: m.room, location: m.location});
+    } else if (isContent(m.atype)) {
       blk.sid = `${m.atype.slice(0, 3)}-${d}-${m.t0.replace(':', '')}`;      // same ids as main.build_schedule
       sessions.push({sid: blk.sid, kind: 'content', atype: m.atype, date: d, dow: own, runs: m.day, week: n, start: m.t0, end: m.t1, minutes: m.minutes, room: m.room, location: m.location, section: m.section});
     } else if (m.atype === 'lab') {
       blk.stream = `${m.day}-${m.section}`;
       blk.sid = `lab:${blk.stream}:w${String(n).padStart(2, '0')}`;
-      sessions.push({sid: blk.sid, kind: 'lab', atype: 'lab', stream: blk.stream, date: d, dow: own, runs: m.day, week: n, start: m.t0, end: m.t1, minutes: m.minutes, room: m.room, location: m.location, section: m.section, study: !!(extra && extra.study)});
-    }
+      sessions.push({sid: blk.sid, kind: 'lab', atype: 'lab', stream: blk.stream, date: d, dow: own, runs: m.day, week: n, start: m.t0, end: m.t1, minutes: m.minutes, room: m.room, location: m.location, section: m.section, study: !!(more && more.study)});
+    } else extra.push({atype: m.atype, section: m.section, date: d, dow: own, runs: m.day, week: n, start: m.t0, end: m.t1, room: m.room, location: m.location});
     return blk;
   };
   while (monday <= end) {
@@ -643,7 +676,7 @@ function buildSchedule(cal, meetings, contentTypes, studyWeekLabs) {
     weeks.push(week);
   }
   sessions.sort((a, b) => a.date.localeCompare(b.date) || hm(a.start) - hm(b.start));
-  return {weeks, sessions, streams, teaching};
+  return {weeks, sessions, streams, teaching, extra, leads};
 }
 
 /* =====================================================================
@@ -685,7 +718,7 @@ function defaultDesign() {
     perSession: 1, reviewLabel: 'REVIEW {n}',
     kinds: {ct: {count: 0, min: 50, colour: '#C0392B'}, tht: {count: 0, colour: '#E69F00'}, g: {count: 0, min: 20, colour: '#708090'}, q: {count: 0, min: 10, colour: '#00A5A5'}},
     labs: [], labColour: '#8C564B', studyWeekLabs: false, labsInStep: true,
-    custom: [], groups: [], contentTypes: null, paint: {},
+    custom: [], groups: [], contentTypes: null, paint: {}, lead: {},
   };
 }
 // fills in what an older saved design or a preset lacks; positions: start / end / any of a session
@@ -732,7 +765,7 @@ function redo() { if (!fut.length) return; hist.push(JSON.stringify(S)); S = JSO
 const calOf = st => APP.calendars[`${st.year}-${st.sem}`];
 function contentTypesOf(st) {
   const present = [...new Set(termMeetings(st.tt.meetings, st.sem).map(m => m.atype))];
-  const want = [...(st.design.contentTypes || ['lecture', 'tutorial'])];
+  const want = [...(st.design.contentTypes || ['lecture', 'tutorial', 'seminar', 'workshop'])];
   if (st.design.flatTut !== undefined && hasTutorials(st.design) && !want.includes('tutorial')) want.push('tutorial');
   return want.filter(t => present.includes(t));
 }
@@ -773,7 +806,7 @@ function derive() {
   const cal = calOf(S);
   const ms = termMeetings(S.tt.meetings, S.sem);
   V.contentTypes = contentTypesOf(S);
-  V.sched = buildSchedule(cal, ms, V.contentTypes, S.design.studyWeekLabs);
+  V.sched = buildSchedule(cal, ms, V.contentTypes, S.design.studyWeekLabs, S.design.lead);
   V.sched.sessions.forEach(s => { V.sesById[s.sid] = s; });
   V.asst = V.sched.weeks.filter(w => !w.brk).map(w => ({sid: `asst:w${String(w.n).padStart(2, '0')}`, week: w.n, kind: 'asst'}));
   V.asst.forEach(a => { V.sesById[a.sid] = a; });
@@ -921,7 +954,7 @@ function paintStatus() {
   const total = V.items.length, placed = V.items.filter(it => placedIn(it.id)).length;
   const content = V.sched.sessions.filter(s => s.kind === 'content').length, labs = V.sched.sessions.filter(s => s.kind === 'lab' && !s.study).length;
   const over = V.sched.sessions.filter(s => itemsIn(s.sid).length && alloc(s.sid).over).length;
-  $('#t2').innerHTML = `${S.year} Semester ${S.sem} · <b>${content}</b> ${V.contentTypes.length > 1 ? 'lectures &amp; tutorials' : V.contentTypes[0] === 'tutorial' ? 'tutorials' : 'lectures'}${labs ? ` · <b>${labs}</b> labs` : ''} · <b>${total - placed}</b> of ${total} in the store`
+  $('#t2').innerHTML = `${S.year} Semester ${S.sem} · <b>${content}</b> ${V.contentTypes.length ? V.contentTypes.map(a => typeName(a).toLowerCase() + 's').join(' &amp; ') : 'lectures'}${labs ? ` · <b>${labs}</b> labs` : ''} · <b>${total - placed}</b> of ${total} in the store`
     + (over ? ` · <a class="warn" id="goOver">${over} over-full</a>` : '')
     + ` <span title="Timetable ${esc(S.tt.url || '')}">· timetable ${esc((S.tt.fetched || '').replace('T', ' ').slice(0, 16))}</span>`;
   const go = $('#goOver');
@@ -989,6 +1022,15 @@ function whyNot(w, dw) {
   if (day.status === 'out') return 'Outside teaching dates';
   return day.label || 'No class';
 }
+// the sections of an activity this semester, in the order they meet in the week
+function sectionsOf(atype) {
+  const ms = termMeetings(S.tt.meetings, S.sem).filter(m => m.atype === atype), seen = new Map();
+  [...ms].sort((p, q) => DOW.indexOf(p.day) - DOW.indexOf(q.day) || p.start - q.start).forEach(m => {
+    const k = m.section || '';
+    if (!seen.has(k)) seen.set(k, {section: k, label: `${k} ${m.day} ${fmtT(periodTimes(m)[0])}`});
+  });
+  return [...seen.values()];
+}
 const dayOn = iso => { for (const w of V.sched.weeks) { const d = (w.days || []).find(x => x.date === iso); if (d) return d; } return {status: '', note: '', label: ''}; };
 function cellHtml(c, w, col, row) {
   const pos = `grid-column:${col};grid-row:${row}`;
@@ -1010,7 +1052,14 @@ function cellHtml(c, w, col, row) {
     return `<div class="dn"><b>${t.getUTCDate()}</b>${MON[t.getUTCMonth()]}${lb ? `<span class="lb">${esc(lb)}</span>` : ''}</div>${sesHtml({sid: q.sid}, day)}`;
   }).join('');
   const moved = sess.some(q => q.dow !== q.runs);
-  return `<div class="day ${cls}${moved ? ' moved' : ''}" style="${pos}" data-ck="${c.ck}" title="${esc(moved ? dayOn(sess.find(q => q.dow !== q.runs).date).note || '' : '')}">${inner}</div>`;
+  // a repeated activity: the sections a holiday takes this week (the lead's own plan still holds for the rest)
+  const lead = c.k === 'c' ? V.sched.leads[c.a] : undefined;
+  let gone = '';
+  if (lead !== undefined) {
+    const lost = w.days.flatMap(d => d.blocks.filter(b => b.type === 'lost' && b.atype === c.a && (b.section || '') !== lead).map(b => ({sec: b.section, why: b.why, date: d.date})));
+    if (lost.length) gone = `<span class="tag lost" title="${esc(lost.map(x => `${x.sec} ${dshort(x.date)}: ${x.why}`).join('; '))}">${lost.length} section${lost.length > 1 ? 's' : ''} not held</span>`;
+  }
+  return `<div class="day ${cls}${moved ? ' moved' : ''}" style="${pos}" data-ck="${c.ck}" title="${esc(moved ? dayOn(sess.find(q => q.dow !== q.runs).date).note || '' : '')}">${inner}${gone}</div>`;
 }
 function paintGrid() {
   const sch = V.sched, cols = gridCols(), v = viewOf(cols), g = $('#grid');
@@ -1022,8 +1071,11 @@ function paintGrid() {
     const pos = `style="grid-column:${i + 1};grid-row:1"${c.ck ? ` data-ck="${c.ck}"` : ''}`, k = `${colCls(c)}${hid(c)}`;
     if (c.k === 'wk') h.push(`<div class="gh${k}" ${pos}>Wk</div>`);
     else if (c.k === 'c') {
-      const q = sch.sessions.find(z => z.kind === 'content' && z.runs === c.d && z.atype === c.a);
-      h.push(`<div class="gh${k}" ${pos} title="${esc(DOW_FULL[c.d] + ' ' + typeName(c.a))}">${DOW_FULL[c.d]} · ${typeTag(c.a)}<small>${q ? `${q.start}–${q.end}${q.room ? ' · ' + esc(q.room) : ''}` : ''}</small></div>`);
+      const q = sch.sessions.find(z => z.kind === 'content' && z.runs === c.d && z.atype === c.a), lead = sch.leads[c.a];
+      if (lead !== undefined) {
+        const secs = sectionsOf(c.a);
+        h.push(`<div class="gh${k}" ${pos} title="${esc(`${typeName(c.a)}s run in ${secs.length} sections (${secs.map(x => x.label).join(', ')}). You plan section ${lead}; the others do the same each week.`)}">${DOW_FULL[c.d]} · ${typeTag(c.a)}<small>${esc(lead)} ${q ? q.start + '–' + q.end : ''} · +${secs.length - 1} section${secs.length > 2 ? 's' : ''}</small></div>`);
+      } else h.push(`<div class="gh${k}" ${pos} title="${esc(DOW_FULL[c.d] + ' ' + typeName(c.a))}">${DOW_FULL[c.d]} · ${typeTag(c.a)}<small>${q ? `${q.start}–${q.end}${q.room ? ' · ' + esc(q.room) : ''}` : ''}</small></div>`);
     } else if (c.k === 'l') {
       const q = sch.sessions.find(z => z.kind === 'lab' && z.stream === c.st.key);
       h.push(`<div class="gh${k}" ${pos} title="Lab stream ${esc(c.st.section)}">Lab ${esc(c.st.section)}<small>${DOW_FULL[c.st.day] || c.st.day}${q ? ' ' + q.start + '–' + q.end : ''}</small></div>`);
@@ -1500,13 +1552,15 @@ function tutorialTitles(prefix, count, skip, titles, colour, key) {
 function lostDays() {
   const out = {lecture: [], tutorial: []};
   V.sched.weeks.forEach(w => !w.brk && w.days.forEach(d => d.blocks.forEach(b => {
-    if (b.type === 'lost' && out[b.atype]) out[b.atype].push(`wk ${w.n} (${dshort(d.date)}, ${b.why})`);
+    // a repeated activity counts its lead section only: the others follow it
+    const lead = V.sched.leads[b.atype];
+    if (b.type === 'lost' && out[b.atype] && (lead === undefined || (b.section || '') === lead)) out[b.atype].push(`wk ${w.n} (${dshort(d.date)}, ${b.why})`);
   })));
   return out;
 }
 function openDesign() {
   DR = normaliseDesign(clone(S.design));
-  if (!DR.contentTypes) DR.contentTypes = ['lecture', 'tutorial'];
+  if (!DR.contentTypes) DR.contentTypes = ['lecture', 'tutorial', 'seminar', 'workshop'];
   $('#dSub').textContent = `${S.course} ${S.year} S${S.sem}`;
   renderDesign();
   dlg.showModal();
@@ -1572,8 +1626,12 @@ function renderDesign() {
     <div class="chkrow" style="margin:.35rem 0 0 2.4rem"><label class="switch"><input type="checkbox" id="dStudy"${D.studyWeekLabs ? ' checked' : ''}><span class="knob"></span>Study-week lab slots</label><label class="switch" title="Auto-place uses only the weeks in which every stream has a lab, so the streams do the same lab in the same week"><input type="checkbox" id="dInStep"${D.labsInStep !== false ? ' checked' : ''}><span class="knob"></span>Keep streams in step</label>
       <span class="help">Each stream does every lab, always in this order: a lab cannot be dropped before an earlier one, and later ones move along. Separate names with spaces or commas; a name may repeat.</span></div></div>`);
   const present = [...new Set(termMeetings(S.tt.meetings, S.sem).map(m => m.atype))].filter(t => t !== 'lab');
+  const leads = present.filter(t => sectionsOf(t).length > 1).map(t => {
+    const secs = sectionsOf(t), cur = V.sched.leads[t] !== undefined ? V.sched.leads[t] : (D.lead || {})[t];
+    return `<div class="help" style="margin:.35rem 0 0">${typeName(t)}s run in ${secs.length} sections, all doing the same class. Plan by <select data-lead="${t}">${secs.map(x => `<option value="${esc(x.section)}"${x.section === cur ? ' selected' : ''}>${esc(x.label)}</option>`).join('')}</select>; the other sections follow it week by week${D.contentTypes.includes(t) ? '' : ` (once ${typeName(t).toLowerCase()}s carry content)`}.</div>`;
+  }).join('');
   h.push(`<div class="dsec"><h3>Sessions that carry content</h3><div class="chkrow">${present.map(t => `<label><input type="checkbox" data-ctype="${t}"${D.contentTypes.includes(t) ? ' checked' : ''}> ${typeName(t)}s</label>`).join('') || '<span class="help">None in the timetable.</span>'}
-    <span class="help">Activities in this course's timetable for Semester ${S.sem}.</span></div></div>`);
+    <span class="help">Activities in this course's timetable for Semester ${S.sem}.</span></div>${leads}</div>`);
   $('#dBody').innerHTML = h.join('');
   const n = buildItems(D, streams).length;
   $('#dNote').textContent = `${n} items in the store with this design.`;
@@ -1598,6 +1656,7 @@ function readDesignInputs() {   // text fields are read as they are typed; this 
   $$('[data-gmin]').forEach(i => { const [g, m] = i.dataset.gmin.split(':').map(Number), v = parseInt(i.value, 10); D.groups[g].members[m].min = v > 0 ? Math.round(v / 5) * 5 : null; });
   $$('[data-grest]').forEach(i => { const [g, m] = i.dataset.grest.split(':').map(Number); D.groups[g].members[m].rest = i.checked; });
   const ct = $$('[data-ctype]'); if (ct.length) D.contentTypes = ct.filter(i => i.checked).map(i => i.dataset.ctype);
+  $$('[data-lead]').forEach(i => { (D.lead = D.lead || {})[i.dataset.lead] = i.value; });
   const uu = $('#dUseUnits'); if (uu) D.useUnits = uu.checked;
 }
 $('#dBody').addEventListener('click', e => {
@@ -1770,6 +1829,35 @@ function classEvents() {
     } else if (s.kind === 'lab') desc.push('Planned: nothing in this session');
     if (s.room) desc.push(`Room: ${s.room}`);
     ev.push({uid, summary, start: local(s.date, s.start), end: local(s.date, s.end), location: s.location || s.room || '', description: desc.join('\n'), categories: [S.course, typeName(s.atype)]});
+  }
+  // sections that follow a lead section (they do its plan of that week), and classes nobody plans;
+  // same UIDs as ics_export.py: <tag>-<activity>-<section>-<date>-<HMM>
+  const leadSids = {}, nth = {};
+  V.sched.sessions.forEach(s => { if (s.kind === 'content') (leadSids[s.atype + '|' + s.week] = leadSids[s.atype + '|' + s.week] || []).push(s.sid); });
+  for (const x of V.sched.extra) {
+    const sect = x.section || '', day = dayOf[x.date];
+    const desc = [`Week ${x.week} - ${typeName(x.atype)} ${sect}`.trim()];
+    if (day && day.status === 'swap') desc.push(`Compensation day: the ${DOW_FULL[day.runs]} timetable runs today, for ${day.src.event} ${dshort(day.src.date)}. The usual ${DOW_FULL[day.dow]} classes are not held.`);
+    let summary = `${S.course} ${typeName(x.atype)}`;
+    if (x.follow !== undefined) {
+      const k = nth[x.atype + '|' + sect + '|' + x.week] || 0;
+      nth[x.atype + '|' + sect + '|' + x.week] = k + 1;
+      const lead = (leadSids[x.atype + '|' + x.week] || [])[k];
+      desc.push(`Same as section ${x.follow} this week`);
+      if (!lead) summary += ` - section ${x.follow} has no class to follow this week`;
+      else {
+        const ids = itemsIn(lead);
+        summary += ': ' + (ids.length ? ids.map(id => shownLabel(V.byId[id], lead)).join(', ') : 'free');
+        if (ids.length) {
+          const a = alloc(lead); let t = hm(x.start);
+          desc.push('Planned:');
+          a.rows.forEach(r => { const it = V.byId[r.id]; desc.push(`  ${fmtT(t)}-${fmtT(t + r.base)}  ${shownLabel(it, lead)}${it.title ? ' - ' + it.title : ''}`); t += r.base; });
+        }
+      }
+    }
+    if (x.room) desc.push(`Room: ${x.room}`);
+    ev.push({uid: `${tag}-${x.atype}-${sect ? sect + '-' : ''}${x.date}-${x.start.replace(':', '')}`, summary, start: local(x.date, x.start), end: local(x.date, x.end),
+      location: x.location || x.room || '', description: desc.join('\n'), categories: [S.course, typeName(x.atype)]});
   }
   // take-home tests: an all-day marker over their week
   for (const a of V.asst) for (const id of itemsIn(a.sid)) {
@@ -2287,6 +2375,7 @@ async function takePage(html, text, source, when) {
   const typed = $('#fCourse').value.trim().toUpperCase(), found = courseOfText(flat) || courseOfPage(html || '');
   const course = found || typed;
   if (!/^[A-Z]{4}\d{4}$/.test(course || '')) { toast('Type the course code first, then paste again.'); $('#fCourse').focus(); return; }
+  if (!CODE_RE.test(course)) { toast(`${course} is not a UNSW Canberra course: this planner knows the Canberra calendar only. ${CODE_HINT}`); return; }
   let year = +$('#fYear').value;
   const py = yearOfText(flat);
   if (py && py !== year) {
@@ -2328,6 +2417,14 @@ function setFields() { if (!S) return; $('#fCourse').value = S.course; $('#fYear
 const years = [...new Set(Object.keys(APP.calendars).map(k => +k.split('-')[0]))].sort();
 $('#fYear').innerHTML = years.map(y => `<option>${y}</option>`).join('');
 $('#fYear').value = String(years.includes(new Date().getFullYear() + 1) ? new Date().getFullYear() + 1 : years[years.length - 1]);
+// where to look a code up: each school's list of courses on the timetable site, for the year chosen
+function paintSchools() {
+  const y = $('#fYear').value;
+  $('#schools').innerHTML = 'Codes: ' + Object.entries(SCHOOLS).map(([k, name]) =>
+    `<a href="${esc(APP.timetableUrl.replace('{year}', y).replace('{course}', k + 'ADFA'))}" target="_blank" rel="noopener" title="${esc(name)}: the ${y} course list">${k}</a>`).join(' ');
+}
+$('#fYear').addEventListener('change', paintSchools);
+paintSchools();
 
 // The helper is used only when it is the one serving this page (python main.py --serve).
 // A page opened from disk or sent to someone does not probe localhost: browsers may ask the
@@ -2346,7 +2443,7 @@ async function fetchPage(course, year, force) {
 }
 async function openCourse(force) {
   const course = $('#fCourse').value.trim().toUpperCase(), year = +$('#fYear').value, s = sem();
-  if (!/^[A-Z]{4}\d{4}$/.test(course)) { toast('A course code looks like ZEIT3220.'); $('#fCourse').focus(); return; }
+  if (!CODE_RE.test(course)) { toast(CODE_HINT); $('#fCourse').focus(); return; }
   if (!APP.calendars[`${year}-${s}`]) { showProblem(course, year, s, `No ${year} Semester ${s} calendar is built into this page.`); return; }
   const saved = loadSaved(keyOf(course, year, s));
   if (saved && saved.tt && !force) { S = saved; hist = []; fut = []; derive(); paint(); save(); return; }
@@ -2359,7 +2456,12 @@ async function openCourse(force) {
 async function useTimetable(course, year, s, html, info) {
   const {meetings, title} = parseTimetable(html, course);
   const ms = termMeetings(meetings, s);
-  if (!meetings.length) { showProblem(course, year, s, `That page has no class times for ${course}. Is it the right page?`); return; }
+  if (!meetings.length) {
+    const listed = (courseOfText(flatText(html)) || courseOfPage(html || '')) === course;
+    showProblem(course, year, s, listed ? `The ${year} timetable lists ${course} but no class times yet (often only its enrolment). They usually appear closer to the semester.`
+      : `That page has no class times for ${course}. Is it the right page?`);
+    return;
+  }
   if (!ms.length) { showProblem(course, year, s, `${course} has no Semester ${s} (Z${s}) classes in the ${year} timetable. It has: ${[...new Set(meetings.map(m => m.term_code))].join(', ')}.`); return; }
   const k = keyOf(course, year, s), same = S && keyOf(S.course, S.year, S.sem) === k, prev = same ? S : loadSaved(k);
   if (same) hist.push(JSON.stringify(S)); else hist = [];
@@ -2392,7 +2494,7 @@ function paintWelcome() {
     <p class="help">You do this once per course; after that the page remembers it. <button type="button" class="info" data-info="why" aria-label="Why the detour" aria-expanded="false">${INFO_SVG}</button></p>`;
   else if (p) body = `<h2>${esc(p.course)} · ${p.year} Semester ${p.s}</h2><div class="note err">${esc(p.msg)}</div><p>Pick another course with the title above, or bring the page in here.</p>${box}`;
   else body = `<h2>Plan a semester</h2>
-    <p>Pick a course, semester and year. The UNSW Canberra calendar for ${cals} is built in; the class times come from the course's page on timetable.unsw.edu.au. Everything stays in this browser; the export button (⤓) keeps or shares it.</p>
+    <p>Pick any UNSW Canberra course (ZBUS, ZEIT, ZGEN, ZHSS, ZINT, ZPEM), a semester and a year. The UNSW Canberra calendar for ${cals} is built in; the class times come from the course's page on timetable.unsw.edu.au. Everything stays in this browser; the export button (⤓) keeps or shares it.</p>
     <div id="formslot"></div>${box}`;
   // the form is lifted out before the page is rewritten, and put back by placeCourseForm
   const form = $('#courseform');

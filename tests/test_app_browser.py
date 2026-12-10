@@ -11,6 +11,8 @@ cached timetable page, and checks that
   * its sessions are exactly the ones main.build_schedule() finds,
   * auto-place, a drag from the store, a border drag and undo work,
   * its .ics has the same UIDs, times and calendar events as ics_export.py,
+  * a course from another school (fixture: ZPEM1301's class list) works the
+    same, its repeated tutorial sections following one lead section,
   * lectures/tutorials and labs sit in their own columns, and the tabs
     All | LEC+TUT | LAB fold the other kind away and are remembered,
   * Separate | Sequential reorders the columns, and is remembered,
@@ -92,6 +94,32 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as p:
         assert all(js_ics[u][1] == py_ev[u][1] for u in py_ev)
         print(f"app OK         : {course} {len(js_sids)} content sessions and "
               f"{len(py_ev)} .ics events, same as the Python side")
+
+    # any UNSW Canberra course (fixture: ZPEM1301's class list): one lecture section
+    # meeting four times, five tutorial sections that follow a lead, "Other" help
+    # sessions nobody plans. Same sessions and .ics events as the Python side.
+    multi = (HERE / "fixture_timetable_multi.html").read_text(encoding="utf-8")
+    ms3 = tt.parse_course(multi, "ZPEM1301", 2027, term="Z1")["meetings"]
+    w3, lec3, _ = main.build_schedule(cal, ms3, ("lecture", "tutorial"))
+    py3, _ = ics_export.build_ics({"course": "ZPEM1301", "title": "", "year": 2027, "term": "Z1"}, cal, ms3, w3)
+    pg.evaluate("([h]) => planner.useTimetable('ZPEM1301', 2027, 1, h, "
+                "{url: '', fetched: '2026-12-10T00:00:00', source: 'test'})", [multi])
+    pg.wait_for_selector("#grid .ses")
+    assert pg.evaluate("planner.view.sched.sessions.filter(s => s.kind === 'content')"
+                       ".map(s => s.sid).sort()") == sorted(s["sid"] for s in lec3)
+    js3, pyev3 = ics_events(pg.evaluate("planner.buildIcs().text")), ics_events(py3)
+    assert set(js3) == set(pyev3), set(js3) ^ set(pyev3)
+    assert all(js3[u][0] == pyev3[u][0] for u in pyev3)
+    heads = pg.evaluate("[...document.querySelectorAll('#grid>.gh.c-c')].map(e => e.firstChild.textContent)")
+    assert heads == ["Monday · LEC", "Tuesday · LEC", "Thursday · LEC", "Thursday · TUT", "Friday · LEC"], heads
+    assert "H14A" in pg.evaluate("document.querySelector('#grid>.gh.a-tut small').textContent")
+    # plan by another section (Design...): the tutorial column moves to Friday
+    pg.evaluate("planner.commit(st => { st.design.lead = {tutorial: 'F12A'}; })")
+    assert pg.evaluate("[...new Set(planner.view.sched.sessions.filter(s => s.atype === 'tutorial')"
+                       ".map(s => s.section))]") == ["F12A"]
+    assert "Friday · TUT" in pg.evaluate("[...document.querySelectorAll('#grid>.gh.c-c')].map(e => e.firstChild.textContent)")
+    print(f"app OK         : ZPEM1301 (fixture) {len(lec3)} content sessions, 5 tutorial sections follow"
+          f" one, {len(pyev3)} .ics events, same as the Python side")
 
     # no Python needed: the timetable copied from its page (Ctrl+A, Ctrl+C) and
     # pasted. Plain text only, the hardest case: one line per row, tabs between

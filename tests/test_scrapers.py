@@ -193,19 +193,56 @@ assert [tuple(m["id"] for m in g["members"]) for g in pre["ZEIT2208"]["groups"]]
 assert pre["ZEIT2208"]["contentTypes"] == ["lecture", "tutorial"]
 assert pre["ZEIT2208"]["studyWeekLabs"] and len(pre["ZEIT2208"]["labs"]) == 12
 assert "__APP_DATA__" in course_app.TEMPLATE.read_text(encoding="utf-8")
-assert [main.course_code(x) for x in ("3220", "zeit2208", "ABCD1234")] == [
-    "ZEIT3220", "ZEIT2208", "ABCD1234"]
-for bad in ("32", "ZEIT", "3220x"):
+assert [main.course_code(x) for x in ("3220", "zeit2208", "zpem1301", "ZHSS1201", "ZBUS1101")] == [
+    "ZEIT3220", "ZEIT2208", "ZPEM1301", "ZHSS1201", "ZBUS1101"]
+for bad in ("32", "ZEIT", "3220x", "ABCD1234", "COMP1511"):     # only UNSW Canberra (Z...) codes
     try:
         main.course_code(bad)
         raise SystemExit(f"expected {bad!r} to be refused")
     except Exception as exc:  # argparse.ArgumentTypeError
         assert "course code" in str(exc)
 assert main.profile_for("ZEIT3220")["g_count"] == 12
-assert main.profile_for("ZEIT9999")["content_sessions"] == ["lecture", "tutorial"]
+assert main.profile_for("ZPEM1301")["content_sessions"] == ["lecture", "tutorial", "seminar", "workshop"]
 assert main.plan_kind({"design": {}, "place": {}}) == "app"
 assert main.plan_kind({"items": [], "settings": {}}) == "classic"
-print("app OK         : calendar years on the page, presets from courses.py, --zeit codes")
+print("app OK         : calendar years on the page, presets from courses.py, course codes")
+
+# ---- any UNSW Canberra course: repeated sections follow a lead section ----------
+# fixture_timetable_multi.html: ZPEM1301's class list (one lecture section meeting
+# four times a week, five tutorial sections, "Other" help sessions in weeks 2-13)
+html3 = (HERE / "fixture_timetable_multi.html").read_text(encoding="utf-8")
+d3 = tt.parse_course(html3, "ZPEM1301", 2027, term="Z1")
+assert d3["title"] == "Mathematics 1A"
+assert sorted({m["atype"] for m in d3["meetings"]}) == ["lab", "lecture", "other", "tutorial"]
+assert [m["atype"] for m in tt.parse_course(html3, "ZPEM1301", 2027, term="Z2")["meetings"]] == ["seminar"]
+ct3 = tuple(t for t in main.GENERIC_CONTENT if t in {m["atype"] for m in d3["meetings"]})
+assert ct3 == ("lecture", "tutorial")
+# the lead is the section that meets first in the week (Thu 14:00 before the Friday ones)
+assert main.lead_sections(d3["meetings"], ct3) == {"tutorial": "H14A"}
+assert main.lead_sections(d3["meetings"], ct3, {"tutorial": "F12A"}) == {"tutorial": "F12A"}
+assert main.lead_sections(d3["meetings"], ct3, {"tutorial": "nope"}) == {"tutorial": "H14A"}
+weeks3, ses3, _ = main.build_schedule(cal, d3["meetings"], ct3)
+assert {s["section"] for s in ses3 if s["atype"] == "tutorial"} == {"H14A"}   # one tutorial a week
+assert sum(s["atype"] == "lecture" for s in ses3) == 46                      # section A, four a week
+follow = [b for w in weeks3 if not w["break"] for day in w["days"] for b in day["blocks"] if b.get("follow")]
+assert {b["section"] for b in follow} == {"H17A", "F12A", "F14A", "F17A"} and {b["follow"] for b in follow} == {"H14A"}
+meta3 = {"course": "ZPEM1301", "title": d3["title"], "year": 2027, "term": "Z1"}
+first = min((s for s in ses3 if s["atype"] == "tutorial"), key=lambda s: s["date"])
+plan3 = {"course": "ZPEM1301", "year": 2027, "term": "Z1",
+         "schedule": {"lectures": [{"sid": first["sid"], "items": [{"label": "T1", "minutes": 50}]}], "labs": []}}
+text3, info3 = ics_export.build_ics(meta3, cal, d3["meetings"], weeks3, plan=plan3, now=now)
+ev3 = [dict(ln.split(":", 1) for ln in ev.split("\r\n")[1:] if ":" in ln and not ln.startswith("END"))
+       for ev in text3.replace("\r\n ", "").split("BEGIN:VEVENT")[1:]]
+uids3 = [e["UID"] for e in ev3]
+assert len(uids3) == len(set(uids3)), "duplicate UIDs"
+wk1 = {e["UID"].split("@")[0]: e["SUMMARY"] for e in ev3 if e.get("DTSTART;TZID=Australia/Sydney", "")[:8] in ("20270225", "20270226")}
+# every tutorial section in week 1 does T1, the lead's plan
+assert wk1["ZPEM1301-2027-Z1-tutorial-F12A-2027-02-26-1210"] == "ZPEM1301 Tutorial: T1", wk1
+assert wk1["ZPEM1301-2027-Z1-" + first["sid"]] == "ZPEM1301 Tutorial: T1"
+# activities the planner does not plan are still in the calendar (help sessions from week 2)
+assert sum("-other-" in u for u in uids3) == 3 * 12 - 5            # 3 sections x weeks 2-13, 5 lost to holidays
+print("multi OK       : any Z code, seminar/workshop/other, 5 tutorial sections follow H14A,",
+      f"{len(follow)} follower classes, {info3['classes']} class events")
 
 # ---- cache behaviour ------------------------------------------------------------
 with tempfile.TemporaryDirectory() as tmp:
