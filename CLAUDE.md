@@ -72,6 +72,7 @@ behaviour that must not regress").
 | `<COURSE>_<YEAR>_<TERM>.ics` | **Generated output** of `--ics`. Overwritten on every `--ics` run. |
 | `course_planner.html` | **Generated output** of `main.py` with no `--zeit` (and of `--serve`). Never edit by hand. |
 | `tests/test_app_browser.py` | Browser test of the generic planner (Playwright; skipped without it). Compares its sessions and .ics with the Python side. |
+| `README.md` | For visitors to the public repo: what it is, the Pages link, how to use it, commands. Keep it in step when a big feature lands. |
 
 ## GitHub
 

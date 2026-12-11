@@ -71,14 +71,23 @@ Remove a line when it is done; add what you leave unfinished.
   (entry 39); never seen in a real timetable yet (tested with an injected
   meeting).
 
-- Titles (entry 42): only in the grid. Say if the PDF / .xlsx / Moodle table
-  should carry them too, and whether 6 lines is the right cap for full ones.
+- Titles (entry 42): in the grid, the Moodle table, the .xlsx list of
+  pieces and the .ics (entry 51 corrected "only in the grid"). Not in the
+  PDF grid or the .tex. Say if those should carry them too, and whether 6
+  lines is the right cap for full ones.
 - Lecture + tutorial (entries 43, 44): "the same topic" is read as same unit
   and same number (U1L1 + U1T1): the pair reads as one cell, and the
   tutorial takes the lecture's title unless it has its own (entry 45).
   Say if it should follow something
   else (an explicit link in Design..., say). While a lock glides, a joined
   pair's text width is refreshed only when the glide ends.
+
+- Overnight nice-to-haves (entries 47-50), each its own commit, to keep or
+  drop: Today marker, store find box, notes on a class, carry a plan over.
+  Notes are not in the PDF / .xlsx / .tex, and the Python `--ics` does not
+  know about them. Carry-over needs the old year's calendar in the page
+  (2026 and 2027 today) and was only tried with a 2026 plan made from the
+  2027 timetable (no real 2026 timetable is cached).
 
 ### Cleanup candidates
 
@@ -107,7 +116,7 @@ Remove a line when it is done; add what you leave unfinished.
 - `app_template.html` repeats the timetable reader, `build_schedule` and the
   .ics writer in JS. `tests/test_app_browser.py` keeps them in step with the
   Python; any change to one side needs the other.
-- No README; `requirements.txt` is unpinned.
+- `requirements.txt` is unpinned.
 
 ### Never exercised
 
@@ -133,6 +142,22 @@ Remove a line when it is done; add what you leave unfinished.
 ---
 
 ## History
+
+### 2026-12-11 - 51 - README for the public repo; Open items brought up to date
+- **Changed:** `README.md` (new), `CHANGELOG.md` (Open items), `CLAUDE.md`
+  (Files table).
+- **README.md:** what the planner is, the GitHub Pages link, the three
+  steps to bring a timetable in, what the page does (including entries
+  47-50), the command line, the tests, and pointers to `CLAUDE.md` /
+  `CHANGELOG.md` for contributors. No licence is stated: that is the
+  owner's call.
+- **Open items corrected:** the line "Titles (entry 42): only in the grid"
+  was partly wrong when written: piece titles were already in the Moodle
+  table, the .xlsx list of pieces and the .ics descriptions. Only the PDF
+  grid (it has unit titles in its key) and the .tex leave them out. The
+  "No README" cleanup line is done (the unpinned `requirements.txt` stays).
+  New lines for entries 47-50 (what is left to decide) were added.
+- **Checked:** the commands in the README against `python main.py --help`.
 
 ### 2026-12-11 - 50 - Carry a plan over from another year (nice-to-have)
 - **Changed:** `app_template.html` (export/import menu item `#mCarry`;
