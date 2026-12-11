@@ -8,7 +8,7 @@
 /* Design language borrowed from the UNSW Canberra program builder:
    neutral sheet, one yellow accent, tinted boxes in a unit's hue. */
 :root{
-  --bg:#ffffff; --card:#ffffff; --ink:#111; --inkmid:#666; --inksoft:#8a8a8a; --wk:#9a9a9a;
+  --bg:#ffffff; --card:#ffffff; --ink:#111; --inkmid:#666; --inksoft:#8a8a8a; --wk:#9a9a9a; --ok:#3a9a5b;
   --bar:#f6f6f4; --barline:#e3e3df; --band:#f3f3f0; --bandline:#dcdcd6; --boxbase:#ffffff;
   --focus:#2DAAE2; --yellow:#FFDC00; --tint:12%; --ease:cubic-bezier(.4,0,.2,1);
   --off:repeating-linear-gradient(135deg,transparent 0 6px,rgb(0 0 0 / .035) 6px 12px);
@@ -184,8 +184,16 @@ details.sect>summary .n b{color:var(--ink);font-weight:700}
   background:color-mix(in srgb,var(--c) var(--tint),var(--boxbase));cursor:grab;user-select:none;position:relative;transition:opacity .15s}
 body.dark .tile{border-color:var(--c)}
 .tile:hover{box-shadow:0 0 0 2px color-mix(in srgb,var(--c) 35%,transparent)}
-.tile.placed{opacity:.38;border-style:dashed;background:transparent;filter:grayscale(.5)}
-.tile.placed::after{content:"✓";position:absolute;right:-.3rem;top:-.45rem;font-size:.62rem;color:var(--inkmid)}
+.tile.placed{border-style:dashed;background:transparent;color:color-mix(in srgb,var(--ink) 38%,transparent);
+  border-color:color-mix(in srgb,color-mix(in srgb,color-mix(in srgb,var(--c) 65%,#000) 50%,#8a8a8a) 42%,transparent)}
+body.dark .tile.placed{border-color:color-mix(in srgb,color-mix(in srgb,var(--c) 50%,#8a8a8a) 42%,transparent)}
+.tile.placed:hover{box-shadow:0 0 0 2px color-mix(in srgb,var(--c) 16%,transparent)}
+/* placed: a small filled circle with a check, resting on the top right corner, the faintest green (entry 46).
+   The tile is faded by its colours (not opacity), so the circle stays crisp over it */
+.tile.placed::after{content:"";position:absolute;right:-.36rem;top:-.36rem;width:.72rem;height:.72rem;border-radius:50%;box-sizing:border-box;
+  background:color-mix(in srgb,var(--ok) 6%,var(--card));border:1px solid color-mix(in srgb,var(--ok) 15%,var(--barline))}
+.tile.placed::before{content:"";position:absolute;right:calc(-.36rem + .25rem);top:calc(-.36rem + .14rem);width:.16rem;height:.3rem;z-index:1;
+  border:solid color-mix(in srgb,var(--ok) 35%,var(--inkmid));border-width:0 1.4px 1.4px 0;transform:rotate(45deg)}
 .tile.dragging{opacity:.25}
 body.hideplaced .tile.placed,body.hideplaced .trow.placed,body.hideplaced .grp.done{display:none}
 .addrow{display:grid;grid-template-columns:1fr 4.2rem auto;gap:.35rem;margin-top:.45rem}
@@ -486,6 +494,7 @@ dialog form{display:flex;flex-direction:column;max-height:92vh}
 .addbtn{margin:.3rem 0 0 2.4rem}
 /* an item that moves with others: a small link mark in the store, a line over its pieces in a session */
 .tile.ingroup{border-style:solid;box-shadow:inset 0 -2px 0 color-mix(in srgb,var(--c) 70%,#000)}
+.tile.placed.ingroup{box-shadow:inset 0 -2px 0 color-mix(in srgb,color-mix(in srgb,var(--c) 70%,#000) 35%,transparent)}
 .chip.gp::before{content:"";position:absolute;left:-3px;right:-3px;top:0;height:3px;background:color-mix(in srgb,var(--ink) 55%,transparent)}
 .drow.u6{grid-template-columns:1.9rem 7.5rem minmax(0,1fr) 6.6rem 6.6rem 6.4rem}
 .lts .tile.sk{cursor:pointer}
@@ -533,7 +542,7 @@ dialog form{display:flex;flex-direction:column;max-height:92vh}
 .tile.grad:hover,.chip.grad:hover{background-position:100% 50%}
 body.dark .tile.grad,body.dark .chip.grad{border-color:transparent}
 .chip.grad .m,.chip.grad .m.set,.chip.grad .x{color:rgb(255 255 255 / .88)}
-.tile.grad.placed{background:transparent;color:inherit;text-shadow:none;border-color:var(--c)}
+.tile.grad.placed{background:transparent;color:color-mix(in srgb,var(--ink) 38%,transparent);text-shadow:none;border-color:color-mix(in srgb,color-mix(in srgb,var(--c) 50%,#8a8a8a) 42%,transparent)}
 .lts .tile[data-col]{cursor:pointer}
 .lts .tile.own::after{content:'';position:absolute;top:-3px;right:-3px;width:.42rem;height:.42rem;border-radius:50%;background:var(--ink);box-shadow:0 0 0 1.5px var(--card)}
 .pal h4{grid-column:1/-1;margin:.35rem 0 0;font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--inksoft)}

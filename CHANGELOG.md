@@ -134,6 +134,23 @@ Remove a line when it is done; add what you leave unfinished.
 
 ## History
 
+### 2026-12-11 - 46 - The store's "placed" check sits in a small filled circle
+- **Changed:** `app_template.html` (`--ok` colour; `.tile.placed` is faded by
+  its colours instead of `opacity` / `grayscale`, so what is drawn over it
+  stays crisp; `.tile.placed::after` is the circle, `::before` the check;
+  `.tile.grad.placed` and `.tile.placed.ingroup` faded the same way).
+- **Behaviour:** a placed tile in the store has its check mark inside a small
+  filled circle (0.72 rem) centred on its top right corner, with the
+  faintest green: the circle 6 % green over the card colour with a 15 %
+  green rim, the check 35 % green in the mid-grey ink; dark mode the same
+  mix over its own colours. The tile itself looks as faded as before
+  (38 % text, a greyed, lighter dashed border, no fill).
+- **Saved plans / exports:** not affected.
+- **Checked:** in Claude's workspace: ZEIT3220's store after Auto-place, light
+  and dark, at 3x zoom (lecture rows and the Gs' tiles, also tiles in a
+  group); `tests/test_app_browser.py` passes. On the owner's machine
+  (with entry 45, which had not reached it): offline tests; pages rebuilt.
+
 ### 2026-12-11 - 45 - A tutorial takes its lecture's title until given its own; "lecture; tutorial" in a joined cell
 - **Changed:** `app_template.html` (`buildItems`: a tutorial's title is its
   own (`units[].tutTitles[k]` / `flatTut.titles[k]`) or else lecture k's,
