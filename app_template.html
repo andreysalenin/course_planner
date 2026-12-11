@@ -261,6 +261,10 @@ body.dark .colbg{background:color-mix(in srgb,var(--acc) 7%,transparent)}
 .gl svg{width:.95rem;height:.95rem;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .gl[data-l="unlock"]{color:var(--ink)}
 .gl[data-l="asis"]{color:var(--inksoft)}
+/* Titles: the same kind of square button: none (grey x) -> abbreviated (A...) -> full (Abc) */
+.gl.tt{font-size:.66rem;font-weight:800;letter-spacing:-.01em;color:var(--ink)}
+.gl.tt[data-t="none"]{color:var(--inksoft)}
+.gl.tt[data-t="full"]{color:var(--focus);border-color:color-mix(in srgb,var(--focus) 60%,var(--barline));background:color-mix(in srgb,var(--focus) 10%,var(--bg))}
 .gl[data-l="lock"]{color:var(--focus);border-color:color-mix(in srgb,var(--focus) 60%,var(--barline));background:color-mix(in srgb,var(--focus) 10%,var(--bg))}
 .tabs{display:inline-flex;border:1px solid var(--barline);border-radius:6px;overflow:hidden}
 .tabs button{border:0;background:transparent;padding:.28rem .8rem;color:var(--inkmid);font-weight:700;font-size:.8rem;line-height:1.2;letter-spacing:.02em}
@@ -326,6 +330,22 @@ body.dark .chip:not(.free){--ln:var(--c)}
 .chip .l{font-weight:700;font-size:.72rem;white-space:nowrap}
 .chip .m{font-size:.6rem;color:var(--inkmid);white-space:nowrap}
 .chip .m.set{color:var(--ink);font-weight:700}
+/* titles on the pieces (entry 42, Titles in the tab bar): the code top left, its title under it, no minutes.
+   Lines are 3u (12px); titles add one u to every bubble, full titles whole lines more (--tlines).  Locked or not, the text sits
+   half-way between where it would start in the two (left share --fl, one u/2 down), so locking moves none */
+.chip>.ti{display:none}
+#grid.tt .chip{align-items:stretch;justify-content:flex-start;padding:var(--u,4px) calc(var(--G,3px) + 2px)}
+#grid.tt .chip>.m,#grid.tt .chip .fm{display:none}
+#grid.tt .chip>.l{line-height:12px;text-align:left;overflow:hidden;text-overflow:ellipsis;flex:none}
+#grid.tt .chip>.ti{display:block;font-size:.6rem;line-height:12px;color:var(--inkmid);text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:0}
+#grid.tt-full .chip>.ti{white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:var(--tclamp,1);flex:none}
+#grid.tt .chip>.l,#grid.tt .chip>.ti{transform:translate(calc(var(--s,1) * var(--u,0px) / 2 * (1 - 2 * var(--fl,0))), calc(var(--s,1) * var(--u,0px) / 2))}
+.chip>.ti{transition:transform var(--tt,0s) var(--ease)}
+.chip.grad>.ti{color:inherit;opacity:.9}
+/* with titles a piece is one u taller, so a locked one keeps a gap round its two lines; full titles add
+   whole 3u lines.  Every bubble keeps the one height */
+#grid.tt{--trk:calc(2.15rem + var(--u))}
+#grid.tt-full{--trk:calc(2.15rem + var(--u) + (var(--tlines,1) - 1) * 3 * var(--u))}
 .chip.free{--ln:var(--bandline);border:1px dashed var(--ln);background:transparent;cursor:default;color:var(--inksoft)}
 .chip.free .l{font-weight:400;font-size:.64rem}
 .chip.dragging{opacity:.25}
@@ -540,7 +560,7 @@ body.dark .tile.grad,body.dark .chip.grad{border-color:transparent}
 <div id="main">
   <div id="stage">
     <div id="welcome"></div>
-    <div class="gbar" id="gbar" hidden><div class="tabs" id="viewtabs" role="tablist" aria-label="Columns"><button type="button" role="tab" data-v="all" aria-selected="true" title="Lectures, tutorials and labs side by side">All</button><button type="button" role="tab" data-v="lec" aria-selected="false" id="viewLec" title="Only the lecture and tutorial columns: the labs fold away">LEC+TUT</button><button type="button" role="tab" data-v="lab" aria-selected="false" title="Only the lab columns: the lectures and tutorials fold away">LAB</button></div><span class="sp"></span><span class="glock"><span class="lb">Global lock</span><button type="button" class="gl" id="btnGlock" data-l="asis"></button></span><div class="tabs" id="ordertabs" role="radiogroup" aria-label="Column order"><button type="button" role="radio" data-o="sep" aria-checked="true" title="Lectures and tutorials together, then the labs">Separate</button><button type="button" role="radio" data-o="seq" aria-checked="false" title="Every class in the order it runs in the week">Sequential</button></div></div>
+    <div class="gbar" id="gbar" hidden><div class="tabs" id="viewtabs" role="tablist" aria-label="Columns"><button type="button" role="tab" data-v="all" aria-selected="true" title="Lectures, tutorials and labs side by side">All</button><button type="button" role="tab" data-v="lec" aria-selected="false" id="viewLec" title="Only the lecture and tutorial columns: the labs fold away">LEC+TUT</button><button type="button" role="tab" data-v="lab" aria-selected="false" title="Only the lab columns: the lectures and tutorials fold away">LAB</button></div><span class="sp"></span><span class="glock"><span class="lb">Titles</span><button type="button" class="gl tt" id="btnTitles" data-t="none"></button></span><span class="glock"><span class="lb">Global lock</span><button type="button" class="gl" id="btnGlock" data-l="asis"></button></span><div class="tabs" id="ordertabs" role="radiogroup" aria-label="Column order"><button type="button" role="radio" data-o="sep" aria-checked="true" title="Lectures and tutorials together, then the labs">Separate</button><button type="button" role="radio" data-o="seq" aria-checked="false" title="Every class in the order it runs in the week">Sequential</button></div></div>
     <div id="grid" hidden></div>
   </div>
   <aside id="side" hidden>
@@ -836,7 +856,9 @@ const AK_PRESETS = [
   {name: 'Lab summaries', label: 'LS', where: 'week', count: 3, colour: '#CC79A7'},
   {name: 'Lab demonstrations', label: 'DEMO', where: 'lab', count: 3, colour: '#D55E00'},
   {name: 'Lab tests', label: 'LT', where: 'lab', count: 1, min: null, colour: '#C0392B'},
-  {name: 'Assessment', label: 'A', where: 'week', count: 1, colour: '#7F3FBF'},
+  // two blank starting points, named to be renamed: the name is selected when one is added
+  {menu: 'Other… (assessment column)', name: 'Other assessment', label: 'A', where: 'week', count: 1, colour: '#7F3FBF', edit: true},
+  {menu: 'Other… (in-session)', name: 'Other in-session assessment', label: 'S', where: 'class', count: 1, min: null, colour: '#009E73', edit: true},
 ];
 // one of a kind: "Lab reports" -> "Lab report", "Lab summaries" -> "Lab summary"
 const oneOf = name => String(name || '').replace(/ies$/, 'y').replace(/([^s])s$/, '$1');
@@ -1036,6 +1058,30 @@ function setAllTies(mode) {
   toast(mode === 'lock' ? `Every slot locked: ${S.ties.length} tied.` : mode === 'unlock' ? 'Every slot unlocked.' : 'Ties as they were.');
 }
 const QUERY_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8.5a4 4 0 1 1 5.6 3.7c-1 .45-1.6 1.3-1.6 2.4v.4"/><path d="M12 19.5h.01" stroke-width="2.6"/></svg>';
+const TITLES = {  // Titles on the pieces: what the button shows, which comes next, what it says
+  none: {html: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg>', next: 'abbr', say: 'Titles: none. Click: abbreviated titles under each code'},
+  abbr: {html: 'A…', next: 'full', say: 'Titles: abbreviated, cut to one line. Click: full titles'},
+  full: {html: 'Abc', next: 'none', say: 'Titles: full; every day grows by whole lines to fit the longest. Click: no titles'},
+};
+const titlesOf = () => TITLES[UI.titles] ? UI.titles : 'none';
+function paintTitles() {
+  const m = titlesOf(), b = $('#btnTitles'), g = $('#grid');
+  b.dataset.t = m; b.innerHTML = TITLES[m].html; b.title = TITLES[m].say; b.setAttribute('aria-label', TITLES[m].say);
+  g.classList.toggle('tt', m !== 'none'); g.classList.toggle('tt-full', m === 'full');
+  fitTitles();
+}
+/* full titles: every bubble grows by whole title lines (3u each) until the longest title fits -- one height
+   for all of them still; at most TT_MAX lines, past that a title is cut with ... */
+const TT_LINE = 12, TT_MAX = 6;
+function fitTitles() {
+  const g = $('#grid');
+  if (!g.classList.contains('tt-full')) { g.style.removeProperty('--tlines'); return; }
+  g.style.setProperty('--tclamp', 99);                 // measured unclamped; heights do not change while measuring
+  let n = 1;
+  $$('#grid .chip>.ti').forEach(t => { if (t.offsetParent) n = Math.max(n, Math.round(t.scrollHeight / TT_LINE)); });
+  n = Math.min(n, TT_MAX);
+  g.style.setProperty('--tlines', n); g.style.setProperty('--tclamp', n);
+}
 const GLOCK = {   // what each state looks like, and which comes next on a click
   unlock: {svg: () => UNLOCK_SVG, next: 'asis', say: 'Global lock: every slot unlocked. Click: back to the locks as they were'},
   asis: {svg: () => QUERY_SVG, next: 'lock', say: 'Global lock: each slot as it was set. Click: lock every slot'},
@@ -1052,7 +1098,7 @@ function tieGlide(fn) {
   try { fn(); } finally {
     const was = TIE_FROM; TIE_FROM = null;
     const els = [...was].filter(([sid, w]) => isTied(sid) !== w).map(([sid]) => document.querySelector(`#grid .ses[data-sid="${CSS.escape(sid)}"]`)).filter(Boolean);
-    if (els.length) { void $('#grid').offsetWidth; els.forEach(el => el.classList.toggle('tied', isTied(el.dataset.sid))); }
+    if (els.length) { void $('#grid').offsetWidth; els.forEach(el => el.classList.toggle('tied', isTied(el.dataset.sid))); setTimeout(fitTitles, 260); }
   }
 }
 const isTied = sid => { const ids = tieable(sid); return ids.length > 1 && !!V.tieOf[ids[0]] && ids.every(x => V.tieOf[x] === V.tieOf[ids[0]]); };
@@ -1176,12 +1222,14 @@ function paintStatus() {
   $('#storeN').textContent = total - placed ? `${total - placed} left` : 'all placed';
 }
 
-function chipHtml(id, sid, mins, set, f, ends) {
+const TITLED = new Set(['lec', 'tut', 'rev', 'x']);
+function chipHtml(id, sid, mins, set, f, ends, fl) {
   const it = V.byId[id];
   const g = V.groupOf[id], u = unitOf(id), with_ = u.length > 1 ? ` · ${V.tieOf[id] ? 'tied, ' : ''}moves with ` + u.filter(x => x !== id).map(x => V.byId[x].label).join(', ') : '';
   const tip = `${shownLabel(it, sid)}${it.title ? ' · ' + it.title : ''} · ${mins} min${set ? ' (set by hand)' : ''}${with_} · double-click to send back to the store`;
-  return `<div class="chip${ends}${g ? ' gp' : ''}${gradCls(it)}" draggable="true" data-id="${esc(id)}" style="flex:${Math.max(mins, 1)} 1 0;--f:${f};${colVars(it)}" title="${esc(tip)}">`
+  return `<div class="chip${ends}${g ? ' gp' : ''}${gradCls(it)}" draggable="true" data-id="${esc(id)}" style="flex:${Math.max(mins, 1)} 1 0;--f:${f};--fl:${fl};${colVars(it)}" title="${esc(tip)}">`
     + `<span class="l">${esc(shownLabel(it, sid))}</span><span class="m${set ? ' set' : ''}">${mins}′</span>`
+    + (TITLED.has(it.kind) && it.title ? `<span class="ti">${esc(it.title)}</span>` : '')
     + `<button type="button" class="x" data-out="${esc(id)}" aria-label="Back to the store">×</button></div>`;
 }
 const LOCK_SVG = '<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
@@ -1193,16 +1241,17 @@ function sesHtml(blk, day) {
   // where each piece's middle falls along the session (0..1), by the same shares the flex layout gives them
   const grow = [...a.rows.map(r => Math.max(r.base, 1)), ...(a.free ? [a.free] : [])], M = grow.reduce((x, y) => x + y, 0) || 1;
   let before = 0;
-  const mid = grow.map(m => { const f = (before + m / 2) / M; before += m; return +f.toFixed(4); });
+  const lefts = [];   // and where its left edge falls (for a title, which starts there)
+  const mid = grow.map(m => { lefts.push(+(before / M).toFixed(4)); const f = (before + m / 2) / M; before += m; return +f.toFixed(4); });
   // the session's two ends are shaped; where two pieces meet the corners stay square
   const ends = k => `${k === 0 ? ' e-l' : ''}${k === grow.length - 1 ? ' e-r' : ''}`;
   a.rows.forEach((r, k) => {
     if (k) parts.push(`<i class="bd" data-sid="${blk.sid}" data-l="${esc(a.rows[k - 1].id)}" data-r="${esc(r.id)}" title="Drag: change these two lengths in 5-minute steps · double-click: automatic"></i>`);
-    parts.push(chipHtml(r.id, blk.sid, r.base, r.set, mid[k], ends(k)));
+    parts.push(chipHtml(r.id, blk.sid, r.base, r.set, mid[k], ends(k), lefts[k]));
   });
   if (a.free) {
     if (a.rows.length) parts.push(`<i class="bd" data-sid="${blk.sid}" data-l="${esc(a.rows[a.rows.length - 1].id)}" data-r="" title="Drag into the free time"></i>`);
-    parts.push(`<div class="chip free${ends(grow.length - 1)}" style="flex:${a.free} 1 0;--f:${mid[mid.length - 1]}"><span class="l">${a.rows.length ? a.free + '′ free' : 'free'}</span></div>`);
+    parts.push(`<div class="chip free${ends(grow.length - 1)}" style="flex:${a.free} 1 0;--f:${mid[mid.length - 1]};--fl:${lefts[lefts.length - 1]}"><span class="l">${a.rows.length ? `<span class="fm">${a.free}′ </span>` : ''}free</span></div>`);
   }
   const tip = `${typeName(s.atype)}${s.section ? ' ' + s.section : ''} · ${DOW_FULL[s.dow]} ${dshort(s.date)} · ${s.start}–${s.end} · ${s.room}${day.status === 'swap' ? ' · ' + day.note : ''}${s.study ? ' · study week: an optional slot, used only if you put something in it' : ''}`;
   const tied = TIE_FROM && TIE_FROM.has(blk.sid) ? TIE_FROM.get(blk.sid) : tieable(blk.sid).length > 1 && isTied(blk.sid);
@@ -1355,6 +1404,7 @@ function paintGrid() {
   cols.forEach((c, i) => { if (!c.g) h.push(`<div class="gfoot c-${c.k}" style="grid-column:${i + 1};grid-row:${row}" aria-hidden="true"></div>`); });
   const bands = cols.map((c, i) => c.g ? `<div class="colbg${colCls(c)}${hid(c)}" style="grid-column:${i + 1};grid-row:1/${row + 1}" data-ck="${c.ck}" aria-hidden="true"></div>` : '');
   g.innerHTML = bands.join('') + h.join('');
+  paintTitles();
 }
 function paintViewSeg(cols, v) {
   const has = {c: cols.some(c => c.g === 'c'), l: cols.some(c => c.g === 'l')};
@@ -1389,7 +1439,7 @@ function setView(v) {
   g.style.gridTemplateColumns = template(cols, to);
   const fw = el => { const cs = getComputedStyle(el); return Math.max(0, el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)); };
   coming.forEach(el => el.style.setProperty('--fw', fw(el) + 'px'));
-  if (reduce) { going.forEach(el => el.classList.add('gone')); coming.forEach(el => el.style.removeProperty('--fw')); return; }
+  if (reduce) { going.forEach(el => el.classList.add('gone')); coming.forEach(el => el.style.removeProperty('--fw')); fitTitles(); return; }
   g.style.gridTemplateColumns = old;
   going.forEach(el => { if (!el.classList.contains('gone')) el.style.setProperty('--fw', fw(el) + 'px'); });
   void g.offsetWidth;
@@ -1401,6 +1451,7 @@ function setView(v) {
     g.classList.remove('glide');
     going.forEach(el => { el.classList.add('gone'); el.classList.remove('tuck'); });
     $$('#grid>[style*="--fw"]').forEach(el => el.style.removeProperty('--fw'));
+    fitTitles();
   }, 360);
 }
 $$('#viewtabs button').forEach(b => b.onclick = () => setView(b.dataset.v));
@@ -1423,6 +1474,7 @@ function setOrder(o) {
 }
 $$('#ordertabs button').forEach(b => b.onclick = () => setOrder(b.dataset.o));
 $('#btnGlock').onclick = () => setAllTies((GLOCK[(S && S.tieMode) || 'asis'] || GLOCK.asis).next);
+$('#btnTitles').onclick = () => { UI.titles = TITLES[titlesOf()].next; saveUi(); paintTitles(); };
 // arrow keys move along the tabs, as a tab list should
 $('#viewtabs').addEventListener('keydown', e => {
   const bs = $$('#viewtabs button'), i = bs.indexOf(document.activeElement);
@@ -1893,7 +1945,7 @@ function renderDesign() {
     ${(D.akinds || []).map((k, i) => `<div class="drow ak">${csw('ak:' + i, k.colour || '#7F3FBF')}<span class="aknm"><input type="text" data-akname="${i}" value="${esc(k.name)}" placeholder="e.g. Lab reports" title="Name"><input type="text" data-aklabel="${i}" value="${esc(k.label)}" maxlength="8" placeholder="LR" title="Label: the items are this and a number (${esc(k.label || 'LR')}1, ${esc(k.label || 'LR')}2 …)"></span>
       <span class="ctl2"><select data-akwhere="${i}" title="Where it goes">${AK_WHERE.map(([v, t]) => `<option value="${v}"${k.where === v ? ' selected' : ''}>${t}</option>`).join('')}</select></span>${stepper('ak:' + i, k.count || 0, 0, 30)}
       <span class="mins">${k.where === 'week' ? '' : `<input type="number" data-akmin="${i}" min="5" step="5" value="${k.min || ''}" placeholder="share"> min`}<button type="button" class="x" data-akdel="${i}" title="Remove ${esc(k.name)}">×</button></span></div>`).join('')}
-    <div class="drow"><span></span><span class="ctl2" style="grid-column:2/-1"><select data-aknew><option value="">+ Assessment…</option>${AK_PRESETS.map((x, j) => `<option value="${j}">${esc(x.name)} (${esc(x.label)}, ${AK_WHERE.find(w => w[0] === x.where)[1].toLowerCase()})</option>`).join('')}</select></span></div>
+    <div class="drow"><span></span><span class="ctl2" style="grid-column:2/-1"><select data-aknew><option value="">+ Assessment…</option>${AK_PRESETS.map((x, j) => `<option value="${j}">${esc(x.menu || `${x.name} (${x.label}, ${AK_WHERE.find(w => w[0] === x.where)[1].toLowerCase()})`)}</option>`).join('')}</select></span></div>
     <div class="help" style="margin:.3rem 0 0 2.4rem">Each one is its own numbered item in the store. "Opens the session": wherever it is dropped, it goes first in its session (after anything else that opens it); "closes": last. "Spread": Auto-place gives them one session each, evenly from first to last. Assessments of your own go where you say: a lab-session one is a copy per stream, and one named in the labs' running order (DEMO1 in "1A 1B 1C DEMO1 …") keeps that place in each stream's chain.</div></div>`);
   // other items: made here or in the store
   const AUTO_X = [['none', 'Auto-place: leaves it'], ['first', 'first session'], ['last', 'last session'], ['after', 'after the lectures']];
@@ -1998,8 +2050,11 @@ $('#dBody').addEventListener('change', e => {
     if (!x) return;
     readDesignInputs();
     const n = DR.akinds.reduce((m, k) => Math.max(m, +String(k.id).slice(1) || 0), 0) + 1;
-    DR.akinds.push(Object.assign({id: `K${n}`, min: null}, clone(x)));
-    renderDesign(); return;
+    const {menu, edit, ...kind} = clone(x);
+    DR.akinds.push(Object.assign({id: `K${n}`, min: null}, kind));
+    renderDesign();
+    if (edit) { const i = $(`#designdlg [data-akname="${DR.akinds.length - 1}"]`); if (i) { i.focus(); i.select(); } }
+    return;
   }
   if (e.target.matches('[data-akwhere]')) { readDesignInputs(); renderDesign(); return; }
   if (e.target.matches('[data-gadd]')) {

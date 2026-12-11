@@ -216,7 +216,11 @@ Tracks: `lec` (content sessions), one `lab:<Day>-<Section>` per lab stream,
   where two meet the corners are square. Every day bubble has one
   height (`--dayh`: date line + gap + `--trk`); nothing may make it or a
   week row taller (reasons take the pieces' place, warnings go on the
-  date line, two meetings sit side by side). A piece's
+  date line, two meetings sit side by side). Titles (entry 42,
+  `#btnTitles` in the tab bar, `UI.titles`: none / abbr / full) put each
+  piece's code top left and its title (`.ti`, kinds in `TITLED`) under it;
+  with titles on, `--trk` is one u more, and full titles add whole 3u
+  lines (`fitTitles` measures, sets `--tlines`). A piece's
   label is offset (`--f`, its middle's share of the session) to the
   average of its locked and unlocked centres, so locking (a 220 ms glide,
   `--tt`, `tieGlide`) moves no label. The bands end in a 1px

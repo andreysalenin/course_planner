@@ -22,6 +22,9 @@ cached timetable page, and checks that
   * Design...'s lost days fill as many columns as whole entries fit, and the
     HTML table for Moodle copies and saves,
   * a meeting has no head line; its day carries LEC / TUT / LAB top right,
+  * Titles in the tab bar: none / abbreviated / full titles under each code,
+    the bubbles growing by whole lines for full ones; Design... offers two
+    "Other..." assessments whose name is selected to type over,
   * a class not held has its LEC / TUT / LAB struck through, and the reason
     on two lines when the day runs another day's timetable,
   * the lock on a session ties its pieces so they move together (a ring on
@@ -385,6 +388,16 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as p:
     assert lists and all(x["n"] for x in lists), lists
     for x in lists:   # floor of how many fit (gap 1.4rem = 22.4px), never more columns than entries
         assert x["cols"] == max(1, min(x["n"], int((x["w"] + 22.4) // (x["lw"] + 22.4)))), x
+    # two blank starting points for an assessment of one's own; the name is selected, ready to type over
+    opts = fresh.evaluate("[...document.querySelectorAll('#designdlg [data-aknew] option')].map(o => o.textContent)")
+    assert "Other… (assessment column)" in opts and "Other… (in-session)" in opts and not any(o.startswith("Assessment (") for o in opts), opts
+    n0 = fresh.evaluate("document.querySelectorAll('#designdlg [data-akname]').length")
+    fresh.select_option("#designdlg [data-aknew]", label="Other… (in-session)")
+    fresh.wait_for_timeout(100)
+    new = fresh.evaluate("""(() => { const a = document.activeElement, i = +a.dataset.akname;
+      return [a.matches('[data-akname]'), a.value, a.selectionStart, a.selectionEnd, document.querySelector(`#designdlg [data-akwhere="${i}"]`).value]; })()""")
+    assert fresh.evaluate("document.querySelectorAll('#designdlg [data-akname]').length") == n0 + 1
+    assert new[0] and new[2] == 0 and new[3] == len(new[1]) > 0 and new[4] == "class", new
     fresh.keyboard.press("Escape")
 
     # the table for Moodle: one row per class, lost ones say why; on the clipboard as clean HTML
@@ -539,6 +552,41 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as p:
     fresh.evaluate("window.scrollTo(0, 0)")
     assert len(set(tops)) == 1, tops
     print("app OK         : Global lock cycles as they were / locked / unlocked; the tab bar never moves when scrolling")
+
+    # Titles (tab bar): none -> abbreviated -> full -> none. With titles the code is top left, the minutes go,
+    # the title is under it (cut with ... when abbreviated); full titles grow every bubble by whole 12px lines
+    fresh.evaluate("window.scrollTo(0, 0)")
+    fresh.evaluate("""planner.commit(st => { const D = st.design; D.useUnits = false;
+        D.flat.titles = ['A rather long lecture title that has to wrap over several lines', 'Short']; })""")
+    if not fresh.evaluate("!!document.querySelector('#grid .chip[data-id=\"L1\"]')"):
+        fresh.click("#btnAuto")
+    fresh.wait_for_timeout(200)
+    base = fresh.evaluate("document.querySelector('#grid > .day').getBoundingClientRect().height")
+    heights = "[...new Set([...document.querySelectorAll('#grid > .day')].map(d => Math.round(d.getBoundingClientRect().height * 10) / 10))]"
+    piece = """(() => { const c = document.querySelector('#grid .chip[data-id="L1"]'), l = c.querySelector('.l'), m = c.querySelector('.m'), ti = c.querySelector('.ti');
+      const C = c.getBoundingClientRect(), Lr = l.getBoundingClientRect(), T = ti.getBoundingClientRect();
+      return {mode: document.querySelector('#btnTitles').dataset.t, m: getComputedStyle(m).display, ti: getComputedStyle(ti).display, left: Lr.left - C.left,
+              under: T.top >= Lr.bottom - 0.5, cut: ti.scrollWidth > ti.clientWidth + 1, fits: ti.scrollHeight <= ti.clientHeight + 1, text: ti.textContent}; })()"""
+    assert fresh.evaluate("document.querySelector('#btnTitles').dataset.t") == "none"
+    assert fresh.evaluate("getComputedStyle(document.querySelector('#grid .chip[data-id=\"L1\"] .ti')).display") == "none"
+    fresh.click("#btnTitles")
+    fresh.wait_for_timeout(150)
+    a = fresh.evaluate(piece)
+    assert a["mode"] == "abbr" and a["m"] == "none" and a["ti"] != "none" and a["left"] < 10 and a["under"] and a["cut"], a
+    assert fresh.evaluate(heights) == [round(base + 4, 1)], fresh.evaluate(heights)
+    fresh.reload()
+    fresh.wait_for_selector("#grid .ses")
+    assert fresh.evaluate("document.querySelector('#btnTitles').dataset.t") == "abbr"     # remembered
+    fresh.click("#btnTitles")
+    fresh.wait_for_timeout(150)
+    f = fresh.evaluate(piece)
+    n = int(fresh.evaluate("getComputedStyle(document.querySelector('#grid')).getPropertyValue('--tlines')"))
+    assert f["mode"] == "full" and not f["cut"] and f["fits"] and n >= 2, (f, n)
+    assert fresh.evaluate(heights) == [round(base + 4 + 12 * (n - 1), 1)], (fresh.evaluate(heights), n)
+    fresh.click("#btnTitles")
+    fresh.wait_for_timeout(150)
+    assert fresh.evaluate(heights) == [round(base, 1)] and fresh.evaluate(piece)["mode"] == "none"
+    print("app OK         : Titles none / abbreviated / full: code top left, title under it, cut or whole; bubbles grow by whole lines")
 
     # settings: Clear plan empties the timetable (undo brings it back); Clear everything, after a
     # second click, forgets every saved course and plan and leaves no course open (light/dark stays)

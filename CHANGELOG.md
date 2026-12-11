@@ -71,6 +71,9 @@ Remove a line when it is done; add what you leave unfinished.
   (entry 39); never seen in a real timetable yet (tested with an injected
   meeting).
 
+- Titles (entry 42): only in the grid. Say if the PDF / .xlsx / Moodle table
+  should carry them too, and whether 6 lines is the right cap for full ones.
+
 ### Cleanup candidates
 
 - `cache/calendar_2027_S1.json` and `cache/timetable_ZEIT3220_2027_Z1.json` are
@@ -124,6 +127,46 @@ Remove a line when it is done; add what you leave unfinished.
 ---
 
 ## History
+
+### 2026-12-11 - 42 - Titles on the pieces (none / abbreviated / full); "Other..." assessments
+- **Changed:** `app_template.html` (`AK_PRESETS`: the "Assessment" preset
+  replaced by two with a `menu` text and `edit`; the add handler selects the
+  new name; the tab bar's `#btnTitles` with `TITLES`, `paintTitles`,
+  `fitTitles`, `TT_LINE`, `TT_MAX`; `chipHtml` writes `.ti` and `--fl`;
+  CSS under `#grid.tt` / `#grid.tt-full`), `tests/test_app_browser.py`,
+  `CLAUDE.md`.
+- **Behaviour:**
+  - Design..., Assessments: "+ Assessment..." no longer offers "Assessment
+    (A, assessment column)" but "Other... (assessment column)" (a kind named
+    "Other assessment", label A, in the Assessment column) and "Other...
+    (in-session)" ("Other in-session assessment", label S, in a lecture /
+    tutorial session). On adding one, its name is selected, so typing
+    replaces it.
+  - **Titles** in the tab bar, beside Global lock and built the same way:
+    one square button that steps none (grey x) -> abbreviated (A...) -> full
+    (Abc) -> none, remembered in this browser (`coursePlanner:ui`, not in
+    the plan, not undoable). With titles on, every piece shows its code top
+    left, no minutes, and its title under it, left-aligned: one line cut
+    with ... when abbreviated; when full, every day bubble grows by whole
+    title lines (12 px = 3u each) until the longest title fits (at most 6
+    lines, then ...). Turning titles on adds one u (4 px) to every bubble so
+    a locked piece keeps a gap round its two lines; all bubbles keep one
+    height. Titles shown are the ones written in Design... (lectures,
+    tutorials, reviews from a unit's title, own items); class tests, take-
+    home tests and assessment items, whose titles only repeat their codes,
+    show none. A "free" piece drops its minutes too. Locking still moves no
+    text: a title's code and lines sit half-way between where they would
+    start locked and unlocked (as entry 38 did for centred labels).
+- **Saved plans / exports:** not affected; titles are not added to the PDF,
+  .xlsx, .tex or the Moodle table (they already are in .ics descriptions).
+- **Checked:** in Claude's workspace: ZEIT3220 with titles in unit 1 and 2 in
+  all three modes, a tied and an untied session close up, the tab bar;
+  text drift while a lock closes in full mode under 0.01 px;
+  `tests/test_app_browser.py` passes with new checks (the Other... options,
+  the selected name and where; Titles cycle, code left and title under it,
+  cut when abbreviated, whole and fitted when full, bubble heights base,
+  base + 4, base + 4 + 12 (n - 1), remembered over a reload). On the owner's
+  machine: offline tests; pages rebuilt.
 
 ### 2026-12-10 - 41 - Back to round corners (the cut corners did not render evenly)
 - **Changed:** `app_template.html` (the corner shapes of entries 39-40 --
