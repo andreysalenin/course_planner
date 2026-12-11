@@ -134,6 +134,23 @@ Remove a line when it is done; add what you leave unfinished.
 
 ## History
 
+### 2026-12-11 - 47 - This week and today marked; a Today button (nice-to-have)
+- **Changed:** `app_template.html` (`todayIso`, `inWeek`; `.wkc.now`,
+  `.day.today`; `#btnToday` at the left of the tab bar),
+  `tests/test_app_browser.py`, `CLAUDE.md`.
+- **Behaviour:** while the semester runs, the current teaching week's
+  number cell turns the focus blue (with a thin ring) and the day bubbles
+  of today -- held or not -- get a blue line and a blue date. A "Today"
+  button appears at the left of the tab bar and scrolls the grid to this
+  week. Outside the semester (as now, December 2026) nothing changes and the
+  button is hidden. "Today" is the browser's own date. Made overnight as a
+  nice-to-have: drop it by reverting this entry's commit.
+- **Saved plans / exports:** not affected.
+- **Checked:** in Claude's workspace with the clock fixed at 16 Mar 2027
+  (week 4 marked, the Tuesday lecture's bubble, Today scrolls to it) and at
+  11 Dec 2026 (nothing marked, no button); `tests/test_app_browser.py`
+  passes with both.
+
 ### 2026-12-11 - 46 - The store's "placed" check sits in a small filled circle
 - **Changed:** `app_template.html` (`--ok` colour; `.tile.placed` is faded by
   its colours instead of `opacity` / `grayscale`, so what is drawn over it

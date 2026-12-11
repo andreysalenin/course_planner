@@ -36,6 +36,8 @@ cached timetable page, and checks that
     and the
     Global lock button (as they were / locked / unlocked); the tab bar stays put,
   * assessment kinds of one's own (Design...): column, class and lab-session,
+  * during the semester this week and today are marked and Today scrolls
+    there,
   * Clear plan and Clear everything (settings menu) do what they say, and
     the Import icon brings an exported plan back.
 """
@@ -665,6 +667,26 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as p:
     fresh.keyboard.press("Escape")
     print("app OK         : titles typed in the store; a tutorial takes its lecture's title until given its own;"
           " a joined pair with two titles reads 'lecture; tutorial'; Design... has no symbol")
+
+    # during the semester this week and today's classes are marked, and Today scrolls there (entry 47)
+    import datetime
+    for when, week in ((datetime.datetime(2027, 3, 16, 10, 0), ["4"]), (datetime.datetime(2026, 12, 11, 10, 0), [])):
+        clk = browser.new_page(viewport={"width": 1600, "height": 900})
+        clk.on("pageerror", lambda e: errors.append(str(e)))
+        clk.clock.set_fixed_time(when)
+        clk.goto(built.as_uri())
+        clk.wait_for_selector("#grid .ses")
+        now = clk.evaluate("[...document.querySelectorAll('#grid .wkc.now')].map(e => e.dataset.wk)")
+        assert now == week and clk.evaluate("!document.querySelector('#btnToday').hidden") == bool(week), (when, now)
+        assert clk.evaluate("""[...document.querySelectorAll('#grid .day.today')].every(d => d.querySelector('.dn b') &&
+            planner.view.sched.sessions.some(s => s.date === '2027-03-16'))""")
+        if week:
+            clk.click("#btnToday")
+            clk.wait_for_timeout(800)
+            y = clk.evaluate("document.querySelector('#grid .wkc.now').getBoundingClientRect().top")
+            assert 200 < y < 700, y
+        clk.close()
+    print("app OK         : this week and today marked during the semester; Today scrolls to it; nothing outside it")
 
     # settings: Clear plan empties the timetable (undo brings it back); Clear everything, after a
     # second click, forgets every saved course and plan and leaves no course open (light/dark stays)

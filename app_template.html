@@ -225,6 +225,12 @@ body.hideplaced .tile.placed,body.hideplaced .trow.placed,body.hideplaced .grp.d
 .wkc b{font-size:1.05rem}
 .wkc span{font-size:.68rem;color:var(--inksoft)}
 .wkc.study{background:color-mix(in srgb,var(--yellow) 18%,var(--band))}
+/* during the semester (entry 47): this week's number and today's bubbles in the focus blue */
+.wkc.now{background:color-mix(in srgb,var(--focus) 14%,var(--band));box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--focus) 55%,transparent)}
+.wkc.now b,.wkc.now span{color:var(--focus)}
+.gbar .today{border:1px solid color-mix(in srgb,var(--focus) 55%,var(--barline));border-radius:6px;background:color-mix(in srgb,var(--focus) 8%,var(--bg));
+  color:var(--focus);font-weight:700;font-size:.8rem;padding:.28rem .7rem;line-height:1.2}
+.gbar .today:hover{background:color-mix(in srgb,var(--focus) 16%,var(--bg))}
 .day{--ln:var(--barline);border:1px solid var(--ln);border-radius:var(--cr,12px);position:relative;padding:var(--G,3px);display:flex;flex-direction:column;gap:var(--G,3px);height:var(--dayh,3.85rem);min-width:0}
 /* two meetings on one day share the bubble side by side, so it keeps its one height */
 .day .mts{display:flex;gap:var(--G,3px);min-width:0;flex:1}
@@ -309,6 +315,8 @@ body.dark .colbg{background:color-mix(in srgb,var(--acc) 7%,transparent)}
 /* a class the calendar takes: its LEC / TUT / LAB struck through (time and reason in the tooltip) */
 .day.off .dn .ty.lost{opacity:1;text-decoration:line-through;text-decoration-color:var(--warn);text-decoration-thickness:1.5px}
 .day.study{border-style:dashed}
+.day.today{--ln:color-mix(in srgb,var(--focus) 75%,var(--barline))}
+.day.today .dn b,.day.today .dn{color:var(--focus)}
 .day .dn .lb{font-weight:700;color:var(--inkmid);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .day.off{background:var(--off);border-style:dashed}
 .day.off .dn .lb{color:var(--warn)}
@@ -610,7 +618,7 @@ body.dark .tile.grad,body.dark .chip.grad{border-color:transparent}
 <div id="main">
   <div id="stage">
     <div id="welcome"></div>
-    <div class="gbar" id="gbar" hidden><div class="tabs" id="viewtabs" role="tablist" aria-label="Columns"><button type="button" role="tab" data-v="all" aria-selected="true" title="Lectures, tutorials and labs side by side">All</button><button type="button" role="tab" data-v="lec" aria-selected="false" id="viewLec" title="Only the lecture and tutorial columns: the labs fold away">LEC+TUT</button><button type="button" role="tab" data-v="lab" aria-selected="false" title="Only the lab columns: the lectures and tutorials fold away">LAB</button></div><span class="sp"></span><span class="glock"><span class="lb">Titles</span><button type="button" class="gl tt" id="btnTitles" data-t="none"></button></span><span class="glock"><span class="lb">Global lock</span><button type="button" class="gl" id="btnGlock" data-l="asis"></button></span><div class="tabs" id="ordertabs" role="radiogroup" aria-label="Column order"><button type="button" role="radio" data-o="sep" aria-checked="true" title="Lectures and tutorials together, then the labs">Separate</button><button type="button" role="radio" data-o="seq" aria-checked="false" title="Every class in the order it runs in the week">Sequential</button></div></div>
+    <div class="gbar" id="gbar" hidden><button type="button" class="today" id="btnToday" hidden title="Scroll to this week">Today</button><div class="tabs" id="viewtabs" role="tablist" aria-label="Columns"><button type="button" role="tab" data-v="all" aria-selected="true" title="Lectures, tutorials and labs side by side">All</button><button type="button" role="tab" data-v="lec" aria-selected="false" id="viewLec" title="Only the lecture and tutorial columns: the labs fold away">LEC+TUT</button><button type="button" role="tab" data-v="lab" aria-selected="false" title="Only the lab columns: the lectures and tutorials fold away">LAB</button></div><span class="sp"></span><span class="glock"><span class="lb">Titles</span><button type="button" class="gl tt" id="btnTitles" data-t="none"></button></span><span class="glock"><span class="lb">Global lock</span><button type="button" class="gl" id="btnGlock" data-l="asis"></button></span><div class="tabs" id="ordertabs" role="radiogroup" aria-label="Column order"><button type="button" role="radio" data-o="sep" aria-checked="true" title="Lectures and tutorials together, then the labs">Separate</button><button type="button" role="radio" data-o="seq" aria-checked="false" title="Every class in the order it runs in the week">Sequential</button></div></div>
     <div id="grid" hidden></div>
   </div>
   <aside id="side" hidden>
@@ -662,6 +670,9 @@ const addDays = (iso, n) => ISO(D0(iso) + n * 864e5);
 const dowOf = iso => DOW[(new Date(D0(iso)).getUTCDay() + 6) % 7];
 const dshort = iso => { const t = new Date(D0(iso)); return `${dowOf(iso)} ${t.getUTCDate()} ${MON[t.getUTCMonth()]}`; };
 const dm = iso => { const t = new Date(D0(iso)); return `${t.getUTCDate()} ${MON[t.getUTCMonth()]}`; };
+// today in the browser's own time zone, as the calendar's dates are written
+const todayIso = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; };
+const inWeek = (w, iso) => !!w.monday && iso >= w.monday && iso <= new Date(D0(w.monday) + 6 * 864e5).toISOString().slice(0, 10);
 const hm = s => { const [h, m] = s.split(':').map(Number); return h * 60 + m; };
 const fmtT = mins => `${Math.floor(mins / 60)}:${String(Math.round(mins % 60)).padStart(2, '0')}`;
 const typeName = a => a === 'lab' ? 'Lab' : a ? a[0].toUpperCase() + a.slice(1) : 'Class';
@@ -1427,7 +1438,7 @@ function cellHtml(c, w, col, row) {
     const why = [...(c.k === 'l' && w.study ? [] : [].concat(whyNot(w, dw))), ...moved.map(b => `held ${dshort(b.to)} instead`)];
     const lines = why.length > 2 ? [why[0], why.slice(1).join(' · ')] : why, t = own ? new Date(D0(own.date)) : null;
     const tip = [own && own.note, ...moved.map(b => `${typeName(b.atype)} held on ${dshort(b.to)} instead (${b.why})`)].filter(Boolean).join(' · ') || why.join(': ');
-    return `<div class="day off ${cls}" style="${pos}" data-ck="${c.ck}" title="${esc(tip)}"><div class="dn">${t ? `<b>${t.getUTCDate()}</b>${MON[t.getUTCMonth()]}` : ''}<span class="dr">${tyOff}</span></div>`
+    return `<div class="day off ${cls}${own && own.date === todayIso() ? ' today' : ''}" style="${pos}" data-ck="${c.ck}" title="${esc(tip)}"><div class="dn">${t ? `<b>${t.getUTCDate()}</b>${MON[t.getUTCMonth()]}` : ''}<span class="dr">${tyOff}</span></div>`
       + `<div class="why${lines.length > 1 ? ' two' : ''}">${lines.map(x => `<span>${esc(x)}</span>`).join('')}</div></div>`;
   }
   // what to check about this day goes on the date line (a bubble keeps its one height)
@@ -1450,7 +1461,8 @@ function cellHtml(c, w, col, row) {
   // two meetings on one day: side by side, LEC / TUT / LAB in the top right corner of the bubble
   const inner = meets.length > 1 ? `<div class="mts">${meets.map(m => `<div class="mt">${m}</div>`).join('')}</div>` : meets[0];
   const moved = sess.some(q => q.dow !== q.runs), study = sess.some(q => q.study);
-  return `<div class="day ${cls}${moved ? ' moved' : ''}${study ? ' study' : ''}" style="${pos}" data-ck="${c.ck}" title="${esc(moved ? dayOn(sess.find(q => q.dow !== q.runs).date).note || '' : '')}">${inner}</div>`;
+  const today = sess.some(q => q.date === todayIso());
+  return `<div class="day ${cls}${moved ? ' moved' : ''}${study ? ' study' : ''}${today ? ' today' : ''}" style="${pos}" data-ck="${c.ck}" title="${esc(moved ? dayOn(sess.find(q => q.dow !== q.runs).date).note || '' : '')}">${inner}</div>`;
 }
 function paintGrid() {
   const sch = V.sched, cols = gridCols(), v = viewOf(cols), g = $('#grid');
@@ -1483,7 +1495,8 @@ function paintGrid() {
     }
     cols.forEach((c, i) => {
       const pos = `grid-column:${i + 1};grid-row:${row}`;
-      if (c.k === 'wk') h.push(`<div class="wkc c-wk${w.study ? ' study' : ''}" style="${pos}" data-wk="${w.n}" title="${w.study ? 'Study recess: optional lab slots' : 'Teaching week ' + w.n}"><b>${w.study ? 'SW' : w.n}</b><span>${dm(w.monday)}</span></div>`);
+      if (c.k === 'wk') { const now = inWeek(w, todayIso());
+        h.push(`<div class="wkc c-wk${w.study ? ' study' : ''}${now ? ' now' : ''}" style="${pos}" data-wk="${w.n}" title="${w.study ? 'Study recess: optional lab slots' : 'Teaching week ' + w.n}${now ? ' (this week)' : ''}"><b>${w.study ? 'SW' : w.n}</b><span>${dm(w.monday)}</span></div>`); }
       else if (c.k === 'c' || c.k === 'l') h.push(cellHtml(c, w, i + 1, row).replace('class="day ', `class="day${hid(c)} `));
       else if (c.k === 'asst') {
         const asid = `asst:w${String(w.n).padStart(2, '0')}`;
@@ -1504,6 +1517,7 @@ function paintGrid() {
   const bands = cols.map((c, i) => c.g ? `<div class="colbg${colCls(c)}${hid(c)}" style="grid-column:${i + 1};grid-row:1/${row + 1}" data-ck="${c.ck}" aria-hidden="true"></div>` : '');
   g.innerHTML = bands.join('') + h.join('');
   paintTitles();
+  $('#btnToday').hidden = !g.querySelector('.wkc.now');
 }
 function paintViewSeg(cols, v) {
   const has = {c: cols.some(c => c.g === 'c'), l: cols.some(c => c.g === 'l')};
@@ -1574,6 +1588,7 @@ function setOrder(o) {
 $$('#ordertabs button').forEach(b => b.onclick = () => setOrder(b.dataset.o));
 $('#btnGlock').onclick = () => setAllTies((GLOCK[(S && S.tieMode) || 'asis'] || GLOCK.asis).next);
 $('#btnTitles').onclick = () => switchTitles(TITLES[titlesOf()].next);
+$('#btnToday').onclick = () => { const w = $('#grid .wkc.now'); if (w) w.scrollIntoView({block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'}); };
 let FIT_T = 0;
 window.addEventListener('resize', () => { clearTimeout(FIT_T); FIT_T = setTimeout(() => { if (S && S.tt) fitTitles(); }, 120); });
 // arrow keys move along the tabs, as a tab list should
