@@ -183,6 +183,9 @@ body.hideplaced .tile.placed,body.hideplaced .trow.placed,body.hideplaced .grp.d
 .empty{color:var(--inksoft);padding:.6rem .2rem;font-size:.8rem;line-height:1.45}
 
 /* ---------------- the semester grid ---------------- */
+/* --trk (a session's pieces' height, and with it every day bubble) is a registered length so that it can
+   glide when Titles changes it (entry 43); --ttl is how long that takes */
+@property --trk{syntax:'<length>';inherits:true;initial-value:34.4px}
 /* the grid's spacing and corners from one unit --u, set from the outside in (entry 38).  Every line is 1px
    and every clear gap --G = --u - 1px, so a box nested in another sits one --u in from its outer edge (its
    line + one gap), and its corners are one --u tighter, keeping them parallel:
@@ -192,7 +195,8 @@ body.hideplaced .tile.placed,body.hideplaced .trow.placed,body.hideplaced .grp.d
    display scaling (entries 39-40's cut corners were drawn in two pieces and did not match, entry 41).
    --G is also the gap between two slots and between two pieces, --cg / --gg the space
    before a column / a group of columns (2 and 5 gaps); --tt how long a lock takes to close */
-#grid{--u:4px;--G:calc(var(--u) - 1px);--cg:calc(2 * var(--G));--gg:calc(5 * var(--G));
+#grid{--ttl:300ms;transition:--trk var(--ttl) var(--ease);
+  --u:4px;--G:calc(var(--u) - 1px);--cg:calc(2 * var(--G));--gg:calc(5 * var(--G));
   --r1:var(--u);--r2:calc(2 * var(--u));--cr:calc(3 * var(--u));--br:calc(4 * var(--u));--rt:var(--r2);--tt:220ms;
   /* every day bubble is one height: a date line, one gap, a session's pieces (or why there is none) */
   --dnh:1rem;--trk:2.15rem;--dayh:calc(var(--dnh) + var(--trk) + 3 * var(--G) + 2px);
@@ -316,7 +320,7 @@ body.dark .colbg{background:color-mix(in srgb,var(--acc) 7%,transparent)}
 .track{--s:1;--ring:transparent;border-radius:var(--r2,8px);box-shadow:inset 0 0 0 1px var(--ring);
   transition:padding var(--tt,0s) var(--ease),box-shadow var(--tt,0s) var(--ease)}
 .ses.tied .track{--s:-1;--ring:var(--focus);padding:var(--u)}
-.chip>.l,.chip>.m{transform:translateX(calc(var(--s,1) * var(--u,0px) / 2 * (1 - 2 * var(--f,.5))));transition:transform var(--tt,0s) var(--ease)}
+.chip>.l,.chip>.m{transform:translateX(calc(var(--s,1) * var(--u,0px) / 2 * (1 - 2 * var(--f,.5))));transition:transform var(--tt,0s) var(--ease),opacity var(--ttl,0s) var(--ease)}
 @media (prefers-reduced-motion:reduce){.track,#grid .chip,.chip>.l,.chip>.m{transition:none}}
 /* a session that takes the drop, may take it, or is over-full: said by its day bubble's line */
 .day:has(.ses.over){--ln:var(--warn);background:color-mix(in srgb,var(--warn) 6%,transparent)}
@@ -333,19 +337,43 @@ body.dark .chip:not(.free){--ln:var(--c)}
 /* titles on the pieces (entry 42, Titles in the tab bar): the code top left, its title under it, no minutes.
    Lines are 3u (12px); titles add one u to every bubble, full titles whole lines more (--tlines).  Locked or not, the text sits
    half-way between where it would start in the two (left share --fl, one u/2 down), so locking moves none */
-.chip>.ti{display:none}
-#grid.tt .chip{align-items:stretch;justify-content:flex-start;padding:var(--u,4px) calc(var(--G,3px) + 2px)}
-#grid.tt .chip>.m,#grid.tt .chip .fm{display:none}
+.chip>.ti{position:absolute;opacity:0;pointer-events:none;white-space:nowrap}
+/* the pieces keep their side padding (so their widths never change with Titles); the text is set in by margins */
+#grid.tt .chip{align-items:stretch;justify-content:flex-start;padding-top:var(--u,4px);padding-bottom:var(--u,4px)}
+#grid.tt .chip>.l,#grid.tt .chip>.ti{margin:0 0 0 calc(var(--G,3px) + 2px - .1rem)}
+#grid.tt .chip>.m{position:absolute;opacity:0;pointer-events:none}
+#grid.tt .chip .fm{display:none}
 #grid.tt .chip>.l{line-height:12px;text-align:left;overflow:hidden;text-overflow:ellipsis;flex:none}
-#grid.tt .chip>.ti{display:block;font-size:.6rem;line-height:12px;color:var(--inkmid);text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:0}
+#grid.tt .chip>.ti{position:static;opacity:1;display:block;font-size:.6rem;line-height:12px;color:var(--inkmid);text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:0}
 #grid.tt-full .chip>.ti{white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:var(--tclamp,1);flex:none}
 #grid.tt .chip>.l,#grid.tt .chip>.ti{transform:translate(calc(var(--s,1) * var(--u,0px) / 2 * (1 - 2 * var(--fl,0))), calc(var(--s,1) * var(--u,0px) / 2))}
-.chip>.ti{transition:transform var(--tt,0s) var(--ease)}
+.chip>.ti{font-size:.6rem;line-height:12px;transition:transform var(--tt,0s) var(--ease),opacity var(--ttl,0s) var(--ease)}
+/* while Titles switches, a piece's text slides from where it was (tieGlide's transform glide is held off, the
+   slide is done by switchTitles); only the fades run as transitions */
+#grid.ttsw .chip>.l,#grid.ttsw .chip>.m,#grid.ttsw .chip>.ti{transition:opacity var(--ttl,0s) var(--ease)}
+@media (prefers-reduced-motion:reduce){#grid{transition:none}.chip>.l,.chip>.m,.chip>.ti{transition:none}}
 .chip.grad>.ti{color:inherit;opacity:.9}
 /* with titles a piece is one u taller, so a locked one keeps a gap round its two lines; full titles add
    whole 3u lines.  Every bubble keeps the one height */
 #grid.tt{--trk:calc(2.15rem + var(--u))}
 #grid.tt-full{--trk:calc(2.15rem + var(--u) + (var(--tlines,1) - 1) * 3 * var(--u))}
+/* a lecture and its tutorial side by side (U1L1 | U1T1), titles on: one cell -- the borders between them fade,
+   the gap fills with their colour and the top and bottom lines run across; the first piece's text reads
+   U1L1+U1T1 over the topic's title, across both (--lkw, set by fitTitles) */
+.chip .lkp{display:none}
+#grid.tt .chip.lk-a .lkp{display:inline}
+#grid .chip.lk-a,#grid .chip.lk-b{transition:border-radius var(--tt,0s) var(--ease),border-color var(--ttl,0s) var(--ease)}
+#grid.tt .chip.lk-a{border-right-color:transparent;overflow:visible}
+#grid.tt .chip.lk-b{border-left-color:transparent}
+#grid.tt .chip.lk-a>.l,#grid.tt .chip.lk-a>.ti{position:relative;z-index:2;width:var(--lkw,auto);max-width:none}
+#grid.tt .chip.lk-a.gp::before{left:0;right:0}
+#grid.tt .chip.lk-b>.l{opacity:0}
+.bd.lk{--lnk:color-mix(in srgb,var(--c) 65%,#000)}
+body.dark .bd.lk{--lnk:var(--c)}
+.bd.lk::before{content:"";position:absolute;inset:0;opacity:0;pointer-events:none;background:color-mix(in srgb,var(--c) var(--tint),var(--boxbase));
+  border-top:1.3px solid var(--lnk);border-bottom:1.3px solid var(--lnk);transition:opacity var(--ttl,0s) var(--ease)}
+#grid.tt .bd.lk{z-index:1}
+#grid.tt .bd.lk::before{opacity:1}
 .chip.free{--ln:var(--bandline);border:1px dashed var(--ln);background:transparent;cursor:default;color:var(--inksoft)}
 .chip.free .l{font-weight:400;font-size:.64rem}
 .chip.dragging{opacity:.25}
@@ -1070,11 +1098,42 @@ function paintTitles() {
   g.classList.toggle('tt', m !== 'none'); g.classList.toggle('tt-full', m === 'full');
   fitTitles();
 }
+/* the Titles button: every bubble grows or shrinks to its new height (--trk glides, --ttl) while each
+   piece's code, minutes and title slide from where they were to where they go (measured against the
+   piece, which itself moves with its row) and minutes / titles fade out or in */
+let TT_SW = 0;
+function switchTitles(mode) {
+  const g = $('#grid'), text = $$('#grid .chip>.l, #grid .chip>.m, #grid .chip>.ti');
+  // measured against the day bubble: it does not move sideways, and its top moves with its row as heights glide
+  const at = el => { const d = el.closest('.day'), c = d && d.getBoundingClientRect(), r = el.getBoundingClientRect(); return c && c.width ? [r.left - c.left, r.top - c.top] : null; };
+  const from = text.map(at);
+  clearTimeout(TT_SW);
+  g.getAnimations({subtree: true}).forEach(a => { if (a.id === 'ttsw') a.cancel(); });
+  g.classList.add('ttsw');
+  UI.titles = mode; saveUi(); paintTitles();
+  const to = text.map(at), ms = parseFloat(getComputedStyle(g).getPropertyValue('--ttl')) || 0;
+  const still = ms === 0 || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  if (!still) text.forEach((el, i) => {
+    const a = from[i], b = to[i];
+    if (!a || !b || (Math.abs(a[0] - b[0]) < .5 && Math.abs(a[1] - b[1]) < .5)) return;
+    const anim = el.animate([{transform: `translate(${a[0] - b[0]}px, ${a[1] - b[1]}px)`}, {transform: 'translate(0px, 0px)'}],
+      {duration: ms, easing: getComputedStyle(document.documentElement).getPropertyValue('--ease').trim() || 'ease', composite: 'add'});
+    anim.id = 'ttsw';
+  });
+  TT_SW = setTimeout(() => g.classList.remove('ttsw'), ms + 40);
+}
 /* full titles: every bubble grows by whole title lines (3u each) until the longest title fits -- one height
    for all of them still; at most TT_MAX lines, past that a title is cut with ... */
 const TT_LINE = 12, TT_MAX = 6;
 function fitTitles() {
   const g = $('#grid');
+  // a lecture + tutorial pair: its codes and title run from the first piece's text to the second's end
+  $$('#grid .chip.lk-a').forEach(a => a.style.removeProperty('--lkw'));
+  if (g.classList.contains('tt')) $$('#grid .chip.lk-a').forEach(a => {
+    const b = a.nextElementSibling && a.nextElementSibling.nextElementSibling, l = a.querySelector('.l');
+    if (!b || !l || !a.offsetParent) return;
+    a.style.setProperty('--lkw', (l.getBoundingClientRect().width + b.getBoundingClientRect().right - a.getBoundingClientRect().right).toFixed(2) + 'px');
+  });
   if (!g.classList.contains('tt-full')) { g.style.removeProperty('--tlines'); return; }
   g.style.setProperty('--tclamp', 99);                 // measured unclamped; heights do not change while measuring
   let n = 1;
@@ -1223,13 +1282,21 @@ function paintStatus() {
 }
 
 const TITLED = new Set(['lec', 'tut', 'rev', 'x']);
-function chipHtml(id, sid, mins, set, f, ends, fl) {
+// a lecture and its tutorial (U1L1 + U1T1, or L3 + T3) are one topic: next to each other in a session they are
+// shown as one cell while titles are on (entry 43); two lectures never are
+const topicKey = id => { const m = /^(U\d+)?([LT])(\d+)$/.exec(id); return m ? {u: m[1] || '', t: m[2], n: m[3]} : null; };
+const oneTopic = (a, b) => { const x = topicKey(a), y = topicKey(b); return !!(x && y && x.u === y.u && x.n === y.n && x.t !== y.t); };
+function chipHtml(id, sid, mins, set, f, ends, fl, link) {
   const it = V.byId[id];
   const g = V.groupOf[id], u = unitOf(id), with_ = u.length > 1 ? ` · ${V.tieOf[id] ? 'tied, ' : ''}moves with ` + u.filter(x => x !== id).map(x => V.byId[x].label).join(', ') : '';
   const tip = `${shownLabel(it, sid)}${it.title ? ' · ' + it.title : ''} · ${mins} min${set ? ' (set by hand)' : ''}${with_} · double-click to send back to the store`;
-  return `<div class="chip${ends}${g ? ' gp' : ''}${gradCls(it)}" draggable="true" data-id="${esc(id)}" style="flex:${Math.max(mins, 1)} 1 0;--f:${f};--fl:${fl};${colVars(it)}" title="${esc(tip)}">`
-    + `<span class="l">${esc(shownLabel(it, sid))}</span><span class="m${set ? ' set' : ''}">${mins}′</span>`
-    + (TITLED.has(it.kind) && it.title ? `<span class="ti">${esc(it.title)}</span>` : '')
+  // the first of a lecture + tutorial pair carries both codes and the topic's title (the lecture's, else the
+  // tutorial's); the second shows nothing of its own while titles are on
+  const mate = link && link.mate ? V.byId[link.mate] : null;
+  const title = mate ? ((it.kind === 'lec' ? it.title : mate.title) || (it.kind === 'lec' ? mate.title : it.title) || '') : (TITLED.has(it.kind) ? it.title : '');
+  return `<div class="chip${ends}${g ? ' gp' : ''}${gradCls(it)}${mate ? ' lk-a' : ''}${link && link.second ? ' lk-b' : ''}" draggable="true" data-id="${esc(id)}" style="flex:${Math.max(mins, 1)} 1 0;--f:${f};--fl:${fl};${colVars(it)}" title="${esc(tip)}">`
+    + `<span class="l">${esc(shownLabel(it, sid))}${mate ? `<span class="lkp">+${esc(shownLabel(mate, sid))}</span>` : ''}</span><span class="m${set ? ' set' : ''}">${mins}′</span>`
+    + (title && !(link && link.second) ? `<span class="ti">${esc(title)}</span>` : '')
     + `<button type="button" class="x" data-out="${esc(id)}" aria-label="Back to the store">×</button></div>`;
 }
 const LOCK_SVG = '<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
@@ -1245,9 +1312,13 @@ function sesHtml(blk, day) {
   const mid = grow.map(m => { lefts.push(+(before / M).toFixed(4)); const f = (before + m / 2) / M; before += m; return +f.toFixed(4); });
   // the session's two ends are shaped; where two pieces meet the corners stay square
   const ends = k => `${k === 0 ? ' e-l' : ''}${k === grow.length - 1 ? ' e-r' : ''}`;
+  // lecture + tutorial pairs side by side (one topic), each piece in at most one
+  const link = {};
+  a.rows.forEach((r, k) => { const nx = a.rows[k + 1]; if (nx && !link[r.id] && oneTopic(r.id, nx.id)) { link[r.id] = {mate: nx.id}; link[nx.id] = {second: true}; } });
   a.rows.forEach((r, k) => {
-    if (k) parts.push(`<i class="bd" data-sid="${blk.sid}" data-l="${esc(a.rows[k - 1].id)}" data-r="${esc(r.id)}" title="Drag: change these two lengths in 5-minute steps · double-click: automatic"></i>`);
-    parts.push(chipHtml(r.id, blk.sid, r.base, r.set, mid[k], ends(k), lefts[k]));
+    const lk = k && link[r.id] && link[r.id].second;
+    if (k) parts.push(`<i class="bd${lk ? ' lk' : ''}" data-sid="${blk.sid}" data-l="${esc(a.rows[k - 1].id)}" data-r="${esc(r.id)}"${lk ? ` style="${colVars(V.byId[a.rows[k - 1].id])}"` : ''} title="Drag: change these two lengths in 5-minute steps · double-click: automatic"></i>`);
+    parts.push(chipHtml(r.id, blk.sid, r.base, r.set, mid[k], ends(k), lefts[k], link[r.id]));
   });
   if (a.free) {
     if (a.rows.length) parts.push(`<i class="bd" data-sid="${blk.sid}" data-l="${esc(a.rows[a.rows.length - 1].id)}" data-r="" title="Drag into the free time"></i>`);
@@ -1474,7 +1545,9 @@ function setOrder(o) {
 }
 $$('#ordertabs button').forEach(b => b.onclick = () => setOrder(b.dataset.o));
 $('#btnGlock').onclick = () => setAllTies((GLOCK[(S && S.tieMode) || 'asis'] || GLOCK.asis).next);
-$('#btnTitles').onclick = () => { UI.titles = TITLES[titlesOf()].next; saveUi(); paintTitles(); };
+$('#btnTitles').onclick = () => switchTitles(TITLES[titlesOf()].next);
+let FIT_T = 0;
+window.addEventListener('resize', () => { clearTimeout(FIT_T); FIT_T = setTimeout(() => { if (S && S.tt) fitTitles(); }, 120); });
 // arrow keys move along the tabs, as a tab list should
 $('#viewtabs').addEventListener('keydown', e => {
   const bs = $$('#viewtabs button'), i = bs.indexOf(document.activeElement);

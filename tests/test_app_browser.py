@@ -23,7 +23,8 @@ cached timetable page, and checks that
     HTML table for Moodle copies and saves,
   * a meeting has no head line; its day carries LEC / TUT / LAB top right,
   * Titles in the tab bar: none / abbreviated / full titles under each code,
-    the bubbles growing by whole lines for full ones; Design... offers two
+    the bubbles growing by whole lines for full ones, all of it gliding; a
+    lecture and its tutorial side by side read as one cell; Design... offers two
     "Other..." assessments whose name is selected to type over,
   * a class not held has its LEC / TUT / LAB struck through, and the reason
     on two lines when the day runs another day's timetable,
@@ -565,28 +566,59 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as p:
     heights = "[...new Set([...document.querySelectorAll('#grid > .day')].map(d => Math.round(d.getBoundingClientRect().height * 10) / 10))]"
     piece = """(() => { const c = document.querySelector('#grid .chip[data-id="L1"]'), l = c.querySelector('.l'), m = c.querySelector('.m'), ti = c.querySelector('.ti');
       const C = c.getBoundingClientRect(), Lr = l.getBoundingClientRect(), T = ti.getBoundingClientRect();
-      return {mode: document.querySelector('#btnTitles').dataset.t, m: getComputedStyle(m).display, ti: getComputedStyle(ti).display, left: Lr.left - C.left,
+      return {mode: document.querySelector('#btnTitles').dataset.t, m: +getComputedStyle(m).opacity, ti: +getComputedStyle(ti).opacity, left: Lr.left - C.left,
               under: T.top >= Lr.bottom - 0.5, cut: ti.scrollWidth > ti.clientWidth + 1, fits: ti.scrollHeight <= ti.clientHeight + 1, text: ti.textContent}; })()"""
     assert fresh.evaluate("document.querySelector('#btnTitles').dataset.t") == "none"
-    assert fresh.evaluate("getComputedStyle(document.querySelector('#grid .chip[data-id=\"L1\"] .ti')).display") == "none"
-    fresh.click("#btnTitles")
-    fresh.wait_for_timeout(150)
+    assert fresh.evaluate("+getComputedStyle(document.querySelector('#grid .chip[data-id=\"L1\"] .ti')).opacity") == 0
+    # the switch glides: every bubble's height passes through the values in between, the code slides
+    # (never jumping back), the minutes fade out and the title in
+    glide = """new Promise(done => { const d = document.querySelector('#grid > .day'), l = document.querySelector('#grid .chip[data-id="L1"] .l'), out = [];
+      document.querySelector('#btnTitles').click();
+      const t0 = performance.now(); (function f() { out.push([d.getBoundingClientRect().height, l.getBoundingClientRect().left]);
+        performance.now() - t0 < 450 ? requestAnimationFrame(f) : done(out); })(); })"""
+    frames = fresh.evaluate(glide)
+    hs, xs = [f[0] for f in frames], [f[1] for f in frames]
+    assert any(base + 0.3 < h < base + 3.7 for h in hs) and abs(hs[-1] - base - 4) < 0.2, hs
+    assert all(b <= a + 0.05 for a, b in zip(xs, xs[1:])) and len({round(x) for x in xs}) > 3, xs     # L1 slides left, step by step
     a = fresh.evaluate(piece)
-    assert a["mode"] == "abbr" and a["m"] == "none" and a["ti"] != "none" and a["left"] < 10 and a["under"] and a["cut"], a
+    assert a["mode"] == "abbr" and a["m"] == 0 and a["ti"] == 1 and a["left"] < 10 and a["under"] and a["cut"], a
     assert fresh.evaluate(heights) == [round(base + 4, 1)], fresh.evaluate(heights)
     fresh.reload()
     fresh.wait_for_selector("#grid .ses")
     assert fresh.evaluate("document.querySelector('#btnTitles').dataset.t") == "abbr"     # remembered
     fresh.click("#btnTitles")
-    fresh.wait_for_timeout(150)
+    fresh.wait_for_timeout(450)
     f = fresh.evaluate(piece)
     n = int(fresh.evaluate("getComputedStyle(document.querySelector('#grid')).getPropertyValue('--tlines')"))
     assert f["mode"] == "full" and not f["cut"] and f["fits"] and n >= 2, (f, n)
     assert fresh.evaluate(heights) == [round(base + 4 + 12 * (n - 1), 1)], (fresh.evaluate(heights), n)
     fresh.click("#btnTitles")
-    fresh.wait_for_timeout(150)
+    fresh.wait_for_timeout(450)
     assert fresh.evaluate(heights) == [round(base, 1)] and fresh.evaluate(piece)["mode"] == "none"
-    print("app OK         : Titles none / abbreviated / full: code top left, title under it, cut or whole; bubbles grow by whole lines")
+    # a lecture and its tutorial side by side are one topic: with titles on they read as one cell (L3+T3 over
+    # the lecture's title, across both; the line between them gone); two lectures side by side stay two
+    s4 = lec[7]
+    fresh.evaluate(f"""(() => {{ planner.commit(st => {{ const D = st.design; D.flatTut = {{count: 4, skip: [], titles: {{3: 'Tutorial three'}}, colour: D.flat.colour}};
+        D.flat.titles[2] = 'Lecture three'; for (const id of [...(planner.view.ses['{s4}'] || []), 'L3', 'T3', 'L4']) delete st.place[id]; }});
+      planner.commit(st => ['L3', 'T3', 'L4'].forEach((id, i) => planner.placeAt(st, id, '{s4}', i))); }})()""")
+    fresh.wait_for_timeout(200)
+    assert fresh.evaluate(f"planner.view.ses['{s4}']") == ["L3", "T3", "L4"]
+    pair = """(() => { const a = document.querySelector('#grid .chip[data-id="L3"]'), b = document.querySelector('#grid .chip[data-id="T3"]'), c = document.querySelector('#grid .chip[data-id="L4"]');
+      const ti = a.querySelector('.ti'), bd = a.nextElementSibling;
+      return {cls: [a.matches('.lk-a'), b.matches('.lk-b'), c.matches('.lk-a, .lk-b')], l: a.querySelector('.l').innerText, ti: ti && ti.textContent,
+              across: ti ? ti.getBoundingClientRect().right > b.getBoundingClientRect().left + 10 : false, bridge: +getComputedStyle(bd, '::before').opacity,
+              line: getComputedStyle(a).borderRightColor, other: +getComputedStyle(b.querySelector('.l')).opacity}; })()"""
+    p0 = fresh.evaluate(pair)
+    assert p0["cls"] == [True, True, False] and p0["l"] == "L3" and p0["bridge"] == 0 and p0["other"] == 1, p0
+    fresh.click("#btnTitles")
+    fresh.wait_for_timeout(450)
+    p1 = fresh.evaluate(pair)
+    assert p1["l"] == "L3+T3" and p1["ti"] == "Lecture three" and p1["across"] and p1["bridge"] == 1 and p1["other"] == 0 and p1["line"] == "rgba(0, 0, 0, 0)", p1
+    for _ in range(2):
+        fresh.click("#btnTitles")
+    fresh.wait_for_timeout(450)
+    print("app OK         : Titles none / abbreviated / full: they glide in and out; code top left, title under it,"
+          " cut or whole; bubbles grow by whole lines; a lecture + its tutorial read as one cell")
 
     # settings: Clear plan empties the timetable (undo brings it back); Clear everything, after a
     # second click, forgets every saved course and plan and leaves no course open (light/dark stays)

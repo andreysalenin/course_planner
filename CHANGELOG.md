@@ -73,6 +73,11 @@ Remove a line when it is done; add what you leave unfinished.
 
 - Titles (entry 42): only in the grid. Say if the PDF / .xlsx / Moodle table
   should carry them too, and whether 6 lines is the right cap for full ones.
+- Lecture + tutorial as one cell (entry 43): "linked" is read as same unit and
+  same number (U1L1 + U1T1). With skipped tutorial numbers (`tutSkip`) a
+  tutorial may follow another lecture's topic; say if the pairing should
+  follow something else (an explicit link in Design..., say). While a lock
+  glides, a joined pair's text width is refreshed only when the glide ends.
 
 ### Cleanup candidates
 
@@ -127,6 +132,40 @@ Remove a line when it is done; add what you leave unfinished.
 ---
 
 ## History
+
+### 2026-12-11 - 43 - Titles glide in and out; a lecture and its tutorial read as one cell
+- **Changed:** `app_template.html` (`@property --trk` and a transition on
+  `#grid` (`--ttl`, 300 ms); minutes and titles fade (opacity) instead of
+  `display:none`; `switchTitles` (FLIP: each piece's code, minutes and title
+  slide from where they were, measured against its day bubble, Web
+  Animations with `composite: 'add'` over the lock offsets; `#grid.ttsw`
+  holds the transform transition off meanwhile); title-mode text inset by a
+  left margin, so a piece's width never changes with Titles; `topicKey`,
+  `oneTopic`, `lk-a` / `lk-b` pieces and a `.bd.lk` bridge; `fitTitles`
+  also sets a pair's text width `--lkw`, and runs on window resize),
+  `tests/test_app_browser.py`, `CLAUDE.md`.
+- **Behaviour:**
+  - Titles (entry 42) no longer jumps: every day bubble grows or shrinks to
+    its new height, and each piece's code slides between centre and top left
+    while the minutes fade out and the title in (or back). Off with the
+    system's reduced-motion setting.
+  - A lecture and the tutorial of the same unit and number (U1L1 + U1T1, or
+    L3 + T3) next to each other in one session are one topic: with titles on,
+    the line and the gap between them give way to one cell -- the gap fills
+    with their colour and the top and bottom lines run across -- reading
+    "U1L1+U1T1" over the lecture's title (the tutorial's if the lecture has
+    none), across both pieces. Titles off, they are two pieces as before. Two
+    lectures (U1L1 | U1L2), or a lecture and another number's tutorial, are
+    never joined. They stay two pieces underneath: each keeps its own length,
+    border handle, drag and x.
+- **Saved plans / exports:** not affected.
+- **Checked:** in Claude's workspace: ZEIT3220 sampled every 40 ms through each
+  switch (heights, the code's position, fades: smooth, no jump back), with
+  U1T1 put after U1L1 (close-ups none / mid-switch / abbreviated / full);
+  `tests/test_app_browser.py` passes with new checks (heights pass through
+  the values between, the code slides one way step by step, minutes and title
+  opacities; L3 + T3 joined with the title across both, L4 beside them not).
+  On the owner's machine: offline tests; pages rebuilt.
 
 ### 2026-12-11 - 42 - Titles on the pieces (none / abbreviated / full); "Other..." assessments
 - **Changed:** `app_template.html` (`AK_PRESETS`: the "Assessment" preset
