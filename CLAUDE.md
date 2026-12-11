@@ -248,7 +248,8 @@ Tracks: `lec` (content sessions), one `lab:<Day>-<Section>` per lab stream,
   rules the generic page does not model (same-day groups, the Unit 2 switch,
   Gs opening days, assessment weeks) are not carried over.
 - **Tutorials** (entry 19): a number per unit (`U<n>T<k>`) or one list (`T<k>`);
-  no title of their own: `U<n>T<k>` / `T<k>` takes lecture `k`'s (entry 44);
+  `U<n>T<k>` / `T<k>` takes lecture `k`'s title unless given its own
+  (`tutTitles` / `flatTut.titles`, entries 44-45; item `tutOwn`);
   a number can be skipped (`tutSkip` / `flatTut.skip`): the count stays and the
   numbers after it move up, so tutorial numbers can follow lecture numbers or
   weeks past a lost day. With tutorials declared, tutorial sessions carry

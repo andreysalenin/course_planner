@@ -75,7 +75,8 @@ Remove a line when it is done; add what you leave unfinished.
   should carry them too, and whether 6 lines is the right cap for full ones.
 - Lecture + tutorial (entries 43, 44): "the same topic" is read as same unit
   and same number (U1L1 + U1T1): the pair reads as one cell, and the
-  tutorial takes the lecture's title. Say if it should follow something
+  tutorial takes the lecture's title unless it has its own (entry 45).
+  Say if it should follow something
   else (an explicit link in Design..., say). While a lock glides, a joined
   pair's text width is refreshed only when the glide ends.
 
@@ -132,6 +133,36 @@ Remove a line when it is done; add what you leave unfinished.
 ---
 
 ## History
+
+### 2026-12-11 - 45 - A tutorial takes its lecture's title until given its own; "lecture; tutorial" in a joined cell
+- **Changed:** `app_template.html` (`buildItems`: a tutorial's title is its
+  own (`units[].tutTitles[k]` / `flatTut.titles[k]`) or else lecture k's,
+  items carry `tutOwn` / `lecTitle`; `normaliseDesign` keeps those fields
+  again; Design...'s `tutorialTitles` has an input again, its placeholder the
+  lecture's title, kept in step as that is typed; `readDesignInputs` reads
+  it; the store's tutorial rows have a field too (`setStoreTitle`); a joined
+  pair's title), `tests/test_app_browser.py`, `CLAUDE.md`.
+- **Behaviour:** revises entry 44, as the owner asked. A tutorial (U1T3 / T3)
+  shows the title of the lecture with its number (U1L3 / L3), greyed, in
+  the store and Design..., until a title of its own is typed there; blank,
+  or the lecture's very words, and it follows the lecture's again (also
+  when the lecture's is renamed later). A lecture and its tutorial joined
+  in one cell (entry 43) whose titles differ read "U1L1+U1T1" over
+  "lecture title; tutorial title"; with the same title (or the tutorial
+  following the lecture's) the title shows once. Tutorial titles typed
+  before entry 44 come back only for designs not opened in the page while
+  entry 44 was live (2026-12-11), which dropped them.
+- **Saved plans / exports:** the design has `tutTitles` / `flatTut.titles`
+  again (own titles only); older plans and JSON exports still open.
+- **Checked:** in Claude's workspace: ZEIT3220 with U1T1's own title beside
+  U1L1 (joined cell "Introduction; Units and dimensions problems"), the
+  store's greyed tutorial titles; `tests/test_app_browser.py` passes (a
+  tutorial's own title typed in the store, back to the lecture's when blank
+  or the same, Design... fields and their live placeholder, the joined pair
+  "Lecture three; Tutorial three"). The owner's computer was offline:
+  `course_planner.html` for GitHub was built in Claude's workspace, and
+  these files were not yet copied to the owner's folder when this was
+  written.
 
 ### 2026-12-11 - 44 - Titles typed in the store; tutorials take their lecture's title; no symbol on Design
 - **Changed:** `app_template.html` (`#btnDesign` text; `buildItems` gives a
