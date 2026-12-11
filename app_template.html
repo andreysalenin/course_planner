@@ -8,7 +8,7 @@
 /* Design language borrowed from the UNSW Canberra program builder:
    neutral sheet, one yellow accent, tinted boxes in a unit's hue. */
 :root{
-  --bg:#ffffff; --card:#ffffff; --ink:#111; --inkmid:#666; --inksoft:#8a8a8a; --wk:#9a9a9a; --ok:#3a9a5b;
+  --bg:#ffffff; --card:#ffffff; --ink:#111; --inkmid:#666; --inksoft:#8a8a8a; --wk:#9a9a9a; --ok:#3a9a5b;--note:#94600f;
   --bar:#f6f6f4; --barline:#e3e3df; --band:#f3f3f0; --bandline:#dcdcd6; --boxbase:#ffffff;
   --focus:#2DAAE2; --yellow:#FFDC00; --tint:12%; --ease:cubic-bezier(.4,0,.2,1);
   --off:repeating-linear-gradient(135deg,transparent 0 6px,rgb(0 0 0 / .035) 6px 12px);
@@ -347,6 +347,26 @@ body.dark .colbg{background:color-mix(in srgb,var(--acc) 7%,transparent)}
 .day:hover .lk,.dn .lk:focus-visible,.dn .lk.on{opacity:1}
 .dn .lk:hover{color:var(--ink)}
 .dn .lk.on{color:var(--focus)}
+/* a note on a class meeting (entry 49): a pencil on the date line while hovering; once written, the note
+   itself, cut to the line (the bubble keeps its one height) */
+.dn .nt{flex:none;border:0;background:none;padding:0 .05rem;line-height:0;color:var(--inksoft);cursor:pointer;opacity:0;transition:opacity .12s}
+.dn .nt svg,.dn .nx svg{width:.78rem;height:.78rem;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.day:hover .nt,.dn .nt:focus-visible{opacity:1}
+.dn .nt:hover{color:var(--ink)}
+.day .dn .nx{flex:0 1 auto;min-width:1.2rem;display:inline-flex;align-items:center;gap:.2rem;border:0;background:none;padding:0;margin:0;cursor:pointer;
+  font:inherit;font-style:italic;color:var(--note)}
+body.dark{--note:#d9a64e}
+.day .dn .nx span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.day .dn .nx:hover{color:var(--ink)}
+#notepop{position:fixed;z-index:80;background:var(--card);color:var(--ink);border:1px solid var(--barline);border-radius:8px;width:min(19rem,calc(100vw - 1rem));
+  box-shadow:0 8px 24px rgba(0,0,0,.18);padding:.55rem .65rem;font-size:.8rem;display:flex;flex-direction:column;gap:.45rem}
+#notepop[hidden]{display:none}
+#notepop .nph{font-weight:700;font-size:.78rem;color:var(--inkmid)}
+#notepop textarea{font:inherit;font-size:.82rem;resize:vertical;min-height:3.4rem;border:1px solid var(--barline);border-radius:6px;padding:.3rem .45rem;background:var(--bg);color:var(--ink)}
+#notepop textarea:focus{outline:none;border-color:var(--focus)}
+#notepop label{display:flex;align-items:center;gap:.4rem;font-size:.76rem;color:var(--inkmid)}
+#notepop .npf{display:flex;align-items:center;gap:.35rem}
+#notepop .npf .sp{flex:1}
 /* a tied session: the blue ring (1px) is drawn where the pieces' outer edges were -- the track's own box, at
    2u -- and the pieces step in by one --u (the ring + one gap, the same gap as between two pieces), their
    corners down to 1u.  Locking and unlocking glide (--tt).  The pieces' labels never move: each sits, locked
@@ -648,6 +668,12 @@ body.dark .tile.grad,body.dark .chip.grad{border-color:transparent}
 </dialog>
 
 <div id="palpop" role="dialog" aria-label="Choose a colour"></div>
+<div id="notepop" role="dialog" aria-label="Note on this class" hidden>
+  <div class="nph" id="noteHead"></div>
+  <textarea id="noteText" rows="3" maxlength="300" placeholder="e.g. guest lecture; bring the scopes; room change" spellcheck="true"></textarea>
+  <label title="The Moodle table is for students. The .ics and the grid always show the note"><input type="checkbox" id="notePub"> Also in the Moodle table (students see it)</label>
+  <div class="npf"><button type="button" class="btn quiet" id="noteDel">Remove</button><span class="sp"></span><button type="button" class="btn" id="noteCancel">Cancel</button><button type="button" class="btn primary" id="noteSave">Save</button></div>
+</div>
 <input type="color" id="customColor" hidden>
 <input type="file" id="fileIn" accept=".json,.html,.htm,application/json,text/html" hidden>
 <div id="toast" role="status"></div>
@@ -1350,6 +1376,15 @@ function chipHtml(id, sid, mins, set, f, ends, fl, link) {
 }
 const LOCK_SVG = '<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
 const UNLOCK_SVG = '<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.9-.9"/></svg>';
+const NOTE_SVG = '<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>';
+/* a note on a class meeting (entry 49): S.notes[sid] = {t, pub}; pub: also in the Moodle table */
+const noteOf = sid => { const n = S && S.notes && S.notes[sid]; return !n ? null : typeof n === 'string' ? {t: n, pub: false} : n; };
+function noteHtml(sid) {
+  const n = noteOf(sid);
+  if (!n) return '';
+  return `<button type="button" class="nx" data-note="${sid}" title="${esc(n.t)}${n.pub ? ' (also in the Moodle table)' : ''} \u2013 click to change">${NOTE_SVG}<span>${esc(n.t.split('\n')[0])}</span></button>`;
+}
+const notePen = sid => noteOf(sid) ? '' : `<button type="button" class="nt" data-note="${sid}" title="Add a note to this class" aria-label="Add a note to this class">${NOTE_SVG}</button>`;
 function sesHtml(blk, day) {
   const s = V.sesById[blk.sid];
   if (!s) return '';
@@ -1465,8 +1500,8 @@ function cellHtml(c, w, col, row) {
     const day = dayOn(q.date), t = new Date(D0(q.date)), moved = q.dow !== q.runs;
     const lb = moved ? `held ${DOW_FULL[q.dow]} (${day.label || q.runs + ' timetable'})` : (day.label || '');
     const ot = [q.start !== usual.start || q.end !== usual.end ? `${q.start}–${q.end}` : '', q.room && q.room !== usual.room ? q.room : ''].filter(Boolean).join(' · ');
-    return `<div class="dn"><b>${t.getUTCDate()}</b>${MON[t.getUTCMonth()]}${lb ? `<span class="lb">${esc(lb)}</span>` : ''}${ot ? `<span class="ot">${esc(ot)}</span>` : ''}${k ? '' : wn}`
-      + `<span class="dr">${lockHtml(q.sid)}${k === sess.length - 1 ? ty : ''}</span></div>${sesHtml({sid: q.sid}, day)}`;
+    return `<div class="dn"><b>${t.getUTCDate()}</b>${MON[t.getUTCMonth()]}${lb ? `<span class="lb">${esc(lb)}</span>` : ''}${ot ? `<span class="ot">${esc(ot)}</span>` : ''}${k ? '' : wn}${noteHtml(q.sid)}`
+      + `<span class="dr">${notePen(q.sid)}${lockHtml(q.sid)}${k === sess.length - 1 ? ty : ''}</span></div>${sesHtml({sid: q.sid}, day)}`;
   });
   // two meetings on one day: side by side, LEC / TUT / LAB in the top right corner of the bubble
   const inner = meets.length > 1 ? `<div class="mts">${meets.map(m => `<div class="mt">${m}</div>`).join('')}</div>` : meets[0];
@@ -1921,7 +1956,40 @@ document.addEventListener('dblclick', e => {
   const bd = e.target.closest('.bd');
   if (bd) commit(st => { [bd.dataset.l, bd.dataset.r].forEach(id => { if (id && st.place[id]) delete st.place[id].min; }); });
 });
+let noteSid = null;
+function openNote(btn) {
+  const sid = btn.dataset.note, s = V.sesById[sid], n = noteOf(sid), pop = $('#notepop');
+  if (!s) return;
+  noteSid = sid;
+  $('#noteHead').textContent = `${typeName(s.atype)}${s.section ? ' ' + s.section : ''} \u00b7 week ${s.week} \u00b7 ${dshort(s.date)} ${s.start}`;
+  $('#noteText').value = n ? n.t : '';
+  $('#notePub').checked = !!(n && n.pub);
+  $('#noteDel').hidden = !n;
+  pop.hidden = false;
+  const r = btn.getBoundingClientRect(), w = pop.offsetWidth, hgt = pop.offsetHeight;
+  let x = Math.min(Math.max(8, r.left + r.width / 2 - w / 2), innerWidth - w - 8), y = r.bottom + 6;
+  if (y + hgt > innerHeight - 8) y = Math.max(8, r.top - hgt - 6);
+  pop.style.left = x + 'px'; pop.style.top = y + 'px';
+  $('#noteText').focus();
+}
+function closeNote() { $('#notepop').hidden = true; noteSid = null; }
+function saveNote(del) {
+  const sid = noteSid, v = del ? '' : $('#noteText').value.trim(), pub = $('#notePub').checked, n = noteOf(sid);
+  closeNote();
+  if (!sid || (!v && !n) || (n && n.t === v && !!n.pub === pub)) return;
+  commit(st => { st.notes = st.notes || {}; if (v) st.notes[sid] = {t: v, pub}; else delete st.notes[sid]; });
+}
+$('#noteSave').onclick = () => saveNote(false);
+$('#noteDel').onclick = () => saveNote(true);
+$('#noteCancel').onclick = closeNote;
+$('#noteText').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); saveNote(false); }
+  if (e.key === 'Escape') { e.preventDefault(); closeNote(); }
+});
+document.addEventListener('pointerdown', e => { if (noteSid && !e.target.closest('#notepop, [data-note]')) closeNote(); });
 document.addEventListener('click', e => {
+  const nb = e.target.closest('[data-note]');
+  if (nb) { openNote(nb); return; }
   const lk = e.target.closest('[data-tie]');
   if (lk) { toggleTie(lk.dataset.tie); return; }
   const x = e.target.closest('[data-out]');
@@ -2421,6 +2489,7 @@ function classEvents() {
       desc.push('Planned:');
       a.rows.forEach(r => { const it = V.byId[r.id]; desc.push(`  ${fmtT(t)}-${fmtT(t + r.base)}  ${shownLabel(it, s.sid)}${it.title ? ' - ' + it.title : ''}`); t += r.base; });
     } else if (s.kind === 'lab') desc.push('Planned: nothing in this session');
+    if (noteOf(s.sid)) desc.push(`Note: ${noteOf(s.sid).t}`);
     if (s.room) desc.push(`Room: ${s.room}`);
     ev.push({uid, summary, start: local(s.date, s.start), end: local(s.date, s.end), location: s.location || s.room || '', description: desc.join('\n'), categories: [S.course, typeName(s.atype)]});
   }
@@ -2447,6 +2516,7 @@ function classEvents() {
           desc.push('Planned:');
           a.rows.forEach(r => { const it = V.byId[r.id]; desc.push(`  ${fmtT(t)}-${fmtT(t + r.base)}  ${shownLabel(it, lead)}${it.title ? ' - ' + it.title : ''}`); t += r.base; });
         }
+        if (noteOf(lead)) desc.push(`Note: ${noteOf(lead).t}`);
       }
     }
     if (x.room) desc.push(`Room: ${x.room}`);
@@ -2975,7 +3045,8 @@ function buildHtmlTable() {
     rows.forEach((r, k) => {
       const first = k === 0, span = rows.length;
       const cls = r.s ? `${kinds ? typeName(r.s.atype) + ' ' : ''}${r.s.start}–${r.s.end}${r.s.dow !== r.s.runs ? ` (${DOW_FULL[r.s.runs]} timetable)` : ''}` : `${kinds ? typeName(r.lost.atype) + ' ' : ''}${r.lost.start}–${r.lost.end}`;
-      const body = r.s ? (what(r.s) || '<i>free</i>') : `<i>No class: ${x(r.lost.why)}</i>`;
+      const nt = r.s && noteOf(r.s.sid);
+      const body = r.s ? (what(r.s) || '<i>free</i>') + (nt && nt.pub ? `<br><i>${x(nt.t)}</i>` : '') : `<i>No class: ${x(r.lost.why)}</i>`;
       out.push(`<tr>${first ? `<td rowspan="${span}" style="${B};font-weight:bold">${wk}</td>` : ''}<td style="${B};white-space:nowrap">${x(dshort(r.date))}</td><td style="${B};white-space:nowrap">${cls}</td><td style="${B}">${body}</td>`
         + (first && sched.streams.length ? `<td rowspan="${span}" style="${B}">${lab}</td>` : '') + (first ? `<td rowspan="${span}" style="${B}">${due}</td>` : '') + `</tr>`);
     });

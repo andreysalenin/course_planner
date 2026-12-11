@@ -39,6 +39,8 @@ cached timetable page, and checks that
   * during the semester this week and today are marked and Today scrolls
     there,
   * find narrows the store and dims the rest of the grid,
+  * a note on a class meeting shows on its date line and goes into the
+    .ics (and the Moodle table when marked for students),
   * Clear plan and Clear everything (settings menu) do what they say, and
     the Import icon brings an exported plan back.
 """
@@ -733,6 +735,49 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as p:
     assert fd.text_content("#store .nofind").startswith("Nothing matches")
     fd.close()
     print("app OK         : find narrows the store (code, title, group) and dims the rest of the grid; Esc clears it")
+    # a note on a class meeting (entry 49): the pencil on the date line opens the editor; the note sits on
+    # the date line (the bubble keeps its height), goes into the .ics, into the Moodle table only when
+    # marked for students, survives a JSON round trip, and undo takes it away
+    nt = browser.new_page(viewport={"width": 1600, "height": 900})
+    nt.on("pageerror", lambda e: errors.append(str(e)))
+    nt.goto(built.as_uri())
+    nt.wait_for_selector("#grid .ses")
+    nt.click("#btnAuto")
+    nt.wait_for_timeout(300)
+    sid = nt.evaluate("planner.view.sched.sessions.find(s => s.kind === 'content' && s.week === 3).sid")
+    bubble = lambda: nt.query_selector(f'#grid .ses[data-sid="{sid}"]').evaluate_handle("e => e.closest('.day')").as_element()
+    h0 = bubble().bounding_box()["height"]
+    bubble().hover()
+    nt.click(f'#grid .nt[data-note="{sid}"]')
+    assert nt.is_visible("#notepop") and nt.evaluate("document.activeElement.id") == "noteText"
+    nt.keyboard.type("Guest lecture on FPGAs")
+    nt.keyboard.press("Enter")
+    nt.wait_for_timeout(200)
+    assert nt.evaluate(f"planner.state.notes['{sid}']") == {"t": "Guest lecture on FPGAs", "pub": False}
+    assert nt.text_content(f'#grid .nx[data-note="{sid}"]') == "Guest lecture on FPGAs"
+    assert abs(bubble().bounding_box()["height"] - h0) < 0.5
+    unfold = lambda s: s.replace("\r\n ", "")
+    assert "DESCRIPTION:" in unfold(nt.evaluate("planner.buildIcs().text")) and "Note: Guest lecture on FPGAs" in unfold(nt.evaluate("planner.buildIcs().text"))
+    assert "FPGAs" not in nt.evaluate("planner.buildHtmlTable()")
+    nt.click(f'#grid .nx[data-note="{sid}"]')
+    nt.check("#notePub")
+    nt.click("#noteSave")
+    nt.wait_for_timeout(200)
+    assert "<i>Guest lecture on FPGAs</i>" in nt.evaluate("planner.buildHtmlTable()")
+    kept = nt.evaluate("JSON.stringify(planner.state)")
+    nt.keyboard.press("Control+z")
+    nt.wait_for_timeout(200)
+    assert nt.evaluate(f"planner.state.notes['{sid}'].pub") is False
+    nt.keyboard.press("Control+z")
+    nt.wait_for_timeout(200)
+    assert not nt.evaluate(f"(planner.state.notes || {{}})['{sid}']") and not nt.query_selector(f'#grid .nx[data-note="{sid}"]')
+    note_file = Path(tmp) / "noted_plan.json"
+    note_file.write_text(kept, encoding="utf-8")
+    nt.set_input_files("#fileIn", str(note_file))
+    nt.wait_for_timeout(300)
+    assert nt.evaluate(f"planner.state.notes['{sid}'].t") == "Guest lecture on FPGAs"
+    nt.close()
+    print("app OK         : a note on a class meeting: on its date line, in the .ics, in the Moodle table when marked, undoable, kept in JSON")
 
     # settings: Clear plan empties the timetable (undo brings it back); Clear everything, after a
     # second click, forgets every saved course and plan and leaves no course open (light/dark stays)

@@ -134,6 +134,36 @@ Remove a line when it is done; add what you leave unfinished.
 
 ## History
 
+### 2026-12-11 - 49 - A note on a class meeting (nice-to-have)
+- **Changed:** `app_template.html` (`S.notes`, `noteOf`, `noteHtml`,
+  `notePen`, `#notepop` with `openNote` / `saveNote` / `closeNote`;
+  `classEvents` and `buildHtmlTable`; colour `--note`),
+  `tests/test_app_browser.py`, `CLAUDE.md`.
+- **Behaviour:** hovering a class's day bubble shows a pencil on its date
+  line, beside the lock. It opens a small editor (Enter saves, Shift+Enter
+  for a new line, Esc or a click elsewhere cancels, Remove takes the note
+  away). The note then sits on the date line in amber italics, cut to fit
+  (the full text is in its tooltip; the bubble keeps its one height);
+  clicking it edits it. Any class meeting can have one: lecture, tutorial
+  or lab. Every change is one undo step.
+- **Where notes go:** the grid, the .ics (a "Note: ..." line in the
+  class's description; a section that follows a lead section gets the
+  lead's note) and the JSON export. The Moodle table only shows a note
+  marked "Also in the Moodle table (students see it)", in italics under
+  the class's content: off by default, because notes may be private. Not
+  in the PDF, .xlsx or .tex. Clear plan keeps notes (they belong to the
+  date, not to the items). The .ics from Python (`--ics`) does not know
+  about notes.
+- **Saved plans:** new optional key `notes: {<session id>: {t, pub}}` in
+  the state; a plan without it (every older one) reads as "no notes", so
+  no migration is needed. A note on a session that no longer runs (the
+  timetable changed) is kept but not shown.
+- **Checked:** `tests/test_app_browser.py` (pencil, Enter, date line, same
+  bubble height, .ics, Moodle only when marked, two undo steps, JSON
+  round trip) and by eye in light and dark on ZEIT2208.
+- Made overnight as a nice-to-have: drop it by reverting this entry's
+  commit (a plan saved with notes still opens without them).
+
 ### 2026-12-11 - 48 - Find box in the store (nice-to-have)
 - **Changed:** `app_template.html` (`.sfind` row with `#storeFind` under the
   store's head; `applyFind`, `markFound`, `FIND`; `data-find` on a store

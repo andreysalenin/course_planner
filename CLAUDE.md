@@ -347,6 +347,10 @@ Tracks: `lec` (content sessions), one `lab:<Day>-<Section>` per lab stream,
   slot's ties at once; `S.tiesBefore` keeps the hand-set
   ties to go back to (`S.tieMode`). The tab bar has its own top padding
   and the stage none, so it sits where it sticks and never moves.
+- **Notes** (entry 49): `S.notes[sid] = {t, pub}` (optional; absent in older
+  plans). A pencil on a meeting's date line (`notePen`) opens `#notepop`;
+  the note shows on the date line (`noteHtml`, cut to fit), goes into the
+  .ics description and, only when `pub`, into the Moodle table.
 - Auto-place: first/last anchors, then lectures/reviews/groups in course order
   (N per session), items "after the lectures", spread Gs/Qs (one per session,
   evenly, not in a kept session), then labs. It never moves what is placed.
