@@ -487,6 +487,14 @@ dialog form{display:flex;flex-direction:column;max-height:92vh}
 .dfoot{display:flex;gap:.5rem;padding:.7rem 1.1rem;border-top:1px solid var(--barline);align-items:center}
 .dfoot .sp{flex:1}
 .help{font-size:.74rem;color:var(--inksoft);line-height:1.4}
+/* carry a plan over (entry 50) */
+#carrydlg{width:min(36rem,95vw)}
+#carrydlg .crad{display:flex;gap:.5rem;align-items:baseline;font-size:.82rem;margin:.25rem 0;line-height:1.4;cursor:pointer}
+#carrydlg .cfrom{display:flex;flex-direction:column;gap:.35rem}
+#carrydlg .cfrom .btn{display:flex;justify-content:space-between;align-items:baseline;gap:.8rem;text-align:left;width:100%}
+#carrydlg .cfrom .btn small{color:var(--inksoft);font-weight:400}
+#carrydlg .cout{margin-top:.6rem;padding:.6rem .75rem;border-radius:8px;background:color-mix(in srgb,var(--ok) 9%,var(--card));border:1px solid color-mix(in srgb,var(--ok) 30%,var(--barline));font-size:.82rem;line-height:1.45}
+#carrydlg .cout.bad{background:color-mix(in srgb,var(--warn) 8%,var(--card));border-color:color-mix(in srgb,var(--warn) 35%,var(--barline))}
 .dsec{border-top:1px solid var(--barline);padding:.7rem 0 .4rem}
 .dsec:first-child{border-top:0}
 .dsec>h3{margin:0 0 .5rem;font-size:.74rem;letter-spacing:.05em;text-transform:uppercase;color:var(--inkmid);display:flex;align-items:center;gap:.8rem}
@@ -621,6 +629,7 @@ body.dark .tile.grad,body.dark .chip.grad{border-color:transparent}
         <button type="button" id="mJson">Export plan (.json)<small>Everything on this page, to keep or share</small></button>
         <hr>
         <button type="button" id="mImport">Import plan or timetable page…<small>A .json exported here, or a saved timetable .html</small></button>
+        <button type="button" id="mCarry">Carry over another year's plan…<small>Its design and placements, matched to this semester's classes</small></button>
       </span></span>
     <button type="button" class="ib" id="btnDark" title="Light or dark" aria-label="Switch between light and dark"><svg class="moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg><svg class="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg></button>
     <span class="menu"><button type="button" class="ib" id="btnCog" title="Settings" aria-label="Settings" aria-haspopup="true" aria-expanded="false" aria-controls="cogpop"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
@@ -667,6 +676,22 @@ body.dark .tile.grad,body.dark .chip.grad{border-color:transparent}
 </form>
 </dialog>
 
+<dialog id="carrydlg">
+<form method="dialog">
+  <div class="dhead"><h2>Carry a plan over <span class="sub" id="cSub"></span></h2><button type="button" class="btn quiet" data-cclose aria-label="Close">✕</button></div>
+  <div class="dbody">
+    <p class="help">Brings another year's (or semester's) plan of this course into this one: its design (units, titles, assessment kinds, labs, colours, groups) and where every piece sat, each class matched to the class that takes its place this semester. Lab streams are matched in their order in the week. What finds no class waits in the store. This replaces this plan's design and placements; Undo brings them back.</p>
+    <div class="dsec"><h3>Match classes</h3>
+      <label class="crad"><input type="radio" name="cHow" value="week" checked><span><b>By teaching week</b>: the first lecture of week 5 goes to the first lecture of week 5. Keeps the weeks of tests and assignments.</span></label>
+      <label class="crad"><input type="radio" name="cHow" value="order"><span><b>In order</b>: the 9th lecture goes to the 9th lecture. Keeps the course flowing past holidays that fall elsewhere this year.</span></label>
+    </div>
+    <div class="dsec"><h3>From</h3><div class="cfrom" id="cFrom"></div></div>
+    <div class="cout" id="cOut" hidden></div>
+  </div>
+  <div class="dfoot"><span class="sp"></span><button type="button" class="btn" data-cclose>Close</button></div>
+</form>
+</dialog>
+<input type="file" id="carryIn" accept=".json,application/json" hidden>
 <div id="palpop" role="dialog" aria-label="Choose a colour"></div>
 <div id="notepop" role="dialog" aria-label="Note on this class" hidden>
   <div class="nph" id="noteHead"></div>
@@ -1308,7 +1333,7 @@ function paint() {
   if (!loaded) $('#gbar').hidden = true;
   $('#btnDesign').disabled = $('#btnAuto').disabled = !loaded;
   $('#btnUndo').disabled = !hist.length; $('#btnRedo').disabled = !fut.length;
-  ['mIcs', 'mPdf', 'mXlsx', 'mTex', 'mMoodle', 'mHtml', 'mJson', 'mRefresh', 'btnClear'].forEach(id => { $('#' + id).disabled = !loaded; });
+  ['mIcs', 'mPdf', 'mXlsx', 'mTex', 'mMoodle', 'mHtml', 'mJson', 'mRefresh', 'btnClear', 'mCarry'].forEach(id => { $('#' + id).disabled = !loaded; });
   placeCourseForm(loaded);
   paintAbout();
   if (!loaded) {
@@ -3076,6 +3101,97 @@ function download(name, blob) {
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 }
 function exportIcs() { const r = buildIcs(); download(fileBase() + '.ics', new Blob([r.text], {type: 'text/calendar'})); toast(`Calendar saved: ${r.classes} classes and ${r.general} calendar events.`); }
+/* carry a plan over (entry 50): another year's / semester's plan, its sessions matched to this one's.
+   Each class gets a key: by week, "<activity>|w<week>|<k-th that week>" (labs: "lab|<stream's place in
+   the week>|w<week>"); in order, "<activity>|<n-th>" (labs: "lab|<stream>|<n-th>"). A piece goes to the
+   class with its old class's key; the Assessment column goes week to week. */
+function sessionKeys(sched, how) {
+  const out = {}, cnt = {}, sIdx = Object.fromEntries(sched.streams.map((s, i) => [s.key, i]));
+  for (const s of sched.sessions) {
+    const base = (s.kind === 'lab' ? `lab|${sIdx[s.stream]}` : s.atype) + (how === 'week' ? `|w${s.week}` : '');
+    const k = cnt[base] || 0; cnt[base] = k + 1;
+    out[s.sid] = `${base}|${k}`;
+  }
+  return out;
+}
+function carryPlan(old, how) {
+  if (!old || !old.design || !old.place || !old.year || !old.sem) throw new Error('that is not a plan exported from this page');
+  if (!old.tt) throw new Error('that plan has no timetable in it');
+  const ocal = calOf(old);
+  if (!ocal) throw new Error(`this page has no ${old.year} Semester ${old.sem} calendar built in, so it cannot tell which classes that plan used`);
+  const oD = normaliseDesign(clone(old.design));
+  const oSched = buildSchedule(ocal, termMeetings(old.tt.meetings, old.sem), contentTypesOf(Object.assign({}, old, {design: oD})), oD.studyWeekLabs, oD.lead);
+  const nD = normaliseDesign(clone(old.design));
+  nD.lead = clone(S.design.lead || {});                 // which section leads is this timetable's business
+  const nSched = buildSchedule(calOf(S), termMeetings(S.tt.meetings, S.sem), contentTypesOf(Object.assign({}, S, {design: nD})), nD.studyWeekLabs, nD.lead);
+  const oKey = sessionKeys(oSched, how), nBy = {};
+  Object.entries(sessionKeys(nSched, how)).forEach(([sid, k]) => { nBy[k] = sid; });
+  const nAsst = new Set(nSched.weeks.filter(w => !w.brk).map(w => `asst:w${String(w.n).padStart(2, '0')}`));
+  const mapSid = sid => !sid ? null : sid.startsWith('asst:') ? (nAsst.has(sid) ? sid : null) : (nBy[oKey[sid]] || null);
+  const smap = Object.fromEntries(oSched.streams.map((s, i) => [s.key, (nSched.streams[i] || {}).key]));
+  const mapId = id => { const m = /^(.*)@([^@]+)$/.exec(id); return !m ? id : smap[m[2]] ? `${m[1]}@${smap[m[2]]}` : null; };
+  const oItems = new Map(buildItems(oD, oSched.streams).map(it => [it.id, it]));
+  const nItems = new Map(buildItems(nD, nSched.streams).map(it => [it.id, it]));
+  const place = {}, missed = [];
+  for (const [id, p] of Object.entries(old.place)) {
+    if (!oItems.has(id)) continue;                     // gone from that plan's own design already
+    const nid = mapId(id), sid = mapSid(p && p.sid);
+    if (nid && nItems.has(nid) && sid) place[nid] = Object.assign({}, p, {sid});
+    else missed.push(oItems.get(id).label + (nid && nItems.has(nid) ? '' : ' (no such lab stream now)'));
+  }
+  const notes = {};
+  Object.entries(old.notes || {}).forEach(([sid, n]) => { const to = mapSid(sid); if (to && n) notes[to] = n; });
+  const ties = (old.ties || []).map(tt => tt.map(mapId).filter(x => x && place[x]));
+  return {design: nD, place, notes, ties, missed, placed: Object.keys(place).length, total: Object.keys(place).length + missed.length,
+    from: `${old.course} ${old.year} Semester ${old.sem}`, sameCourse: old.course === S.course, streams: [oSched.streams.length, nSched.streams.length]};
+}
+function applyCarry(old) {
+  const how = ($('#carrydlg input[name=cHow]:checked') || {}).value || 'week', out = $('#cOut');
+  let r;
+  try { r = carryPlan(old, how); } catch (err) { out.hidden = false; out.className = 'cout bad'; out.textContent = 'Could not carry it over: ' + err.message + '.'; return; }
+  commit(st => { st.design = r.design; st.place = r.place; st.notes = r.notes; st.ties = r.ties; delete st.tiesBefore; st.tieMode = 'asis'; });
+  const n = Object.keys(r.notes).length;
+  out.hidden = false; out.className = 'cout' + (r.missed.length ? ' bad' : '');
+  out.innerHTML = `Carried over <b>${esc(r.from)}</b>${r.sameCourse ? '' : ' (another course)'}, ${how === 'week' ? 'by teaching week' : 'in order'}: `
+    + `<b>${r.placed}</b> of ${r.total} pieces placed${n ? `, ${n} note${n > 1 ? 's' : ''}` : ''}.`
+    + (r.missed.length ? `<br>Waiting in the store (no matching class this semester): ${esc(r.missed.join(', '))}. Auto-place can put them in free sessions.` : '')
+    + (r.streams[0] !== r.streams[1] ? `<br>That plan had ${r.streams[0]} lab stream${r.streams[0] === 1 ? '' : 's'}; this semester has ${r.streams[1]}.` : '')
+    + `<br>Undo (Ctrl+Z) puts the plan back as it was.`;
+  toast(`${r.placed} of ${r.total} pieces carried over from ${r.from}.`);
+}
+function savedPlans() {
+  const out = [];
+  try {
+    for (const k of Object.keys(localStorage)) {
+      const m = /^coursePlanner:([^:]+):(\d{4}):(\d)$/.exec(k);
+      if (!m || (m[1] === S.course && +m[2] === +S.year && +m[3] === +S.sem)) continue;
+      try { const st = JSON.parse(localStorage.getItem(k)); if (st && st.design && st.place) out.push({k, st}); } catch (e) { /* */ }
+    }
+  } catch (e) { /* */ }
+  return out.sort((a, b) => (b.st.course === S.course) - (a.st.course === S.course) || b.st.year - a.st.year || b.st.sem - a.st.sem);
+}
+function openCarry() {
+  if (!S || !S.tt) return;
+  const dlg = $('#carrydlg'), list = savedPlans();
+  $('#cSub').textContent = `into ${S.course} ${S.year} Semester ${S.sem}`;
+  $('#cOut').hidden = true;
+  $('#cFrom').innerHTML = list.map((x, i) => `<button type="button" class="btn" data-cfrom="${i}"><span><b>${esc(x.st.course)}</b> ${x.st.year} Semester ${x.st.sem}</span>`
+      + `<small>${Object.keys(x.st.place).length} pieces placed${x.st.saved ? ' \u00b7 saved ' + esc(dshort(x.st.saved.slice(0, 10))) + ' ' + x.st.saved.slice(0, 4) : ''}</small></button>`).join('')
+    + (list.length ? '' : `<p class="help">No other plan is saved in this browser. Open one exported as .json:</p>`)
+    + `<button type="button" class="btn" id="cFile"><span>A plan exported as .json\u2026</span><small>Export plan (.json) on the other year's page</small></button>`;
+  $$('#cFrom [data-cfrom]').forEach(b => b.onclick = () => applyCarry(clone(list[+b.dataset.cfrom].st)));
+  $('#cFile').onclick = () => $('#carryIn').click();
+  if (!dlg.open) dlg.showModal();
+}
+$('#carryIn').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  let st = null;
+  try { st = JSON.parse(await f.text()); } catch (err) { const out = $('#cOut'); out.hidden = false; out.className = 'cout bad'; out.textContent = `Could not read ${f.name}: it is not a .json plan.`; return; }
+  applyCarry(st);
+});
+$$('#carrydlg [data-cclose]').forEach(b => b.onclick = () => $('#carrydlg').close());
+$('#mCarry').onclick = () => { closePops(); openCarry(); };
 function exportJson() {
   const out = Object.assign({generator: 'zeit_course_scheduler course planner', exported: new Date().toISOString()}, clone(S));
   download(fileBase() + '_plan.json', new Blob([JSON.stringify(out, null, 2)], {type: 'application/json'}));

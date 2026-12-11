@@ -292,6 +292,11 @@ Tracks: `lec` (content sessions), one `lab:<Day>-<Section>` per lab stream,
 - Session ids and .ics UIDs are the same as the command line's, and the .ics
   calendar events are word for word the same. `tests/test_app_browser.py`
   checks this; keep it passing.
+- **Carry a plan over** (entry 50, `#mCarry`, `carryPlan`): another year's
+  or semester's plan (saved in this browser or a .json) replaces this
+  one's design and placements, each class matched by `sessionKeys` (by
+  teaching week or in order; lab streams by their place in the week). Needs
+  the old plan's calendar to be built into the page.
 - Plans are saved in the browser's localStorage per page origin, so the page
   from disk and the page from the helper keep separate plans. JSON export /
   import moves a plan between them.

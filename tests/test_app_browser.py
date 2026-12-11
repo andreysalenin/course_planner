@@ -41,6 +41,7 @@ cached timetable page, and checks that
   * find narrows the store and dims the rest of the grid,
   * a note on a class meeting shows on its date line and goes into the
     .ics (and the Moodle table when marked for students),
+  * a plan carries over from another year, by week or in order,
   * Clear plan and Clear everything (settings menu) do what they say, and
     the Import icon brings an exported plan back.
 """
@@ -778,6 +779,57 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as p:
     assert nt.evaluate(f"planner.state.notes['{sid}'].t") == "Guest lecture on FPGAs"
     nt.close()
     print("app OK         : a note on a class meeting: on its date line, in the .ics, in the Moodle table when marked, undoable, kept in JSON")
+    # carry a plan over (entry 50): a 2026 plan of the course (same timetable, 2026 calendar) saved in this
+    # browser is offered; by teaching week every piece that finds a class sits in the same week and the
+    # same k-th class of its kind, with its note and the design's titles; undo empties it again; in order
+    # places them all and keeps each lab stream's order; a year with no calendar here is refused
+    cy = browser.new_page(viewport={"width": 1600, "height": 900})
+    cy.on("pageerror", lambda e: errors.append(str(e)))
+    cy.goto(built.as_uri())
+    cy.wait_for_selector("#grid .ses")
+    slot_js = """(() => { const V = planner.view, S = planner.state, o = {};
+      for (const [id, p] of Object.entries(S.place)) { const s = V.sesById[p.sid];
+        o[id] = s.kind === 'asst' ? 'a' + s.week : [s.kind === 'lab' ? 'lab' + V.sched.streams.findIndex(x => x.key === s.stream) : s.atype, s.week,
+          V.sched.sessions.filter(q => q.week === s.week && (s.kind === 'lab' ? q.stream === s.stream : q.kind === 'content' && q.atype === s.atype)).indexOf(s)].join('|'); }
+      return o; })()"""
+    cy.evaluate("planner.commit(st => { st.year = 2026; st.place = {}; })")
+    cy.click("#btnAuto")
+    cy.wait_for_timeout(200)
+    cy.evaluate("""planner.commit(st => { const s = planner.view.sched.sessions.find(q => q.kind === 'content' && q.week === 4);
+      st.notes = {[s.sid]: {t: 'from 2026', pub: false}}; (st.design.units[0].titles = st.design.units[0].titles || [])[0] = 'Carried title'; })""")
+    old_slots, old_n = cy.evaluate(slot_js), cy.evaluate("Object.keys(planner.state.place).length")
+    old_json = cy.evaluate("JSON.stringify(planner.state)")
+    cy.evaluate("planner.commit(st => { st.year = 2027; st.place = {}; st.notes = {}; st.design.units[0].titles = []; })")
+    cy.click("#btnFile")
+    cy.click("#mCarry")
+    assert cy.is_visible("#carrydlg") and "2026 Semester 1" in cy.inner_text('#cFrom [data-cfrom="0"]')
+    cy.click('#cFrom [data-cfrom="0"]')
+    cy.wait_for_timeout(300)
+    new_slots = cy.evaluate(slot_js)
+    assert new_slots and all(old_slots[k] == v for k, v in new_slots.items()), (old_slots, new_slots)
+    assert f"of {old_n} pieces placed" in cy.inner_text("#cOut")
+    assert list(cy.evaluate("planner.state.notes").values()) == [{"t": "from 2026", "pub": False}]
+    assert cy.evaluate("planner.state.design.units[0].titles[0]") == "Carried title"
+    cy.click("#carrydlg [data-cclose]")
+    cy.keyboard.press("Control+z")
+    cy.wait_for_timeout(200)
+    assert cy.evaluate("Object.keys(planner.state.place).length") == 0
+    cy.click("#btnFile")
+    cy.click("#mCarry")
+    cy.check("#carrydlg input[value=order]")
+    cy.click('#cFrom [data-cfrom="0"]')
+    cy.wait_for_timeout(300)
+    assert cy.evaluate("Object.keys(planner.state.place).length") == old_n, cy.inner_text("#cOut")
+    assert cy.evaluate("""planner.view.sched.streams.every(st => { const V = planner.view, S = planner.state;
+      const xs = V.items.filter(it => it.kind === 'lab' && it.stream === st.key && S.place[it.id]).map(it => V.sesById[S.place[it.id].sid].date);
+      return xs.every((d, i) => !i || xs[i - 1] <= d); })""")
+    old_file = Path(tmp) / "plan_2025.json"
+    old_file.write_text(old_json.replace('"year":2026', '"year":2025'), encoding="utf-8")
+    cy.set_input_files("#carryIn", str(old_file))
+    cy.wait_for_timeout(300)
+    assert "no 2025 Semester 1 calendar" in cy.inner_text("#cOut")
+    cy.close()
+    print("app OK         : carry a plan over from another year: by week (same week and slot) or in order (all placed, labs in order); undoable")
 
     # settings: Clear plan empties the timetable (undo brings it back); Clear everything, after a
     # second click, forgets every saved course and plan and leaves no course open (light/dark stays)

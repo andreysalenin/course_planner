@@ -134,6 +134,41 @@ Remove a line when it is done; add what you leave unfinished.
 
 ## History
 
+### 2026-12-11 - 50 - Carry a plan over from another year (nice-to-have)
+- **Changed:** `app_template.html` (export/import menu item `#mCarry`;
+  `#carrydlg`, `#carryIn`; `sessionKeys`, `carryPlan`, `applyCarry`,
+  `savedPlans`, `openCarry`), `tests/test_app_browser.py`, `CLAUDE.md`.
+- **Behaviour:** Export and import > "Carry over another year's plan..."
+  opens a dialog. It lists the plans saved in this browser for other
+  years / semesters (this course first), or takes a plan exported as
+  .json. Choosing one replaces this plan's design and placements with that
+  plan's: the design comes over whole (units, titles, tutorials,
+  assessment kinds, labs, colours, groups, paint), except which section
+  leads a repeated activity (that stays this timetable's). Every placed
+  piece goes to the class that takes its old class's place:
+  - **By teaching week** (default): the k-th lecture (tutorial, ...) of
+    week n goes to the k-th lecture of week n; a lab to the same week of
+    the stream in the same place in the week (1st stream to 1st stream);
+    the Assessment column week to week. Keeps assessment weeks.
+  - **In order:** the n-th lecture goes to the n-th lecture, the n-th lab
+    of a stream to the n-th. Keeps the course flowing when holidays fall
+    elsewhere.
+  Pieces that find no class (a holiday this year, a missing stream) wait
+  in the store and are named in the dialog's result, with a pointer to
+  Auto-place. Notes (entry 49) and ties go with their classes. It is one
+  undo step. A plan from a year / semester whose calendar is not built
+  into the page is refused with that reason (it cannot tell the old
+  classes' weeks).
+- **Checked:** in Claude's workspace a 2026 Semester 1 plan was made from
+  the 2027 timetable with the 2026 calendar (the cache has no 2026
+  timetables): ZEIT3220 by week placed 76 of 79 (U3L7, U3L8, CST had their
+  2026 week-6 Thursday, a holiday in 2027), every one in the same week and
+  slot; in order 79 of 79. ZEIT2208: 45 of 47 by week (labs 2A, 2B), 47
+  of 47 in order, lab order kept in each stream. `tests/test_app_browser.py`
+  covers it.
+- Made overnight as a nice-to-have: drop it by reverting this entry's
+  commit. Nothing in the saved-plan shape changed.
+
 ### 2026-12-11 - 49 - A note on a class meeting (nice-to-have)
 - **Changed:** `app_template.html` (`S.notes`, `noteOf`, `noteHtml`,
   `notePen`, `#notepop` with `openNote` / `saveNote` / `closeNote`;
