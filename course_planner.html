@@ -167,6 +167,14 @@ details.sect>summary .n b{color:var(--ink);font-weight:700}
 .rows{display:flex;flex-direction:column;gap:.25rem}
 .rows .trow{display:flex;align-items:center;gap:.5rem;min-width:0}
 .rows .trow .tt{font-size:.78rem;color:var(--inkmid);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+/* titles typed in the store (entry 44): plain text until hovered or focused */
+.rows .trow input.tt,.grp-h input.ut{flex:1;min-width:0;font:inherit;font-size:.78rem;color:var(--inkmid);background:transparent;border:1px solid transparent;border-radius:5px;padding:.08rem .3rem;margin-left:-.3rem}
+.grp-h input.ut{flex:0 1 12rem;margin-left:.35rem;font-weight:400}
+.rows .trow input.tt::placeholder,.grp-h input.ut::placeholder{color:transparent}
+.rows .trow:hover input.tt,.grp-h:hover input.ut{border-color:var(--bandline)}
+.rows .trow:hover input.tt::placeholder,.grp-h:hover input.ut::placeholder,.rows .trow input.tt:focus::placeholder,.grp-h input.ut:focus::placeholder{color:var(--inksoft)}
+.rows .trow input.tt:focus,.grp-h input.ut:focus{outline:none;border-color:var(--focus);background:var(--bg);color:var(--ink)}
+.rows .trow .tt.inh{font-style:italic;color:var(--inksoft)}
 .rows .trow.placed .tt{opacity:.5}
 /* a store item: a tight square around its code */
 .tile{display:inline-grid;place-items:center;min-width:2.6rem;height:1.75rem;padding:0 .4rem;border-radius:5px;font-weight:700;font-size:.76rem;
@@ -482,6 +490,9 @@ dialog form{display:flex;flex-direction:column;max-height:92vh}
 .lts .tile.sk:hover{box-shadow:0 0 0 2px color-mix(in srgb,var(--c) 35%,transparent)}
 .lts .tile.skipped{text-decoration:line-through;opacity:.55;border-style:dashed;background:transparent}
 .lts .skipnote{font-size:.74rem;color:var(--inksoft);font-style:italic}
+/* a tutorial's title is its lecture's (entry 44): shown, greyed, not typed */
+.lts .inh{font-size:.78rem;color:var(--inksoft);font-style:italic;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;padding:.25rem 0}
+.lts .inh:empty::before{content:"title of " attr(data-of)}
 .lostdays{margin:.15rem 0 .45rem 2.4rem;font-size:.74rem;color:var(--inkmid);line-height:1.5;display:flex;flex-direction:column;gap:.45rem}
 .lostdays b{color:var(--ink)}
 .lostdays h4{margin:0 0 .15rem;font-size:.74rem;font-weight:700;color:var(--ink)}
@@ -545,7 +556,7 @@ body.dark .tile.grad,body.dark .chip.grad{border-color:transparent}
     <div id="t2"></div>
   </div>
   <div id="tools">
-    <button type="button" class="btn design" id="btnDesign" title="Units, lectures, tests, Gs, Qs, labs and colours" disabled>✦<span class="lg"> Design…</span></button>
+    <button type="button" class="btn design" id="btnDesign" title="Units, lectures, tests, Gs, Qs, labs and colours" disabled>Design…</button>
     <button type="button" class="btn" id="btnAuto" title="Put the unplaced lectures, reviews and labs into free sessions, in order" disabled><span class="lg">Auto-place</span><span class="sm">Auto</span></button>
     <span class="ibs"><button type="button" class="ib" id="btnUndo" title="Undo (Ctrl+Z)" aria-label="Undo" disabled><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button><button type="button" class="ib" id="btnRedo" title="Redo (Ctrl+Shift+Z)" aria-label="Redo" disabled><svg viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button></span>
     <span class="sp"></span>
@@ -614,7 +625,7 @@ body.dark .tile.grad,body.dark .chip.grad{border-color:transparent}
 
 <script>
 'use strict';
-const APP = {"calendars": {"2026-1": {"year": 2026, "semester": 1, "sessions": [{"session": "Semester 1 teaching period (S1)", "dates": "23 Feb - 5 Jun", "start": "2026-02-23", "end": "2026-06-05"}, {"session": "Mid-Semester break", "dates": "4 Apr - 19 Apr", "start": "2026-04-04", "end": "2026-04-19"}, {"session": "Study recess", "dates": "6 Jun - 12 Jun", "start": "2026-06-06", "end": "2026-06-12"}, {"session": "S1 Examinations (UG only)", "dates": "13 Jun - 20 Jun", "start": "2026-06-13", "end": "2026-06-20"}, {"session": "UNSW Conferral of Degrees Ceremony", "dates": "11 Sep", "start": null, "end": null}], "compensated": [{"event": "Military Training Day", "date": "2026-04-24", "comp_date": "2026-04-23"}, {"event": "Military Training Day", "date": "2026-05-08", "comp_date": "2026-05-06"}, {"event": "Reconciliation Day", "date": "2026-06-01", "comp_date": "2026-06-02"}, {"event": "Military Training Day", "date": "2026-09-18", "comp_date": "2026-09-16"}, {"event": "Military Training Day", "date": "2026-10-16", "comp_date": "2026-10-13"}], "noncompensated": [{"event": "Canberra Day", "date": "2026-03-09"}, {"event": "Good Friday", "date": "2026-04-03"}, {"event": "Easter Saturday", "date": "2026-04-04"}, {"event": "Easter Sunday", "date": "2026-04-05"}, {"event": "Easter Monday", "date": "2026-04-06"}, {"event": "ANZAC Day", "date": "2026-04-25"}, {"event": "ANZAC Day Public Holiday", "date": "2026-04-27"}, {"event": "King's Birthday", "date": "2026-06-08"}, {"event": "Military Training Day", "date": "2026-08-14"}, {"event": "Labour Day", "date": "2026-10-05"}, {"event": "Miltiary Training Day", "date": "2026-10-15"}], "warnings": [], "teaching_start": "2026-02-23", "teaching_end": "2026-06-05", "break_start": "2026-04-04", "break_end": "2026-04-19", "source": "https://www.unsw.edu.au/student/managing-your-studies/key-dates/academic-calendar"}, "2026-2": {"year": 2026, "semester": 2, "sessions": [{"session": "Semester 2 teaching period (S2)", "dates": "13 Jul - 23 Oct", "start": "2026-07-13", "end": "2026-10-23"}, {"session": "UNSW Canberra - ADFA Open Day", "dates": "15 Aug", "start": null, "end": null}, {"session": "Mid-semester break", "dates": "22 Aug - 6 Sep", "start": "2026-08-22", "end": "2026-09-06"}, {"session": "Study recess", "dates": "24 Oct - 30 Oct", "start": "2026-10-24", "end": "2026-10-30"}, {"session": "S2 examinations (UG only)", "dates": "31 Oct - 7 Nov", "start": "2026-10-31", "end": "2026-11-07"}, {"session": "UNSW Conferral of Degrees Ceremony", "dates": "9 Dec", "start": null, "end": null}], "compensated": [{"event": "Military Training Day", "date": "2026-04-24", "comp_date": "2026-04-23"}, {"event": "Military Training Day", "date": "2026-05-08", "comp_date": "2026-05-06"}, {"event": "Reconciliation Day", "date": "2026-06-01", "comp_date": "2026-06-02"}, {"event": "Military Training Day", "date": "2026-09-18", "comp_date": "2026-09-16"}, {"event": "Military Training Day", "date": "2026-10-16", "comp_date": "2026-10-13"}], "noncompensated": [{"event": "Canberra Day", "date": "2026-03-09"}, {"event": "Good Friday", "date": "2026-04-03"}, {"event": "Easter Saturday", "date": "2026-04-04"}, {"event": "Easter Sunday", "date": "2026-04-05"}, {"event": "Easter Monday", "date": "2026-04-06"}, {"event": "ANZAC Day", "date": "2026-04-25"}, {"event": "ANZAC Day Public Holiday", "date": "2026-04-27"}, {"event": "King's Birthday", "date": "2026-06-08"}, {"event": "Military Training Day", "date": "2026-08-14"}, {"event": "Labour Day", "date": "2026-10-05"}, {"event": "Miltiary Training Day", "date": "2026-10-15"}], "warnings": [], "teaching_start": "2026-07-13", "teaching_end": "2026-10-23", "break_start": "2026-08-22", "break_end": "2026-09-06", "source": "https://www.unsw.edu.au/student/managing-your-studies/key-dates/academic-calendar"}, "2027-1": {"year": 2027, "semester": 1, "sessions": [{"session": "Semester 1 teaching period (S1)", "dates": "22 Feb - 4 Jun", "start": "2027-02-22", "end": "2027-06-04"}, {"session": "Mid-Semester break", "dates": "3 Apr - 18 Apr", "start": "2027-04-03", "end": "2027-04-18"}, {"session": "Study recess", "dates": "5 Jun - 11 Jun", "start": "2027-06-05", "end": "2027-06-11"}, {"session": "S1 Examinations (UG only)", "dates": "12 Jun - 19 Jun", "start": "2027-06-12", "end": "2027-06-19"}, {"session": "UNSW Conferral of Degrees Ceremony", "dates": "10 Sep", "start": null, "end": null}], "compensated": [{"event": "Easter Monday", "date": "2027-03-29", "comp_date": "2027-04-01"}, {"event": "Military Training Day", "date": "2027-05-07", "comp_date": "2027-05-05"}, {"event": "Reconciliation Day", "date": "2027-05-31", "comp_date": "2027-06-01"}, {"event": "Military Training Day", "date": "2027-09-17", "comp_date": "2027-09-15"}, {"event": "Military Training Day", "date": "2027-10-15", "comp_date": "2027-10-19"}], "noncompensated": [{"event": "Canberra Day", "date": "2027-03-08"}, {"event": "Good Friday", "date": "2027-03-26"}, {"event": "Easter Saturday", "date": "2027-03-27"}, {"event": "Easter Sunday", "date": "2027-03-28"}, {"event": "Military Training Day", "date": "2027-04-23"}, {"event": "ANZAC Day", "date": "2027-04-25"}, {"event": "ANZAC Day Public Holiday", "date": "2027-04-26"}, {"event": "King's Birthday", "date": "2027-06-14"}, {"event": "Labour Day", "date": "2027-10-04"}, {"event": "Military Training Day", "date": "2027-10-14"}], "warnings": [], "teaching_start": "2027-02-22", "teaching_end": "2027-06-04", "break_start": "2027-04-03", "break_end": "2027-04-18", "source": "https://www.unsw.edu.au/student/managing-your-studies/key-dates/academic-calendar"}, "2027-2": {"year": 2027, "semester": 2, "sessions": [{"session": "Semester 2 teaching period (S2)", "dates": "12 Jul - 22 Oct", "start": "2027-07-12", "end": "2027-10-22"}, {"session": "Mid-semester break", "dates": "21 Aug - 5 Sep", "start": "2027-08-21", "end": "2027-09-05"}, {"session": "UNSW Canberra - ADFA Open Day", "dates": "18 Sep", "start": null, "end": null}, {"session": "Study recess", "dates": "23 Oct - 29 Oct", "start": "2027-10-23", "end": "2027-10-29"}, {"session": "S2 examinations (UG only)", "dates": "30 Oct - 6 Nov", "start": "2027-10-30", "end": "2027-11-06"}, {"session": "UNSW Conferral of Degrees Ceremony", "dates": "8 Dec", "start": null, "end": null}, {"session": "ADFA Graduation Parade Day", "dates": "9 Dec", "start": null, "end": null}], "compensated": [{"event": "Easter Monday", "date": "2027-03-29", "comp_date": "2027-04-01"}, {"event": "Military Training Day", "date": "2027-05-07", "comp_date": "2027-05-05"}, {"event": "Reconciliation Day", "date": "2027-05-31", "comp_date": "2027-06-01"}, {"event": "Military Training Day", "date": "2027-09-17", "comp_date": "2027-09-15"}, {"event": "Military Training Day", "date": "2027-10-15", "comp_date": "2027-10-19"}], "noncompensated": [{"event": "Canberra Day", "date": "2027-03-08"}, {"event": "Good Friday", "date": "2027-03-26"}, {"event": "Easter Saturday", "date": "2027-03-27"}, {"event": "Easter Sunday", "date": "2027-03-28"}, {"event": "Military Training Day", "date": "2027-04-23"}, {"event": "ANZAC Day", "date": "2027-04-25"}, {"event": "ANZAC Day Public Holiday", "date": "2027-04-26"}, {"event": "King's Birthday", "date": "2027-06-14"}, {"event": "Labour Day", "date": "2027-10-04"}, {"event": "Military Training Day", "date": "2027-10-14"}], "warnings": [], "teaching_start": "2027-07-12", "teaching_end": "2027-10-22", "break_start": "2027-08-21", "break_end": "2027-09-05", "source": "https://www.unsw.edu.au/student/managing-your-studies/key-dates/academic-calendar"}}, "calendarFetched": "2026-12-08T14:21:10", "calendarUrl": "https://www.unsw.edu.au/student/managing-your-studies/key-dates/academic-calendar", "built": "2026-12-11T00:22:19", "helperPort": 8765, "presets": {"ZEIT3220": {"useUnits": true, "unitCount": 5, "units": [{"n": 1, "title": "", "colour": "#0072B2", "count": 8, "titles": [], "review": true}, {"n": 2, "title": "", "colour": "#D55E00", "count": 8, "titles": [], "review": false}, {"n": 3, "title": "", "colour": "#009E73", "count": 8, "titles": [], "review": true}, {"n": 4, "title": "", "colour": "#CC79A7", "count": 8, "titles": [], "review": true}, {"n": 5, "title": "", "colour": "#E69F00", "count": 8, "titles": [], "review": true}], "flat": {"count": 12, "colour": "#0072B2", "titles": []}, "perSession": 2, "reviewLabel": "REVIEW {n}", "kinds": {"ct": {"count": 0, "min": 50, "colour": "#C0392B"}, "tht": {"count": 0, "colour": "#E69F00"}, "g": {"count": 12, "min": 20, "colour": "#708090", "pos": "start", "spread": true}, "q": {"count": 0, "min": 10, "colour": "#00A5A5", "pos": "any", "spread": false}}, "labs": ["QUCS", "1A", "1B", "1C", "1C", "CST", "2A", "2B", "2C", "2C"], "labColour": "#8C564B", "studyWeekLabs": false, "labsInStep": true, "custom": [{"id": "X1", "label": "INTRO", "min": 20, "colour": "#6B6B6B", "pos": "start", "auto": "first"}, {"id": "X2", "label": "CLOSE", "min": 20, "colour": "#6B6B6B", "pos": "end", "auto": "none"}, {"id": "X3", "label": "CEA", "min": null, "colour": "#6B6B6B", "pos": "any", "auto": "after"}], "groups": [{"id": "GR1", "auto": "none", "members": [{"id": "U5L7", "min": 30, "rest": false}, {"id": "U5L8", "min": 30, "rest": false}, {"id": "R5", "min": 50, "rest": false}]}, {"id": "GR2", "auto": "none", "members": [{"id": "U2L2", "min": null, "rest": false}, {"id": "U2L3", "min": null, "rest": false}, {"id": "U2L4", "min": null, "rest": false}]}, {"id": "GR3", "auto": "last", "members": [{"id": "G11", "min": null, "rest": false}, {"id": "G12", "min": null, "rest": true}, {"id": "X2", "min": null, "rest": false}]}], "contentTypes": ["lecture"]}, "ZEIT2208": {"useUnits": true, "unitCount": 4, "units": [{"n": 1, "title": "", "colour": "#0072B2", "count": 4, "titles": [], "review": true}, {"n": 2, "title": "", "colour": "#D55E00", "count": 5, "titles": [], "review": true}, {"n": 3, "title": "", "colour": "#009E73", "count": 5, "titles": [], "review": true}, {"n": 4, "title": "", "colour": "#CC79A7", "count": 4, "titles": [], "review": true}], "flat": {"count": 12, "colour": "#0072B2", "titles": []}, "perSession": 1, "reviewLabel": "U{n} REVIEW", "kinds": {"ct": {"count": 0, "min": 50, "colour": "#C0392B"}, "tht": {"count": 0, "colour": "#E69F00"}, "g": {"count": 3, "min": 20, "colour": "#708090", "pos": "any", "spread": false}, "q": {"count": 0, "min": 10, "colour": "#00A5A5", "pos": "any", "spread": false}}, "labs": ["1A", "1B", "1C", "DEMO1", "2A", "2B", "2C", "DEMO2", "3A", "3B", "3C", "DEMO3"], "labColour": "#8C564B", "studyWeekLabs": true, "labsInStep": true, "custom": [], "groups": [{"id": "GR1", "auto": "none", "members": [{"id": "R1", "min": null, "rest": false}, {"id": "G1", "min": null, "rest": false}]}, {"id": "GR2", "auto": "none", "members": [{"id": "R2", "min": null, "rest": false}, {"id": "G2", "min": null, "rest": false}]}, {"id": "GR3", "auto": "none", "members": [{"id": "R3", "min": null, "rest": false}, {"id": "G3", "min": null, "rest": false}]}], "contentTypes": ["lecture", "tutorial"]}}, "initial": null, "plan": null, "timetableUrl": "https://timetable.unsw.edu.au/{year}/{course}.html"};
+const APP = {"calendars": {"2026-1": {"year": 2026, "semester": 1, "sessions": [{"session": "Semester 1 teaching period (S1)", "dates": "23 Feb - 5 Jun", "start": "2026-02-23", "end": "2026-06-05"}, {"session": "Mid-Semester break", "dates": "4 Apr - 19 Apr", "start": "2026-04-04", "end": "2026-04-19"}, {"session": "Study recess", "dates": "6 Jun - 12 Jun", "start": "2026-06-06", "end": "2026-06-12"}, {"session": "S1 Examinations (UG only)", "dates": "13 Jun - 20 Jun", "start": "2026-06-13", "end": "2026-06-20"}, {"session": "UNSW Conferral of Degrees Ceremony", "dates": "11 Sep", "start": null, "end": null}], "compensated": [{"event": "Military Training Day", "date": "2026-04-24", "comp_date": "2026-04-23"}, {"event": "Military Training Day", "date": "2026-05-08", "comp_date": "2026-05-06"}, {"event": "Reconciliation Day", "date": "2026-06-01", "comp_date": "2026-06-02"}, {"event": "Military Training Day", "date": "2026-09-18", "comp_date": "2026-09-16"}, {"event": "Military Training Day", "date": "2026-10-16", "comp_date": "2026-10-13"}], "noncompensated": [{"event": "Canberra Day", "date": "2026-03-09"}, {"event": "Good Friday", "date": "2026-04-03"}, {"event": "Easter Saturday", "date": "2026-04-04"}, {"event": "Easter Sunday", "date": "2026-04-05"}, {"event": "Easter Monday", "date": "2026-04-06"}, {"event": "ANZAC Day", "date": "2026-04-25"}, {"event": "ANZAC Day Public Holiday", "date": "2026-04-27"}, {"event": "King's Birthday", "date": "2026-06-08"}, {"event": "Military Training Day", "date": "2026-08-14"}, {"event": "Labour Day", "date": "2026-10-05"}, {"event": "Miltiary Training Day", "date": "2026-10-15"}], "warnings": [], "teaching_start": "2026-02-23", "teaching_end": "2026-06-05", "break_start": "2026-04-04", "break_end": "2026-04-19", "source": "https://www.unsw.edu.au/student/managing-your-studies/key-dates/academic-calendar"}, "2026-2": {"year": 2026, "semester": 2, "sessions": [{"session": "Semester 2 teaching period (S2)", "dates": "13 Jul - 23 Oct", "start": "2026-07-13", "end": "2026-10-23"}, {"session": "UNSW Canberra - ADFA Open Day", "dates": "15 Aug", "start": null, "end": null}, {"session": "Mid-semester break", "dates": "22 Aug - 6 Sep", "start": "2026-08-22", "end": "2026-09-06"}, {"session": "Study recess", "dates": "24 Oct - 30 Oct", "start": "2026-10-24", "end": "2026-10-30"}, {"session": "S2 examinations (UG only)", "dates": "31 Oct - 7 Nov", "start": "2026-10-31", "end": "2026-11-07"}, {"session": "UNSW Conferral of Degrees Ceremony", "dates": "9 Dec", "start": null, "end": null}], "compensated": [{"event": "Military Training Day", "date": "2026-04-24", "comp_date": "2026-04-23"}, {"event": "Military Training Day", "date": "2026-05-08", "comp_date": "2026-05-06"}, {"event": "Reconciliation Day", "date": "2026-06-01", "comp_date": "2026-06-02"}, {"event": "Military Training Day", "date": "2026-09-18", "comp_date": "2026-09-16"}, {"event": "Military Training Day", "date": "2026-10-16", "comp_date": "2026-10-13"}], "noncompensated": [{"event": "Canberra Day", "date": "2026-03-09"}, {"event": "Good Friday", "date": "2026-04-03"}, {"event": "Easter Saturday", "date": "2026-04-04"}, {"event": "Easter Sunday", "date": "2026-04-05"}, {"event": "Easter Monday", "date": "2026-04-06"}, {"event": "ANZAC Day", "date": "2026-04-25"}, {"event": "ANZAC Day Public Holiday", "date": "2026-04-27"}, {"event": "King's Birthday", "date": "2026-06-08"}, {"event": "Military Training Day", "date": "2026-08-14"}, {"event": "Labour Day", "date": "2026-10-05"}, {"event": "Miltiary Training Day", "date": "2026-10-15"}], "warnings": [], "teaching_start": "2026-07-13", "teaching_end": "2026-10-23", "break_start": "2026-08-22", "break_end": "2026-09-06", "source": "https://www.unsw.edu.au/student/managing-your-studies/key-dates/academic-calendar"}, "2027-1": {"year": 2027, "semester": 1, "sessions": [{"session": "Semester 1 teaching period (S1)", "dates": "22 Feb - 4 Jun", "start": "2027-02-22", "end": "2027-06-04"}, {"session": "Mid-Semester break", "dates": "3 Apr - 18 Apr", "start": "2027-04-03", "end": "2027-04-18"}, {"session": "Study recess", "dates": "5 Jun - 11 Jun", "start": "2027-06-05", "end": "2027-06-11"}, {"session": "S1 Examinations (UG only)", "dates": "12 Jun - 19 Jun", "start": "2027-06-12", "end": "2027-06-19"}, {"session": "UNSW Conferral of Degrees Ceremony", "dates": "10 Sep", "start": null, "end": null}], "compensated": [{"event": "Easter Monday", "date": "2027-03-29", "comp_date": "2027-04-01"}, {"event": "Military Training Day", "date": "2027-05-07", "comp_date": "2027-05-05"}, {"event": "Reconciliation Day", "date": "2027-05-31", "comp_date": "2027-06-01"}, {"event": "Military Training Day", "date": "2027-09-17", "comp_date": "2027-09-15"}, {"event": "Military Training Day", "date": "2027-10-15", "comp_date": "2027-10-19"}], "noncompensated": [{"event": "Canberra Day", "date": "2027-03-08"}, {"event": "Good Friday", "date": "2027-03-26"}, {"event": "Easter Saturday", "date": "2027-03-27"}, {"event": "Easter Sunday", "date": "2027-03-28"}, {"event": "Military Training Day", "date": "2027-04-23"}, {"event": "ANZAC Day", "date": "2027-04-25"}, {"event": "ANZAC Day Public Holiday", "date": "2027-04-26"}, {"event": "King's Birthday", "date": "2027-06-14"}, {"event": "Labour Day", "date": "2027-10-04"}, {"event": "Military Training Day", "date": "2027-10-14"}], "warnings": [], "teaching_start": "2027-02-22", "teaching_end": "2027-06-04", "break_start": "2027-04-03", "break_end": "2027-04-18", "source": "https://www.unsw.edu.au/student/managing-your-studies/key-dates/academic-calendar"}, "2027-2": {"year": 2027, "semester": 2, "sessions": [{"session": "Semester 2 teaching period (S2)", "dates": "12 Jul - 22 Oct", "start": "2027-07-12", "end": "2027-10-22"}, {"session": "Mid-semester break", "dates": "21 Aug - 5 Sep", "start": "2027-08-21", "end": "2027-09-05"}, {"session": "UNSW Canberra - ADFA Open Day", "dates": "18 Sep", "start": null, "end": null}, {"session": "Study recess", "dates": "23 Oct - 29 Oct", "start": "2027-10-23", "end": "2027-10-29"}, {"session": "S2 examinations (UG only)", "dates": "30 Oct - 6 Nov", "start": "2027-10-30", "end": "2027-11-06"}, {"session": "UNSW Conferral of Degrees Ceremony", "dates": "8 Dec", "start": null, "end": null}, {"session": "ADFA Graduation Parade Day", "dates": "9 Dec", "start": null, "end": null}], "compensated": [{"event": "Easter Monday", "date": "2027-03-29", "comp_date": "2027-04-01"}, {"event": "Military Training Day", "date": "2027-05-07", "comp_date": "2027-05-05"}, {"event": "Reconciliation Day", "date": "2027-05-31", "comp_date": "2027-06-01"}, {"event": "Military Training Day", "date": "2027-09-17", "comp_date": "2027-09-15"}, {"event": "Military Training Day", "date": "2027-10-15", "comp_date": "2027-10-19"}], "noncompensated": [{"event": "Canberra Day", "date": "2027-03-08"}, {"event": "Good Friday", "date": "2027-03-26"}, {"event": "Easter Saturday", "date": "2027-03-27"}, {"event": "Easter Sunday", "date": "2027-03-28"}, {"event": "Military Training Day", "date": "2027-04-23"}, {"event": "ANZAC Day", "date": "2027-04-25"}, {"event": "ANZAC Day Public Holiday", "date": "2027-04-26"}, {"event": "King's Birthday", "date": "2027-06-14"}, {"event": "Labour Day", "date": "2027-10-04"}, {"event": "Military Training Day", "date": "2027-10-14"}], "warnings": [], "teaching_start": "2027-07-12", "teaching_end": "2027-10-22", "break_start": "2027-08-21", "break_end": "2027-09-05", "source": "https://www.unsw.edu.au/student/managing-your-studies/key-dates/academic-calendar"}}, "calendarFetched": "2026-12-08T14:21:10", "calendarUrl": "https://www.unsw.edu.au/student/managing-your-studies/key-dates/academic-calendar", "built": "2026-12-11T00:51:25", "helperPort": 8765, "presets": {"ZEIT3220": {"useUnits": true, "unitCount": 5, "units": [{"n": 1, "title": "", "colour": "#0072B2", "count": 8, "titles": [], "review": true}, {"n": 2, "title": "", "colour": "#D55E00", "count": 8, "titles": [], "review": false}, {"n": 3, "title": "", "colour": "#009E73", "count": 8, "titles": [], "review": true}, {"n": 4, "title": "", "colour": "#CC79A7", "count": 8, "titles": [], "review": true}, {"n": 5, "title": "", "colour": "#E69F00", "count": 8, "titles": [], "review": true}], "flat": {"count": 12, "colour": "#0072B2", "titles": []}, "perSession": 2, "reviewLabel": "REVIEW {n}", "kinds": {"ct": {"count": 0, "min": 50, "colour": "#C0392B"}, "tht": {"count": 0, "colour": "#E69F00"}, "g": {"count": 12, "min": 20, "colour": "#708090", "pos": "start", "spread": true}, "q": {"count": 0, "min": 10, "colour": "#00A5A5", "pos": "any", "spread": false}}, "labs": ["QUCS", "1A", "1B", "1C", "1C", "CST", "2A", "2B", "2C", "2C"], "labColour": "#8C564B", "studyWeekLabs": false, "labsInStep": true, "custom": [{"id": "X1", "label": "INTRO", "min": 20, "colour": "#6B6B6B", "pos": "start", "auto": "first"}, {"id": "X2", "label": "CLOSE", "min": 20, "colour": "#6B6B6B", "pos": "end", "auto": "none"}, {"id": "X3", "label": "CEA", "min": null, "colour": "#6B6B6B", "pos": "any", "auto": "after"}], "groups": [{"id": "GR1", "auto": "none", "members": [{"id": "U5L7", "min": 30, "rest": false}, {"id": "U5L8", "min": 30, "rest": false}, {"id": "R5", "min": 50, "rest": false}]}, {"id": "GR2", "auto": "none", "members": [{"id": "U2L2", "min": null, "rest": false}, {"id": "U2L3", "min": null, "rest": false}, {"id": "U2L4", "min": null, "rest": false}]}, {"id": "GR3", "auto": "last", "members": [{"id": "G11", "min": null, "rest": false}, {"id": "G12", "min": null, "rest": true}, {"id": "X2", "min": null, "rest": false}]}], "contentTypes": ["lecture"]}, "ZEIT2208": {"useUnits": true, "unitCount": 4, "units": [{"n": 1, "title": "", "colour": "#0072B2", "count": 4, "titles": [], "review": true}, {"n": 2, "title": "", "colour": "#D55E00", "count": 5, "titles": [], "review": true}, {"n": 3, "title": "", "colour": "#009E73", "count": 5, "titles": [], "review": true}, {"n": 4, "title": "", "colour": "#CC79A7", "count": 4, "titles": [], "review": true}], "flat": {"count": 12, "colour": "#0072B2", "titles": []}, "perSession": 1, "reviewLabel": "U{n} REVIEW", "kinds": {"ct": {"count": 0, "min": 50, "colour": "#C0392B"}, "tht": {"count": 0, "colour": "#E69F00"}, "g": {"count": 3, "min": 20, "colour": "#708090", "pos": "any", "spread": false}, "q": {"count": 0, "min": 10, "colour": "#00A5A5", "pos": "any", "spread": false}}, "labs": ["1A", "1B", "1C", "DEMO1", "2A", "2B", "2C", "DEMO2", "3A", "3B", "3C", "DEMO3"], "labColour": "#8C564B", "studyWeekLabs": true, "labsInStep": true, "custom": [], "groups": [{"id": "GR1", "auto": "none", "members": [{"id": "R1", "min": null, "rest": false}, {"id": "G1", "min": null, "rest": false}]}, {"id": "GR2", "auto": "none", "members": [{"id": "R2", "min": null, "rest": false}, {"id": "G2", "min": null, "rest": false}]}, {"id": "GR3", "auto": "none", "members": [{"id": "R3", "min": null, "rest": false}, {"id": "G3", "min": null, "rest": false}]}], "contentTypes": ["lecture", "tutorial"]}}, "initial": null, "plan": null, "timetableUrl": "https://timetable.unsw.edu.au/{year}/{course}.html"};
 
 /* =====================================================================
    Small helpers
@@ -909,8 +920,10 @@ function normaliseDesign(D) {
   const d = defaultDesign();
   for (const k in d) if (D[k] == null) D[k] = clone(d[k]);
   // tutorials: a number per unit (U1T1 ...) or one list (T1 ...); numbers can be skipped
-  (D.units || []).forEach(u => { if (u.tutCount == null) u.tutCount = 0; u.tutSkip = u.tutSkip || []; u.tutTitles = u.tutTitles || {}; });
-  D.flatTut = Object.assign({count: 0, skip: [], titles: {}, colour: (D.flat && D.flat.colour) || PALETTE[0]}, D.flatTut || {});
+  // (tutorials had titles of their own until entry 44; they take their lecture's now, so those go)
+  (D.units || []).forEach(u => { if (u.tutCount == null) u.tutCount = 0; u.tutSkip = u.tutSkip || []; delete u.tutTitles; });
+  D.flatTut = Object.assign({count: 0, skip: [], colour: (D.flat && D.flat.colour) || PALETTE[0]}, D.flatTut || {});
+  delete D.flatTut.titles;
   D.kinds = D.kinds || {};
   for (const k of ['ct', 'tht', 'g', 'q']) D.kinds[k] = Object.assign({}, d.kinds[k], k === 'g' || k === 'q' ? {pos: 'any', spread: false} : {}, D.kinds[k] || {});
   D.custom = (D.custom || []).map(c => Object.assign({pos: 'any', auto: 'none'}, c));
@@ -964,12 +977,13 @@ function buildItems(D, streams) {
     D.units.slice(0, D.unitCount).forEach(u => {
       for (let l = 1; l <= u.count; l++) out.push({id: `U${u.n}L${l}`, kind: 'lec', label: `U${u.n}L${l}`, title: (u.titles || [])[l - 1] || '', unit: u.n, colour: unitCol(u.n), flex: true});
       if (u.review) out.push({id: `R${u.n}`, kind: 'rev', label: (D.reviewLabel || 'REVIEW {n}').replace('{n}', u.n), title: u.title ? `Review: ${u.title}` : '', unit: u.n, colour: unitCol(u.n), flex: true});
-      tutNumbers(u.tutCount || 0, u.tutSkip).forEach(k => out.push({id: `U${u.n}T${k}`, kind: 'tut', label: `U${u.n}T${k}`, title: (u.tutTitles || {})[k] || '', unit: u.n, colour: unitCol(u.n), flex: true}));
+      // a tutorial has no title of its own: it is the topic of the lecture with its number (entry 44)
+      tutNumbers(u.tutCount || 0, u.tutSkip).forEach(k => out.push({id: `U${u.n}T${k}`, kind: 'tut', label: `U${u.n}T${k}`, title: (u.titles || [])[k - 1] || '', unit: u.n, colour: unitCol(u.n), flex: true}));
     });
   } else {
     for (let l = 1; l <= D.flat.count; l++) out.push({id: `L${l}`, kind: 'lec', label: `L${l}`, title: (D.flat.titles || [])[l - 1] || '', colour: D.flat.colour, flex: true});
     const ft = D.flatTut || {count: 0};
-    tutNumbers(ft.count || 0, ft.skip).forEach(k => out.push({id: `T${k}`, kind: 'tut', label: `T${k}`, title: (ft.titles || {})[k] || '', colour: ft.colour || D.flat.colour, flex: true}));
+    tutNumbers(ft.count || 0, ft.skip).forEach(k => out.push({id: `T${k}`, kind: 'tut', label: `T${k}`, title: (D.flat.titles || [])[k - 1] || '', colour: ft.colour || D.flat.colour, flex: true}));
   }
   const K = D.kinds;
   for (let i = 1; i <= K.ct.count; i++) out.push({id: `CT${i}`, kind: 'ct', label: `CT${i}`, title: `Class test ${i}`, colour: K.ct.colour, fixed: +K.ct.min || null});
@@ -1562,13 +1576,20 @@ function tile(it) {
   const tip = `${it.label}${it.title ? ' · ' + it.title : ''}${g ? ' · moves with ' + g.members.filter(m => m.id !== it.id).map(m => V.byId[m.id].label).join(', ') : ''}${s ? ' · placed: ' + (s.kind === 'asst' ? 'week ' + s.week : dshort(s.date) + ' ' + s.start) + ' (click to show)' : ' · in the store'}`;
   return `<span class="tile${where ? ' placed' : ''}${g ? ' ingroup' : ''}${gradCls(it)}" draggable="true" data-id="${esc(it.id)}" style="${colVars(it)}" title="${esc(tip)}">${esc(it.label)}</span>`;
 }
-function group(title, list, colour, sub) {
+/* the store's rows: a lecture's (or an item of one's own) title can be typed beside its tile; a tutorial
+   shows its lecture's, a review its unit's (entry 44) */
+const STORE_TYPED = new Set(['lec', 'x']);
+function titleCell(it) {
+  if (STORE_TYPED.has(it.kind)) return `<input type="text" class="tt" data-stitle="${esc(it.id)}" value="${esc(it.title || '')}" placeholder="title" aria-label="Title of ${esc(it.label)}" spellcheck="false">`;
+  return `<span class="tt inh">${esc(it.title || '')}</span>`;
+}
+function group(title, list, colour, sub, head) {
   if (!list.length) return '';
-  const left = list.filter(it => !placedIn(it.id)).length, withTitles = list.some(it => it.title && it.kind === 'lec');
+  const left = list.filter(it => !placedIn(it.id)).length, withTitles = list.some(it => STORE_TYPED.has(it.kind) || (it.title && it.kind === 'tut'));
   const body = withTitles
-    ? `<div class="rows">${list.map(it => `<div class="trow${placedIn(it.id) ? ' placed' : ''}">${tile(it)}<span class="tt">${esc(it.title)}</span></div>`).join('')}</div>`
+    ? `<div class="rows">${list.map(it => `<div class="trow${placedIn(it.id) ? ' placed' : ''}">${tile(it)}${titleCell(it)}</div>`).join('')}</div>`
     : `<div class="tiles">${list.map(tile).join('')}</div>`;
-  return `<div class="grp${left ? '' : ' done'}"><div class="grp-h">${colour ? `<i style="--c:${colour}"></i>` : ''}${esc(title)}${sub ? `<span class="t">${esc(sub)}</span>` : ''}<span class="n">${left ? left + ' left' : 'all placed'}</span></div>${body}</div>`;
+  return `<div class="grp${left ? '' : ' done'}"><div class="grp-h">${colour ? `<i style="--c:${colour}"></i>` : ''}${esc(title)}${head || (sub ? `<span class="t">${esc(sub)}</span>` : '')}<span class="n">${left ? left + ' left' : 'all placed'}</span></div>${body}</div>`;
 }
 /* a folding section of the store; which ones are folded is remembered */
 const UI = (() => { try { return JSON.parse(localStorage.getItem(STORE_KEY('ui')) || '{}'); } catch (e) { return {}; } })();
@@ -1581,7 +1602,8 @@ function paintStore() {
   const D = S.design, by = k => V.items.filter(it => it.kind === k), h = [];
   const lec = by('lec'), rev = by('rev');
   let body = '';
-  if (D.useUnits) D.units.slice(0, D.unitCount).forEach(u => { body += group(`Unit ${u.n}`, V.items.filter(it => it.unit === u.n), u.colour, u.title); });
+  if (D.useUnits) D.units.slice(0, D.unitCount).forEach((u, i) => { body += group(`Unit ${u.n}`, V.items.filter(it => it.unit === u.n), u.colour, u.title,
+    `<input type="text" class="ut" data-sutitle="${i}" value="${esc(u.title || '')}" placeholder="unit title" aria-label="Title of unit ${u.n}" spellcheck="false">`); });
   else body += group('Lectures', lec, D.flat.colour) + group('Tutorials', by('tut'), (D.flatTut || {}).colour || D.flat.colour);
   if (!lec.length && !rev.length) body += `<div class="empty">No lectures yet: open Design… to set the units and lectures.</div>`;
   const tut = by('tut');
@@ -1607,6 +1629,40 @@ function paintStore() {
     UI.closed = [...c]; saveUi();
   }));
 }
+// typed in the store: saved on Enter or on leaving the field (Esc puts it back); Tab goes on to the next one
+function setStoreTitle(el) {
+  const v = el.value.trim();
+  if (el.dataset.sutitle != null) {
+    const u = S.design.units[+el.dataset.sutitle];
+    if (!u || (u.title || '') === v) return false;
+    commit(st => { st.design.units[+el.dataset.sutitle].title = v; });
+    return true;
+  }
+  const id = el.dataset.stitle, it = V.byId[id];
+  if (!it || (it.title || '') === v) return false;
+  commit(st => {
+    const D = st.design, m = /^U(\d+)L(\d+)$/.exec(id), f = /^L(\d+)$/.exec(id);
+    if (m) { const u = D.units.find(x => x.n === +m[1]); if (u) (u.titles = u.titles || [])[+m[2] - 1] = v; }
+    else if (f) (D.flat.titles = D.flat.titles || [])[+f[1] - 1] = v;
+    else { const c = (D.custom || []).find(x => x.id === id); if (c) c.title = v; }
+  });
+  return true;
+}
+const STORE_FIELD = '#store input[data-stitle], #store input[data-sutitle]';
+const fieldKey = el => el.dataset.stitle != null ? `[data-stitle="${CSS.escape(el.dataset.stitle)}"]` : `[data-sutitle="${el.dataset.sutitle}"]`;
+$('#store').addEventListener('change', e => {
+  if (!e.target.matches(STORE_FIELD)) return;
+  const el = e.target;
+  setTimeout(() => {     // once the focus has gone where it was going (Tab), so it can be put back there after the redraw
+    const a = document.activeElement, next = a && a.matches && a.matches(STORE_FIELD) ? fieldKey(a) : null, pos = next ? [a.selectionStart, a.selectionEnd] : null;
+    if (setStoreTitle(el) && next) { const n = $('#store ' + next); if (n) { n.focus(); try { n.setSelectionRange(...pos); } catch (err) { /* */ } } }
+  });
+});
+$('#store').addEventListener('keydown', e => {
+  if (!e.target.matches(STORE_FIELD)) return;
+  if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); }
+  if (e.key === 'Escape') { e.target.value = e.target.defaultValue; e.target.blur(); }
+});
 function addCustom() {
   const label = $('#addLabel').value.trim().toUpperCase(), min = parseInt($('#addMin').value, 10);
   if (!label) { $('#addLabel').focus(); return; }
@@ -1926,13 +1982,13 @@ const POS_OPT = (v, attr) => `<select ${attr} title="Where in a session it goes"
 const AUTO_OPT = (v, attr, kinds) => `<select ${attr} title="Where Auto-place puts it">${kinds.map(([k, t]) => `<option value="${k}"${v === k ? ' selected' : ''}>${t}</option>`).join('')}</select>`;
 /* tutorials in the designer: one tile per number up to the last one used; click a tile to skip
    its number (the tutorial count stays, the numbers after it move up by one) */
-function tutorialTitles(prefix, count, skip, titles, colour, key) {
+function tutorialTitles(prefix, count, skip, lecTitles, colour, key, lecPrefix, lecKey) {
   const nums = tutNumbers(count, skip), last = Math.max(0, ...nums, ...(skip || []).filter(k => k <= (nums[nums.length - 1] || 0)));
   let h = '';
   for (let k = 1; k <= last; k++) {
     const sk = (skip || []).includes(k);
     h += `<label class="lt"><span class="tile sk${sk ? ' skipped' : ''}" style="--c:${colour}" data-tskip="${key}:${k}" title="${sk ? `${prefix}${k} is skipped: click to use the number again` : `Click to skip the number ${prefix}${k} (the tutorials after it are renumbered)`}">${prefix}${k}</span>`
-      + (sk ? `<span class="skipnote">number skipped</span>` : `<input type="text" data-ttitle="${key}:${k}" value="${esc((titles || {})[k] || '')}" placeholder="title (optional)">`) + `</label>`;
+      + (sk ? `<span class="skipnote">number skipped</span>` : `<span class="inh" data-inh="${lecKey}:${k - 1}" data-of="${lecPrefix}${k}">${esc((lecTitles || [])[k - 1] || '')}</span>`) + `</label>`;
   }
   return h ? `<div class="lts">${h}</div>` : '';
 }
@@ -1986,14 +2042,14 @@ function renderDesign() {
       h.push(`<div class="drow u6">${csw('unit:' + i, u.colour)}<span class="nm">Unit ${u.n}<small>U${u.n}L1–U${u.n}L${u.count}${tn.length ? ` · U${u.n}T${tn[0]}–T${tn[tn.length - 1]}` : ''}</small></span><input type="text" data-utitle="${i}" value="${esc(u.title)}" placeholder="e.g. Electrostatics">
         ${stepper('unit:' + i, u.count, 0, 40)}${stepper('ut:' + i, u.tutCount || 0, 0, 40)}<label class="chk"><input type="checkbox" data-review="${i}"${u.review ? ' checked' : ''}>${esc((D.reviewLabel || 'REVIEW {n}').replace('{n}', u.n))}</label></div>`);
       h.push(lectureTitles(`U${u.n}L`, u.count, u.titles, u.colour, 'unit:' + i));
-      h.push(tutorialTitles(`U${u.n}T`, u.tutCount || 0, u.tutSkip, u.tutTitles, u.colour, 'ut:' + i));
+      h.push(tutorialTitles(`U${u.n}T`, u.tutCount || 0, u.tutSkip, u.titles, u.colour, 'ut:' + i, `U${u.n}L`, 'unit:' + i));
     });
   } else {
     const ft = D.flatTut, tn = tutNumbers(ft.count, ft.skip);
     h.push(`<div class="drow">${csw('flat', D.flat.colour)}<span class="nm">Lectures<small>L1–L${D.flat.count}</small></span><span class="help">Numbered L1, L2 … in teaching order.</span>${stepper('flat', D.flat.count, 0, 80)}<span></span></div>`);
     h.push(lectureTitles('L', D.flat.count, D.flat.titles, D.flat.colour, 'flat'));
     h.push(`<div class="drow">${csw('flatTut', ft.colour)}<span class="nm">Tutorials<small>${tn.length ? `T${tn[0]}–T${tn[tn.length - 1]}` : 'none'}</small></span><span class="help">Numbered T1, T2 …; click a number below to skip it.</span>${stepper('ft', ft.count, 0, 80)}<span></span></div>`);
-    h.push(tutorialTitles('T', ft.count, ft.skip, ft.titles, ft.colour, 'ft'));
+    h.push(tutorialTitles('T', ft.count, ft.skip, D.flat.titles, ft.colour, 'ft', 'L', 'flat'));
   }
   if (hasTutorials(D) || hasTutSes) {
     const lost = lostDays();
@@ -2054,7 +2110,6 @@ function readDesignInputs() {   // text fields are read as they are typed; this 
   $$('[data-utitle]').forEach(i => { D.units[+i.dataset.utitle].title = i.value.trim(); });
   $$('[data-title]').forEach(i => { const [k, l] = i.dataset.title.split(/:(?=\d+$)/), tgt = k === 'flat' ? D.flat : D.units[+k.split(':')[1]]; (tgt.titles = tgt.titles || [])[+l] = i.value.trim(); });
   $$('[data-review]').forEach(i => { D.units[+i.dataset.review].review = i.checked; });
-  $$('[data-ttitle]').forEach(i => { const [key, num] = i.dataset.ttitle.split(/:(?=\d+$)/), tgt = key === 'ft' ? D.flatTut.titles : (D.units[+key.slice(3)].tutTitles = D.units[+key.slice(3)].tutTitles || {}); if (i.value.trim()) tgt[num] = i.value.trim(); else delete tgt[num]; });
   $$('[data-min]').forEach(i => { const v = parseInt(i.value, 10); if (v > 0) D.kinds[i.dataset.min].min = Math.round(v / 5) * 5; });
   const labs = $('#dLabs'); if (labs) D.labs = labs.value.split(/[\s,;]+/).map(x => x.trim()).filter(Boolean);
   const st = $('#dStudy'); if (st) D.studyWeekLabs = st.checked;
@@ -2116,6 +2171,11 @@ $('#dBody').addEventListener('click', e => {
   else if (a.matches('[data-gdel]')) D.groups.splice(+a.dataset.gdel, 1);
   else { const [g, m] = a.dataset.gmdel.split(':').map(Number); D.groups[g].members.splice(m, 1); }
   renderDesign();
+});
+// a tutorial's greyed title follows its lecture's as it is typed
+$('#dBody').addEventListener('input', e => {
+  if (!e.target.matches('[data-title]')) return;
+  $$(`#dBody [data-inh="${e.target.dataset.title}"]`).forEach(s => { s.textContent = e.target.value.trim(); });
 });
 $('#dBody').addEventListener('change', e => {
   if (e.target.matches('[data-aknew]')) {               // a new assessment kind, from a starting point

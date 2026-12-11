@@ -186,7 +186,9 @@ Tracks: `lec` (content sessions), one `lab:<Day>-<Section>` per lab stream,
   light/dark, settings (timetable again, Clear plan,
   Clear everything -- two clicks, removes every `coursePlanner:*` key but
   `coursePlanner:dark` (entry 29) -- sources).
-  The store has an All / Left toggle and folding sections; help text lives in
+  The store has an All / Left toggle and folding sections; lecture (and
+  own-item) titles and unit titles can be typed in it (entry 44,
+  `setStoreTitle`); help text lives in
   info marks (`INFO` in the template). Folds, Left, the column tab and dark
   are remembered in localStorage (`coursePlanner:ui`, `coursePlanner:dark`).
 - **Grid** (entry 21): columns Wk | one per timetabled lecture/tutorial
@@ -246,6 +248,7 @@ Tracks: `lec` (content sessions), one `lab:<Day>-<Section>` per lab stream,
   rules the generic page does not model (same-day groups, the Unit 2 switch,
   Gs opening days, assessment weeks) are not carried over.
 - **Tutorials** (entry 19): a number per unit (`U<n>T<k>`) or one list (`T<k>`);
+  no title of their own: `U<n>T<k>` / `T<k>` takes lecture `k`'s (entry 44);
   a number can be skipped (`tutSkip` / `flatTut.skip`): the count stays and the
   numbers after it move up, so tutorial numbers can follow lecture numbers or
   weeks past a lost day. With tutorials declared, tutorial sessions carry

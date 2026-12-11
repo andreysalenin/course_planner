@@ -73,11 +73,11 @@ Remove a line when it is done; add what you leave unfinished.
 
 - Titles (entry 42): only in the grid. Say if the PDF / .xlsx / Moodle table
   should carry them too, and whether 6 lines is the right cap for full ones.
-- Lecture + tutorial as one cell (entry 43): "linked" is read as same unit and
-  same number (U1L1 + U1T1). With skipped tutorial numbers (`tutSkip`) a
-  tutorial may follow another lecture's topic; say if the pairing should
-  follow something else (an explicit link in Design..., say). While a lock
-  glides, a joined pair's text width is refreshed only when the glide ends.
+- Lecture + tutorial (entries 43, 44): "the same topic" is read as same unit
+  and same number (U1L1 + U1T1): the pair reads as one cell, and the
+  tutorial takes the lecture's title. Say if it should follow something
+  else (an explicit link in Design..., say). While a lock glides, a joined
+  pair's text width is refreshed only when the glide ends.
 
 ### Cleanup candidates
 
@@ -132,6 +132,43 @@ Remove a line when it is done; add what you leave unfinished.
 ---
 
 ## History
+
+### 2026-12-11 - 44 - Titles typed in the store; tutorials take their lecture's title; no symbol on Design
+- **Changed:** `app_template.html` (`#btnDesign` text; `buildItems` gives a
+  tutorial the title of the lecture with its number; `normaliseDesign`
+  drops `units[].tutTitles` and `flatTut.titles`; `tutorialTitles` shows
+  the inherited title greyed (`.inh`, `data-inh`) instead of an input, kept
+  in step by an `input` listener on `#dBody`; the `data-ttitle` reader is
+  gone; the store's `group` / `titleCell` / `setStoreTitle` and listeners
+  on `#store`), `tests/test_app_browser.py`, `CLAUDE.md`.
+- **Behaviour:**
+  - The Design button is the word "Design…" only; the four-point star (it
+    looked like an AI mark) is gone, also on narrow windows where it was
+    the whole button.
+  - The store lists every lecture with its title beside it, and each title
+    can be typed there: it reads as plain text until hovered (a faint
+    "title" shows where there is none) or focused; Enter or leaving the
+    field saves it (one undo step), Esc puts it back, Tab goes on to the
+    next. A unit's title can be typed in its heading the same way (it names
+    the review: "Review: <unit title>"). Items added under Other have a
+    title field too. Before, the store showed titles only once a lecture
+    had one, and only Design... could set them. The store is longer now (a
+    row per lecture); its sections still fold.
+  - Tutorials have no title of their own: U1T3 (or T3) shows the title of
+    U1L3 (or L3) -- in the store and Design... greyed, in the grid's titles,
+    the .ics. Titles typed for tutorials before this are dropped from the
+    design when it is opened. With a skipped tutorial number the tutorials
+    after it are renumbered, so they take the titles of the lectures with
+    their new numbers.
+- **Saved plans / exports:** the design loses `tutTitles` / `flatTut.titles`
+  (no longer read); older plans and JSON exports still open.
+- **Checked:** in Claude's workspace: ZEIT3220 with titles typed in the store
+  (Tab to the next, Enter, a unit title, undo), the tutorials' titles in the
+  store and Design... (live while typing); `tests/test_app_browser.py`
+  passes with new checks (store typing and Tab, inherited titles, no
+  tutorial title fields, the button text). The lab drag check now scrolls
+  the store first, as the longer store puts the labs below the fold. On the
+  owner's machine: offline tests; pages rebuilt.
 
 ### 2026-12-11 - 43 - Titles glide in and out; a lecture and its tutorial read as one cell
 - **Changed:** `app_template.html` (`@property --trk` and a transition on

@@ -24,7 +24,8 @@ cached timetable page, and checks that
   * a meeting has no head line; its day carries LEC / TUT / LAB top right,
   * Titles in the tab bar: none / abbreviated / full titles under each code,
     the bubbles growing by whole lines for full ones, all of it gliding; a
-    lecture and its tutorial side by side read as one cell; Design... offers two
+    lecture and its tutorial side by side read as one cell; titles can be typed
+    in the store, a tutorial takes its lecture's; Design... offers two
     "Other..." assessments whose name is selected to type over,
   * a class not held has its LEC / TUT / LAB struck through, and the reason
     on two lines when the day runs another day's timetable,
@@ -305,6 +306,8 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as p:
     lab1 = "LB1@Tue-T10A"
     home = fresh.evaluate(f"planner.state.place['{lab1}'].sid")
     fresh.evaluate(f"planner.commit(st => {{ delete st.place['{lab1}']; }})")
+    fresh.locator(f'#store .tile[data-id="{lab1}"]').scroll_into_view_if_needed()   # the store lists a row per lecture
+    fresh.locator(f'.ses[data-sid="{home}"] .track').scroll_into_view_if_needed()
     s0 = fresh.locator(f'#store .tile[data-id="{lab1}"]').bounding_box()
     d0 = fresh.locator(f'.ses[data-sid="{home}"] .track').bounding_box()
     fresh.mouse.move(s0["x"] + s0["width"] / 2, s0["y"] + s0["height"] / 2)
@@ -619,6 +622,33 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as p:
     fresh.wait_for_timeout(450)
     print("app OK         : Titles none / abbreviated / full: they glide in and out; code top left, title under it,"
           " cut or whole; bubbles grow by whole lines; a lecture + its tutorial read as one cell")
+
+    # titles typed in the store (Tab goes on to the next one); a tutorial has no title of its own but its
+    # lecture's, in the grid, the store and Design... (greyed there, following the lecture's as it is typed)
+    assert fresh.evaluate("document.querySelector('#btnDesign').textContent") == "Design…"
+    fresh.evaluate("document.body.classList.remove('hideplaced')")
+    was = fresh.evaluate("planner.state.design.flat.titles[1] || ''")
+    fresh.click('#store input[data-stitle="L2"]')
+    fresh.keyboard.press("Control+a")
+    fresh.keyboard.type("Second topic")
+    fresh.keyboard.press("Tab")
+    fresh.wait_for_timeout(150)
+    assert fresh.evaluate("document.activeElement.dataset.stitle") == "L3"
+    fresh.keyboard.press("Escape")
+    assert fresh.evaluate("planner.state.design.flat.titles[1]") == "Second topic"
+    assert fresh.evaluate("[planner.view.byId.T2.title, planner.view.byId.T3.title, 'titles' in planner.state.design.flatTut]") == ["Second topic", "Lecture three", False]
+    assert fresh.evaluate("[...document.querySelectorAll('#store .trow')].some(r => r.querySelector('[data-id=\"T2\"]') && r.querySelector('.tt.inh').textContent === 'Second topic')")
+    fresh.keyboard.press("Control+z")
+    assert fresh.evaluate("planner.state.design.flat.titles[1] || ''") == was      # undone
+    fresh.keyboard.press("Control+y")
+    fresh.click("#btnDesign")
+    fresh.wait_for_timeout(150)
+    assert fresh.evaluate("document.querySelectorAll('#dBody [data-ttitle]').length") == 0
+    assert fresh.evaluate("document.querySelector('#dBody [data-inh=\"flat:1\"]').textContent") == "Second topic"
+    fresh.fill('#dBody [data-title="flat:1"]', "Second topic, renamed")
+    assert fresh.evaluate("document.querySelector('#dBody [data-inh=\"flat:1\"]').textContent") == "Second topic, renamed"
+    fresh.keyboard.press("Escape")
+    print("app OK         : titles typed in the store; tutorials take their lecture's title; Design... has no symbol")
 
     # settings: Clear plan empties the timetable (undo brings it back); Clear everything, after a
     # second click, forgets every saved course and plan and leaves no course open (light/dark stays)
