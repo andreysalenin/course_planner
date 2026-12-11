@@ -134,6 +134,28 @@ Remove a line when it is done; add what you leave unfinished.
 
 ## History
 
+### 2026-12-11 - 48 - Find box in the store (nice-to-have)
+- **Changed:** `app_template.html` (`.sfind` row with `#storeFind` under the
+  store's head; `applyFind`, `markFound`, `FIND`; `data-find` on a store
+  group; the "/" shortcut; `INFO.store`), `tests/test_app_browser.py`,
+  `CLAUDE.md`.
+- **Behaviour:** typing in the box narrows the store to the items whose
+  code or title contains every word typed (a tutorial that follows its
+  lecture's title is found by that title), or whose group's name or unit
+  title does ("thursday" finds that lab stream, a unit's title finds the
+  unit). Sections with a match open while finding and fold back after;
+  that is not remembered as the owner opening them. In the grid everything
+  that does not match is dimmed, so placed matches stand out; clicking a
+  placed tile in the store still scrolls to it. "/" jumps to the box, Esc
+  clears it. Works with All / Left. Nothing is saved: the find is gone on
+  reload. Made overnight as a nice-to-have: drop it by reverting this
+  entry's commit.
+- **Saved plans / exports:** not affected.
+- **Checked:** `tests/test_app_browser.py` (a title typed in the store is
+  found together with its tutorial, a weekday finds its stream's labs, a
+  folded section opens and closes again without being remembered, Esc
+  clears, "Nothing matches" when nothing does) and by eye on ZEIT3220.
+
 ### 2026-12-11 - 47 - This week and today marked; a Today button (nice-to-have)
 - **Changed:** `app_template.html` (`todayIso`, `inWeek`; `.wkc.now`,
   `.day.today`; `#btnToday` at the left of the tab bar),

@@ -149,6 +149,15 @@ body.dark .switch input:checked+.knob{background:#8A68C8}
 .phead .n{color:var(--inksoft);font-weight:400;font-size:.78rem}
 .phead .sp{flex:1}
 .plist{overflow:auto;padding:.2rem .8rem 1rem;flex:1;min-height:0}
+/* find (entry 48): narrows the store to what matches and dims the rest of the plan */
+.sfind{display:flex;align-items:center;gap:.4rem;padding:.4rem .8rem;border-bottom:1px solid var(--barline);flex:none}
+.sfind svg{width:.85rem;height:.85rem;flex:none;color:var(--inksoft)}
+.sfind input{flex:1;min-width:0;font:inherit;font-size:.8rem;border:1px solid var(--barline);border-radius:6px;padding:.22rem .45rem;background:var(--bg);color:var(--ink)}
+.sfind input:focus{outline:none;border-color:var(--focus)}
+.sfind .n{font-size:.74rem;color:var(--inksoft);white-space:nowrap}
+#store .nf{display:none!important}
+#store .nofind{color:var(--inksoft);font-size:.8rem;padding:.8rem 0}
+#grid.finding .chip:not(.fhit),#grid.finding .asst .tile:not(.fhit){opacity:.28;transition:opacity .15s}
 /* a section of the store folds up; its line says how many are left */
 details.sect{border-bottom:1px solid var(--barline);padding:.15rem 0 .45rem}
 details.sect>summary{list-style:none;display:flex;align-items:center;gap:.45rem;padding:.4rem 0 .2rem;cursor:pointer;user-select:none;
@@ -625,6 +634,7 @@ body.dark .tile.grad,body.dark .chip.grad{border-color:transparent}
     <div class="phead"><h2>Store <span class="n" id="storeN"></span></h2><span class="sp"></span>
       <span class="seg mini" id="storeSeg" role="radiogroup" aria-label="Show"><button type="button" role="radio" data-v="all" aria-checked="true">All</button><button type="button" role="radio" data-v="left" aria-checked="false">Left</button></span>
       <button type="button" class="info" data-info="store" aria-label="How the store works" aria-expanded="false"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.6" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M8 7.2v4.1M8 4.7v.1" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button></div>
+    <div class="sfind"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="6.8" cy="6.8" r="4.6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10.3 10.3 14 14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><input type="search" id="storeFind" placeholder="Find a code or title  ( / )" aria-label="Find in the store and the plan" title="Narrows the store to what matches and dims the rest of the plan. Press / to come here, Esc to clear." spellcheck="false" autocomplete="off"><span class="n" id="findN"></span></div>
     <div class="plist" id="store"></div>
   </aside>
 </div>
@@ -1518,6 +1528,7 @@ function paintGrid() {
   g.innerHTML = bands.join('') + h.join('');
   paintTitles();
   $('#btnToday').hidden = !g.querySelector('.wkc.now');
+  markFound();
 }
 function paintViewSeg(cols, v) {
   const has = {c: cols.some(c => c.g === 'c'), l: cols.some(c => c.g === 'l')};
@@ -1619,7 +1630,7 @@ function group(title, list, colour, sub, head) {
   const body = withTitles
     ? `<div class="rows">${list.map(it => `<div class="trow${placedIn(it.id) ? ' placed' : ''}">${tile(it)}${titleCell(it)}</div>`).join('')}</div>`
     : `<div class="tiles">${list.map(tile).join('')}</div>`;
-  return `<div class="grp${left ? '' : ' done'}"><div class="grp-h">${colour ? `<i style="--c:${colour}"></i>` : ''}${esc(title)}${head || (sub ? `<span class="t">${esc(sub)}</span>` : '')}<span class="n">${left ? left + ' left' : 'all placed'}</span></div>${body}</div>`;
+  return `<div class="grp${left ? '' : ' done'}" data-find="${esc(`${title} ${sub || ''}`.toLowerCase())}"><div class="grp-h">${colour ? `<i style="--c:${colour}"></i>` : ''}${esc(title)}${head || (sub ? `<span class="t">${esc(sub)}</span>` : '')}<span class="n">${left ? left + ' left' : 'all placed'}</span></div>${body}</div>`;
 }
 /* a folding section of the store; which ones are folded is remembered */
 const UI = (() => { try { return JSON.parse(localStorage.getItem(STORE_KEY('ui')) || '{}'); } catch (e) { return {}; } })();
@@ -1654,11 +1665,54 @@ function paintStore() {
   $('#btnAdd').onclick = addCustom;
   $('#addLabel').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); addCustom(); } };
   $$('#store details.sect').forEach(d => d.addEventListener('toggle', () => {
+    if (d.dataset.fopen) return;
     const k = d.dataset.sect, c = new Set(UI.closed || []);
     d.open ? c.delete(k) : c.add(k);
     UI.closed = [...c]; saveUi();
   }));
+  applyFind();
 }
+/* find (entry 48): every word typed must appear in an item's code or title, or in its group's name;
+   the store shows only those (sections with one open while finding), the grid dims everything else */
+let FIND = '', findHits = new Set();
+function applyFind() {
+  const terms = FIND.toLowerCase().split(/\s+/).filter(Boolean), on = terms.length > 0;
+  const match = s => terms.every(w => s.includes(w));
+  let shown = 0;
+  findHits = new Set();
+  $$('#store details.sect').forEach(d => {
+    let n = 0;
+    $$('.grp', d).forEach(g => {
+      const whole = on && match(g.dataset.find || '');
+      let k = 0;
+      $$('.tile[data-id]', g).forEach(el => {
+        const it = V.byId[el.dataset.id];
+        const ok = !on || whole || !!(it && match(`${it.label} ${it.title || ''} ${it.lecTitle || ''}`.toLowerCase()));
+        (el.closest('.trow') || el).classList.toggle('nf', !ok);
+        if (on && ok) { findHits.add(el.dataset.id); if (!(UI.left && el.classList.contains('placed'))) k++; }
+      });
+      g.classList.toggle('nf', on && !k);
+      n += k;
+    });
+    d.classList.toggle('nf', on && !n);
+    if (on && n && !d.open) { d.dataset.fopen = '1'; d.open = true; }
+    if (!on && d.dataset.fopen) { d.open = false; setTimeout(() => { delete d.dataset.fopen; }); }
+    shown += n;
+  });
+  $$('#store .nofind').forEach(x => x.remove());
+  if (on && !shown) $('#store').insertAdjacentHTML('afterbegin', `<div class="nofind">Nothing ${UI.left ? 'left to place ' : ''}matches \u201c${esc(FIND.trim())}\u201d.</div>`);
+  $('#findN').textContent = on ? `${findHits.size} found` : '';
+  markFound();
+}
+function markFound() {
+  const g = $('#grid'), on = !!FIND.trim();
+  g.classList.toggle('finding', on);
+  $$('#grid .chip[data-id], #grid .asst .tile[data-id]').forEach(c => c.classList.toggle('fhit', on && findHits.has(c.dataset.id)));
+}
+$('#storeFind').addEventListener('input', e => { FIND = e.target.value; if (S && S.tt) applyFind(); });
+$('#storeFind').addEventListener('keydown', e => {
+  if (e.key === 'Escape') { e.preventDefault(); e.target.value = ''; FIND = ''; if (S && S.tt) applyFind(); e.target.blur(); }
+});
 // typed in the store: saved on Enter or on leaving the field (Esc puts it back); Tab goes on to the next one
 function setStoreTitle(el) {
   const v = el.value.trim();
@@ -3128,7 +3182,7 @@ const INFO = {
     <li>Click a placed item in the store to find it on the page.</li>
     <li>A lab goes into its own stream's lab sessions or any lecture or tutorial (shown with its day: M T W R F). A take-home test goes into a week's Assessment cell.</li>
     <li>${MOD}+Z undoes, ${MOD}+Shift+Z redoes. Everything is kept in this browser.</li></ul>`,
-  store: `Every item the design makes. Drag one onto a session; drag it back here to take it out. A greyed item is placed: click it to find it. <b>Left</b> shows only what is still to place.`,
+  store: `Every item the design makes. Drag one onto a session; drag it back here to take it out. A greyed item is placed: click it to find it. <b>Left</b> shows only what is still to place. <b>Find</b> (or press /) narrows the store to the codes and titles that match and dims everything else in the plan.`,
   tests: `Class tests, Gs and Qs go into lecture or tutorial sessions and keep their length (set in Design…). A G or Q that opens (or closes) a session goes first (or last) wherever it is dropped. Take-home tests go into a week's Assessment cell.`,
   labs: `Each lab stream has its own copy of every lab, always in the order set in Design…: a lab cannot be dropped before an earlier one, and later ones move along to keep the order. Auto-place keeps the streams in step if Design… says so. You can also drop a lab into a lecture or tutorial.`,
   other: `Items made on the spot, for lecture and tutorial sessions. Give a length for a fixed piece; leave it blank to share the session's time like a lecture.`,
@@ -3244,6 +3298,7 @@ document.addEventListener('keydown', e => {
   if (e.target.matches('input,textarea,select') || $('#designdlg').open) return;
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); }
+  if (e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey && S && S.tt) { e.preventDefault(); $('#storeFind').focus(); $('#storeFind').select(); }
 });
 // exact (fractional) heights: the tab bar and the heads then stick exactly where they sit at rest
 new ResizeObserver(() => document.documentElement.style.setProperty('--barh', $('#bar').getBoundingClientRect().height + 'px')).observe($('#bar'));

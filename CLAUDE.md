@@ -188,7 +188,9 @@ Tracks: `lec` (content sessions), one `lab:<Day>-<Section>` per lab stream,
   `coursePlanner:dark` (entry 29) -- sources).
   During the semester this week (`.wkc.now`) and today (`.day.today`)
   are marked and `#btnToday` scrolls there (entry 47).
-  The store has an All / Left toggle and folding sections; lecture (and
+  The store has an All / Left toggle, a find box (`#storeFind`, "/";
+  narrows the store, dims the rest of the grid, entry 48) and folding
+  sections; lecture (and
   own-item) titles and unit titles can be typed in it (entry 44,
   `setStoreTitle`); help text lives in
   info marks (`INFO` in the template). Folds, Left, the column tab and dark

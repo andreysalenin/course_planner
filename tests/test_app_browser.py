@@ -38,6 +38,7 @@ cached timetable page, and checks that
   * assessment kinds of one's own (Design...): column, class and lab-session,
   * during the semester this week and today are marked and Today scrolls
     there,
+  * find narrows the store and dims the rest of the grid,
   * Clear plan and Clear everything (settings menu) do what they say, and
     the Import icon brings an exported plan back.
 """
@@ -687,6 +688,51 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as p:
             assert 200 < y < 700, y
         clk.close()
     print("app OK         : this week and today marked during the semester; Today scrolls to it; nothing outside it")
+    # find (entry 48): "/" goes to the box; a code, a title word or a group's name narrows the store and
+    # dims the rest of the grid; a folded section opens only while finding; Esc clears it all
+    fd = browser.new_page(viewport={"width": 1600, "height": 900})
+    fd.on("pageerror", lambda e: errors.append(str(e)))
+    fd.goto(built.as_uri())
+    fd.wait_for_selector("#grid .ses")
+    fd.click("#btnAuto")
+    fd.wait_for_timeout(300)
+    shown = lambda: fd.evaluate("[...document.querySelectorAll('#store .tile[data-id]')].filter(e => e.offsetParent).map(e => e.dataset.id)")
+    everything = shown()
+    lec3 = fd.evaluate("planner.view.items.filter(it => it.kind === 'lec')[2].id")
+    fd.fill(f'#store input[data-stitle="{lec3}"]', "Fourier series")
+    fd.press(f'#store input[data-stitle="{lec3}"]', "Enter")
+    fd.wait_for_timeout(100)
+    want = set(fd.evaluate("planner.view.items.filter(it => /fourier/i.test(it.title || '')).map(it => it.id)"))
+    assert lec3 in want and len(want) == 1 + fd.evaluate("planner.view.items.filter(it => it.kind === 'tut').length > 0 ? 1 : 0"), want
+    fd.click("#grid .wkc")                                  # out of the field, so "/" is a shortcut
+    fd.keyboard.press("/")
+    assert fd.evaluate("document.activeElement.id") == "storeFind"
+    fd.keyboard.type("fourier")
+    fd.wait_for_timeout(100)
+    got = shown()
+    assert set(got) == want, (got, want)                    # its tutorial has no title of its own: it takes the lecture's
+    hits = fd.evaluate("[...document.querySelectorAll('#grid .chip.fhit')].map(c => c.dataset.id)")
+    assert hits and set(hits) <= want, hits
+    assert fd.evaluate("document.querySelectorAll('#grid.finding .chip:not(.fhit)').length") > 0
+    lab_group = fd.evaluate("planner.view.sched.streams[0]")
+    fd.fill("#storeFind", "")
+    fd.click('#store details.sect[data-sect="labs"] > summary')
+    fd.wait_for_timeout(100)
+    fd.fill("#storeFind", {"Mon": "monday", "Tue": "tuesday", "Wed": "wednesday", "Thu": "thursday", "Fri": "friday"}[lab_group["day"]])
+    fd.wait_for_timeout(100)
+    got = shown()
+    assert got and all(i.endswith("@" + lab_group["key"]) for i in got), got
+    assert fd.evaluate("document.querySelector('#store details[data-sect=labs]').open")
+    fd.keyboard.press("Escape")
+    fd.wait_for_timeout(200)
+    assert shown() == everything
+    assert not fd.evaluate("document.querySelector('#store details[data-sect=labs]').open")
+    assert "labs" in fd.evaluate("JSON.parse(localStorage.getItem('coursePlanner:ui')).closed")
+    assert not fd.evaluate("document.querySelector('#grid').classList.contains('finding')")
+    fd.fill("#storeFind", "nothing like this")
+    assert fd.text_content("#store .nofind").startswith("Nothing matches")
+    fd.close()
+    print("app OK         : find narrows the store (code, title, group) and dims the rest of the grid; Esc clears it")
 
     # settings: Clear plan empties the timetable (undo brings it back); Clear everything, after a
     # second click, forgets every saved course and plan and leaves no course open (light/dark stays)
